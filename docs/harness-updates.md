@@ -7,6 +7,16 @@ truncate the request, or replay it automatically to conceal an incompatibility.
 
 ## Detect and reproduce
 
+`scripts/nightly-harness-update.ts` runs this detection unattended. With
+`--upgrade` it first brings each installed harness to its latest release,
+leaving any whose binary is running for the next run (claude excepted, since
+its installer keeps versions side by side). It then hands each harness still
+past its anchor to graybox as one request carrying the release notes, and
+graybox carries out the steps below. `--dry-run` prints the requests instead,
+and `--only <harness>` limits the run to one harness. A harness already handed
+off at the same version is skipped. Any failed lookup, upgrade or handoff
+makes the run exit 1.
+
 Run `bun run check:versions` on the machine with the updated harness installed.
 The weekly CI check covers published npm versions; Muse requires the local check.
 Confirm the executable selected by `hcn inspect <harness> --runtime`, including
