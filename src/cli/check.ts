@@ -138,12 +138,20 @@ export const check = async (rawArgs: string[]): Promise<void> => {
   } else {
     const mark = (s: VersionStatus) =>
       s === "ok" ? "✓ ok" : s === "behind" ? "⬆ NEW" : s === "ahead" ? "? ahead" : "– unknown";
+    // Each column is as wide as its longest cell plus two spaces, so a long
+    // harness name such as antigravity never runs into the next column.
+    const nameWidth = Math.max("harness".length, ...rows.map((r) => r.harness.length)) + 2;
+    const width =
+      Math.max(
+        "verified".length,
+        ...rows.flatMap((r) => [r.verifiedAgainst.length, (r.latest ?? "?").length]),
+      ) + 2;
     process.stdout.write(
-      `\n${"harness".padEnd(9)}${"verified".padEnd(12)}${"latest".padEnd(12)}status\n`,
+      `\n${"harness".padEnd(nameWidth)}${"verified".padEnd(width)}${"latest".padEnd(width)}status\n`,
     );
     for (const r of rows) {
       process.stdout.write(
-        `${r.harness.padEnd(9)}${r.verifiedAgainst.padEnd(12)}${(r.latest ?? "?").padEnd(12)}${mark(r.status)}\n`,
+        `${r.harness.padEnd(nameWidth)}${r.verifiedAgainst.padEnd(width)}${(r.latest ?? "?").padEnd(width)}${mark(r.status)}\n`,
       );
     }
     if (behind.length > 0) {
