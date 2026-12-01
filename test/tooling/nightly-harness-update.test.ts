@@ -54,6 +54,8 @@ interface Options {
   /** One JSON array per release page, newest first. */
   releasePages?: unknown[][];
   args?: string[];
+  /** graybox's exit code; 3 says an earlier request with the key is open. */
+  grayboxExit?: number;
 }
 
 function runJob(options: Options) {
@@ -74,7 +76,10 @@ function runJob(options: Options) {
     writeFileSync(join(dir, `page${i + 1}.json`), JSON.stringify(page));
   });
   fake("gh", `page=\${2##*&page=}; cat "${dir}/page$page.json" 2>/dev/null || echo '[]'`);
-  fake("graybox", `cat > "${dir}/request"; echo "$*" >> "${dir}/handoffs"`);
+  fake(
+    "graybox",
+    `cat > "${dir}/request"; echo "$*" >> "${dir}/handoffs"; exit ${options.grayboxExit ?? 0}`,
+  );
   const result = spawnSync(bun, [script, ...(options.args ?? ["--upgrade"])], {
     encoding: "utf8",
     env: {
@@ -216,5 +221,24 @@ describe("nightly harness update", () => {
     expect(result.request).toContain("notes for 1.1.0");
     expect(result.request).not.toContain("alpha");
     expect(result.status).toBe(0);
+  });
+
+  it("keys each handoff by harness and retries one graybox still has open", () => {
+    const behind = row("muse", {
+      installed: "1.1.0",
+      latest: "1.1.0",
+      source: "installed:muse",
+      status: "behind",
+    });
+
+    const covered = runJob({ reads: [[behind]], grayboxExit: 3 });
+    const later = runJob({ reads: [[behind]] });
+
+    expect(covered.handoffs).toContain("--key reverify-muse");
+    expect(covered.log).toContain(
+      "muse: not handed off, graybox still has its earlier request open",
+    );
+    expect(covered.status).toBe(0);
+    expect(later.log).toContain("muse: handed off");
   });
 });

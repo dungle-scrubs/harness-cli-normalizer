@@ -14,7 +14,9 @@
  * The script decides nothing about the update itself. graybox's Specify reads
  * the request, sorts the release into a routine anchor bump or a noteworthy
  * change, and asks the Owner about the noteworthy part. A harness already
- * handed off at the same target version is skipped until its target moves.
+ * handed off at the same target version is skipped until its target moves. A
+ * newer target waits while graybox still has the harness's earlier request
+ * open, so one harness never has two waiting.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -129,9 +131,16 @@ function say(line: string): void {
   process.stderr.write(`${line}\n`);
 }
 
-function run(argv: string[], input?: string): { ok: boolean; stdout: string; stderr: string } {
+interface Ran {
+  ok: boolean;
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function run(argv: string[], input?: string): Ran {
   const [cmd, ...rest] = argv;
-  if (cmd === undefined) return { ok: false, stdout: "", stderr: "empty command" };
+  if (cmd === undefined) return { ok: false, status: null, stdout: "", stderr: "empty command" };
   const result = spawnSync(cmd, rest, {
     cwd: REPO,
     input,
@@ -141,6 +150,7 @@ function run(argv: string[], input?: string): { ok: boolean; stdout: string; std
   });
   return {
     ok: result.status === 0,
+    status: result.status,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? (result.error ? String(result.error) : ""),
   };
@@ -484,7 +494,13 @@ for (const row of behind()) {
     process.stdout.write(`===== ${title}\n${text}\n\n`);
     continue;
   }
-  const result = run([GRAYBOX, "handoff", "--project", REPO, "--title", title], text);
+  // The key stays the same across versions; graybox exits 3 while a request with it is open.
+  const key = `reverify-${row.harness}`;
+  const result = run([GRAYBOX, "handoff", "--project", REPO, "--title", title, "--key", key], text);
+  if (result.status === 3) {
+    say(`${row.harness}: not handed off, graybox still has its earlier request open`);
+    continue;
+  }
   if (!result.ok) {
     problem(`${row.harness}: graybox handoff failed: ${result.stderr.trim()}`);
     continue;
