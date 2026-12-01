@@ -93,8 +93,6 @@ interface Row {
  */
 type Install =
   | { kind: "upgrade"; argv: (latest: string) => string[]; whileRunning?: true }
-  /** An upgrader exists and must not run. */
-  | { kind: "held"; why: string }
   /** Something other than this job updates it. */
   | { kind: "elsewhere"; why: string };
 
@@ -122,12 +120,19 @@ const HARNESSES: Record<
     notes: { repo: "earendil-works/pi", tag: (v) => `v${v}` },
   },
   antigravity: { install: { kind: "upgrade", argv: () => ["agy", "update"] } },
-  // `brew upgrade opencode` takes no version, and the formula is a major
-  // version ahead of the npm package hcn verifies.
+  // npm, not Homebrew: the formula is a major version ahead of the package hcn
+  // verifies. ~/.local keeps it across Node upgrades and ahead of Homebrew on PATH.
   opencode: {
     install: {
-      kind: "held",
-      why: "Homebrew follows a different release line than the npm package hcn verifies",
+      kind: "upgrade",
+      argv: (latest) => [
+        "npm",
+        "install",
+        "--global",
+        "--prefix",
+        join(homedir(), ".local"),
+        `opencode-ai@${latest}`,
+      ],
     },
   },
   cursor: { install: { kind: "elsewhere", why: "it is the @cursor/sdk dependency" } },
@@ -378,10 +383,6 @@ function upgrade(row: Row, deferred: Deferred): { wanted: string | null } | unde
   }
   if (row.installed === null || row.latest === null) {
     report("skipped, a version could not be read");
-    return;
-  }
-  if (install.kind === "held") {
-    report(`held at ${row.installed} (npm latest ${row.latest}), ${install.why}`);
     return;
   }
   // When the installed binary is the only source of "latest", only its updater knows more.

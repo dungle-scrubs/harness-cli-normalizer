@@ -9,10 +9,11 @@ truncate the request, or replay it automatically to conceal an incompatibility.
 
 `scripts/nightly-harness-update.ts` runs this detection unattended. With
 `--upgrade` it first brings each installed harness to its latest release and
-logs one `<harness>: install:` result for each. Codex and Antigravity wait for
-a night when they are not running; Claude and pi keep releases side by side and
-do not wait. OpenCode is held, because Homebrew follows a different release
-line than the npm package hcn verifies. Cursor and Muse are updated elsewhere.
+logs one `<harness>: install:` result for each. Codex, Antigravity, and
+OpenCode wait for a night when they are not running; Claude and pi keep releases
+side by side and do not wait. OpenCode comes from the npm package hcn verifies,
+installed under `~/.local`, not from Homebrew, whose formula follows a different
+release line. Cursor and Muse are updated elsewhere.
 It then hands each harness still past its anchor to graybox as one request
 carrying the release notes, and graybox carries out the steps below. Each
 request carries a push target: graybox builds and verifies a routine one,
