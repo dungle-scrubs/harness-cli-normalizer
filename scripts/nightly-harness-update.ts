@@ -11,6 +11,11 @@
  * anything unreadable, short of its target or deferred too long makes the run
  * exit 1: an unattended job that skips something has to say so.
  *
+ * Each request carries a push target, so graybox builds, verifies and merges a
+ * routine one through a pull request without approval, after this repository's
+ * leak check passes; the owner is asked about the noteworthy part and told
+ * about anything that did not merge.
+ *
  * The script decides nothing about the update itself. graybox's Specify reads
  * the request, sorts the release into a routine anchor bump or a noteworthy
  * change, and asks the Owner about the noteworthy part. A harness already
@@ -32,6 +37,8 @@ const STATE_DIR = join(
 );
 const STATE_FILE = join(STATE_DIR, "handed-off.json");
 const DEFERRED_FILE = join(STATE_DIR, "deferred.json");
+/** Where a verified request lands, and the check graybox runs before publishing it. */
+const TARGET = { remote: "origin", branch: "main", guard: "scripts/check-capture-redaction.ts" };
 /** An upgrade deferred this many nights in a row fails the run. */
 const DEFERRED_MAX = 3;
 /** graybox refuses request text over 20,000 characters. */
@@ -295,7 +302,7 @@ hcn's ${row.harness} descriptor is verified against ${row.verifiedAgainst}. The 
 
 ## What to do
 
-Re-verify the ${row.harness} descriptor against ${target}, following docs/harness-updates.md and the rules in AGENTS.md: run \`bun run smoke:seven\` and \`bun run smoke:questions\` for ${row.harness}, test each context contract the descriptor declares, then update \`verifiedAgainst\`, \`versionSource\` and \`escalation.observedOn\` together from the probe output, capture new fixtures beside the old ones, audit skills/hcn, and finish with \`pnpm check\`, \`pnpm build\` and \`pnpm check:skill\`. Before committing a capture, grep it for the operator's own agent configuration and redact only that, as AGENTS.md says. Commit with a Conventional Commit message such as \`fix: re-verify ${row.harness} against ${target}\`.
+Re-verify the ${row.harness} descriptor against ${target}, following docs/harness-updates.md and the rules in AGENTS.md: run \`bun run smoke:seven\` and \`bun run smoke:questions\` for ${row.harness}, test each context contract the descriptor declares, then update \`verifiedAgainst\`, \`versionSource\` and \`escalation.observedOn\` together from the probe output, capture new fixtures beside the old ones, audit skills/hcn, and finish with \`pnpm check\`, \`pnpm build\` and \`pnpm check:skill\`. Before committing a capture, grep it for the operator's own agent configuration and redact only that, as AGENTS.md says. graybox runs \`${TARGET.guard} <base> <head>\` over the change before publishing it, and a finding stops it: run it yourself before finishing and redact what it names. Commit with a Conventional Commit message such as \`fix: re-verify ${row.harness} against ${target}\`.
 
 ## Routine or noteworthy
 
@@ -496,7 +503,33 @@ for (const row of behind()) {
   }
   // The key stays the same across versions; graybox exits 3 while a request with it is open.
   const key = `reverify-${row.harness}`;
-  const result = run([GRAYBOX, "handoff", "--project", REPO, "--title", title, "--key", key], text);
+  const tracking = `refs/remotes/${TARGET.remote}/${TARGET.branch}`;
+  const base = run(["git", "rev-parse", "--verify", tracking]);
+  if (!base.ok) {
+    problem(`${row.harness}: ${tracking} could not be read: ${base.stderr.trim()}`);
+    continue;
+  }
+  const result = run(
+    [
+      GRAYBOX,
+      "handoff",
+      "--project",
+      REPO,
+      "--title",
+      title,
+      "--key",
+      key,
+      "--push",
+      `${TARGET.remote}/${TARGET.branch}`,
+      "--contains",
+      base.stdout.trim(),
+      "--via",
+      "pr",
+      "--guard",
+      TARGET.guard,
+    ],
+    text,
+  );
   if (result.status === 3) {
     say(`${row.harness}: not handed off, graybox still has its earlier request open`);
     continue;

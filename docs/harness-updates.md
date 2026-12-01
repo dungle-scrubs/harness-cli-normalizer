@@ -13,6 +13,9 @@ logs one `<harness>: install:` result for each. Codex and Antigravity wait for
 a night when they are not running; Claude and pi keep releases side by side and
 do not wait. OpenCode is held, because Homebrew follows a different release
 line than the npm package hcn verifies. Cursor and Muse are updated elsewhere.
+Each request carries a push target: graybox builds and verifies a routine one,
+merges it through a pull request once CI passes and the check under
+"Publish unattended" finds nothing, and asks about anything noteworthy.
 It then hands each harness still past its anchor to graybox as one request
 carrying the release notes, and graybox carries out the steps below.
 `--dry-run` prints the requests instead, and `--only <harness>` limits the run
