@@ -7,6 +7,10 @@
  *   bun scripts/nightly-harness-update.ts --upgrade   # upgrade the harnesses first
  *   bun scripts/nightly-harness-update.ts --dry-run   # print the requests, send nothing
  *
+ * Every upgrade run logs one `<harness>: install:` result per harness, and
+ * anything unreadable, short of its target or deferred too long makes the run
+ * exit 1: an unattended job that skips something has to say so.
+ *
  * The script decides nothing about the update itself. graybox's Specify reads
  * the request, sorts the release into a routine anchor bump or a noteworthy
  * change, and asks the Owner about the noteworthy part. A harness already
@@ -20,10 +24,14 @@ import { fileURLToPath } from "node:url";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GRAYBOX = process.env.GRAYBOX_BIN ?? join(homedir(), "dev/graybox/bin/graybox");
-const STATE_FILE = join(
+const STATE_DIR = join(
   process.env.XDG_STATE_HOME ?? join(homedir(), ".local/state"),
-  "hcn-nightly-harness-update/handed-off.json",
+  "hcn-nightly-harness-update",
 );
+const STATE_FILE = join(STATE_DIR, "handed-off.json");
+const DEFERRED_FILE = join(STATE_DIR, "deferred.json");
+/** An upgrade deferred this many nights in a row fails the run. */
+const DEFERRED_MAX = 3;
 /** graybox refuses request text over 20,000 characters. */
 const TEXT_MAX = 19_000;
 /** The release-notes budget, spent newest release first; the rest of the request is about 3,000. */
@@ -35,7 +43,10 @@ const RELEASE_MIN = 1_500;
  * Everything that went wrong this run. An unattended job reads only the exit
  * code, so each problem makes the run exit 1 even when the rest succeeded.
  */
-const problems: string[] = [];
+const problems = new Set<string>();
+const problem = (text: string): void => {
+  problems.add(text);
+};
 
 const USAGE = "usage: nightly-harness-update.ts [--upgrade] [--dry-run] [--only <harness>]";
 let DRY_RUN = false;
@@ -67,40 +78,51 @@ interface Row {
 }
 
 /**
- * How each harness is brought to its latest release on this machine, and
- * where its release notes are published. Cursor runs through `@cursor/sdk`,
- * a dependency of this repository, so its upgrade is the ticket's own work.
- * Muse's launcher updates itself; its version source is the installed build.
- *
- * An upgrade replaces files a running copy may still load, so it waits for a
- * night when the binary is not running. Claude's native installer is the
- * exception: each version lives in its own folder, and only a link moves.
+ * How a harness is brought to its latest release on this machine. An upgrade
+ * replaces files a running copy may still load, so it waits for a night when
+ * the binary is not running, unless the installer keeps versions side by side.
  */
+type Install =
+  | { kind: "upgrade"; argv: (latest: string) => string[]; whileRunning?: true }
+  /** An upgrader exists and must not run. */
+  | { kind: "held"; why: string }
+  /** Something other than this job updates it. */
+  | { kind: "elsewhere"; why: string };
+
+/** Each harness's installer, and where its release notes are published. */
 const HARNESSES: Record<
   string,
-  {
-    upgrade?: (latest: string) => string[];
-    upgradesWhileRunning?: true;
-    notes?: { repo: string; tag: (v: string) => string };
-  }
+  { install: Install; notes?: { repo: string; tag: (v: string) => string } }
 > = {
   claude: {
-    upgrade: (latest) => ["claude", "install", latest],
-    upgradesWhileRunning: true,
+    // The native installer keeps each version in its own folder.
+    install: {
+      kind: "upgrade",
+      argv: (latest) => ["claude", "install", latest],
+      whileRunning: true,
+    },
     notes: { repo: "anthropics/claude-code", tag: (v) => `v${v}` },
   },
   codex: {
-    upgrade: () => ["brew", "upgrade", "--cask", "codex"],
+    install: { kind: "upgrade", argv: () => ["brew", "upgrade", "--cask", "codex"] },
     notes: { repo: "openai/codex", tag: (v) => `rust-v${v}` },
   },
   pi: {
-    upgrade: () => ["pi", "update", "self"],
+    // A managed install keeps the previous release beside the new one.
+    install: { kind: "upgrade", argv: () => ["pi", "update", "self"], whileRunning: true },
     notes: { repo: "earendil-works/pi", tag: (v) => `v${v}` },
   },
-  antigravity: { upgrade: () => ["agy", "update"] },
-  opencode: { upgrade: () => ["brew", "upgrade", "opencode"] },
-  cursor: {},
-  muse: {},
+  antigravity: { install: { kind: "upgrade", argv: () => ["agy", "update"] } },
+  // `brew upgrade opencode` takes no version, and the formula is a major
+  // version ahead of the npm package hcn verifies.
+  opencode: {
+    install: {
+      kind: "held",
+      why: "Homebrew follows a different release line than the npm package hcn verifies",
+    },
+  },
+  cursor: { install: { kind: "elsewhere", why: "it is the @cursor/sdk dependency" } },
+  muse: { install: { kind: "elsewhere", why: "its launcher updates itself" } },
 };
 
 function say(line: string): void {
@@ -141,11 +163,16 @@ function versionRows(): Row[] {
   return rows;
 }
 
-/** A harness whose latest release could not be read is a problem, not a pass. */
-function reportUnknown(rows: Row[]): void {
+/** An unreadable version is a problem, not a pass: nothing can be decided from it. */
+function reportUnreadable(rows: Row[]): void {
   for (const r of rows) {
-    if (r.latest === null && (ONLY === undefined || r.harness === ONLY)) {
-      problems.push(`${r.harness}: the latest release could not be read (${r.source})`);
+    if (ONLY !== undefined && r.harness !== ONLY) continue;
+    if (r.latest === null) {
+      problem(`${r.harness}: latest release could not be read (${r.source})`);
+    }
+    // Cursor and Muse have no installer here, so their binary's version decides nothing.
+    if (r.installed === null && HARNESSES[r.harness]?.install.kind !== "elsewhere") {
+      problem(`${r.harness}: installed version could not be read (\`${r.bin} --version\`)`);
     }
   }
 }
@@ -161,29 +188,57 @@ function compare(a: string, b: string): number {
   return 0;
 }
 
+interface Release {
+  tag: string;
+  prerelease: boolean;
+  body: string | null;
+}
+
+/** Small pages: GitHub drops a 100-release response from a repository with long notes. */
+const PAGE_SIZE = 20;
+const PAGES_MAX = 25;
+
+/** A repository's releases, newest first, as far back as the stable release `from`. */
+function readReleases(repo: string, prefix: string, from: string): Release[] {
+  const releases: Release[] = [];
+  for (let page = 1; page <= PAGES_MAX; page++) {
+    const result = run([
+      "gh",
+      "api",
+      `repos/${repo}/releases?per_page=${PAGE_SIZE}&page=${page}`,
+      "--jq",
+      "[.[] | {tag: .tag_name, prerelease: .prerelease, body: .body}]",
+    ]);
+    if (!result.ok) throw new Error(result.stderr.trim());
+    const found = JSON.parse(result.stdout) as Release[];
+    releases.push(...found);
+    const reached = found.some(
+      (r) =>
+        !r.prerelease &&
+        r.tag.startsWith(prefix) &&
+        /^\d/.test(r.tag.slice(prefix.length)) &&
+        compare(r.tag.slice(prefix.length), from) <= 0,
+    );
+    if (reached || found.length < PAGE_SIZE) return releases;
+  }
+  throw new Error(`${from} is not within the newest ${PAGES_MAX * PAGE_SIZE} releases`);
+}
+
 /** The release notes for every stable release after `from`, up to `to`. */
 function releaseNotes(harness: string, from: string, to: string): string {
   const source = HARNESSES[harness]?.notes;
   if (source === undefined) return "No release-notes source is known for this harness.";
-  const result = run([
-    "gh",
-    "api",
-    `repos/${source.repo}/releases?per_page=100`,
-    "--jq",
-    "[.[] | select(.prerelease | not) | {tag: .tag_name, body: .body}]",
-  ]);
-  let releases: { tag: string; body: string | null }[];
+  let releases: Release[];
   try {
-    if (!result.ok) throw new Error(result.stderr.trim());
-    releases = JSON.parse(result.stdout) as { tag: string; body: string | null }[];
+    releases = readReleases(source.repo, source.tag(""), from);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
-    problems.push(`${harness}: release notes from ${source.repo} could not be read: ${why}`);
+    problem(`${harness}: release notes from ${source.repo} could not be read: ${why}`);
     return `The job could not read the release notes from https://github.com/${source.repo}/releases (${why}). Read them there.`;
   }
   const prefix = source.tag("");
   const inRange = releases
-    .filter((r) => r.tag.startsWith(prefix))
+    .filter((r) => !r.prerelease && r.tag.startsWith(prefix))
     .map((r) => ({ version: r.tag.slice(prefix.length), body: r.body ?? "" }))
     .filter(
       (r) => /^\d/.test(r.version) && compare(r.version, from) > 0 && compare(r.version, to) <= 0,
@@ -219,13 +274,11 @@ function requestText(row: Row, target: string, notes: string): string {
   const installedLine =
     row.harness === "cursor"
       ? `hcn runs Cursor through the \`@cursor/sdk\` dependency, so the update is that dependency: pin it to exactly ${target} in this repository and verify against it.`
-      : row.installed === null
-        ? `No working \`${row.bin}\` was found on this machine. Install ${target} before verifying, and say so if that is not possible.`
-        : `The installed \`${row.bin}\` on this machine is ${row.installed}. Verify against the installed version.${
-            row.latest !== null && compare(row.installed, row.latest) < 0
-              ? ` Its installer has not reached ${row.latest} yet; verify ${row.installed} and say so.`
-              : ""
-          }`;
+      : `The installed \`${row.bin}\` on this machine is ${row.installed}. Verify against the installed version.${
+          row.installed !== null && row.latest !== null && compare(row.installed, row.latest) < 0
+            ? ` Its installer has not reached ${row.latest} yet; verify ${row.installed} and say so.`
+            : ""
+        }`;
   return `A scheduled job, not the Owner, sent this request. It runs nightly and found that ${row.harness} has moved past what hcn has verified.
 
 hcn's ${row.harness} descriptor is verified against ${row.verifiedAgainst}. The latest published release is ${row.latest ?? "unknown"} (${row.source}). ${installedLine}
@@ -248,37 +301,116 @@ If anything is noteworthy, ask the Owner in Specify before drafting: list each n
 ${notes}`;
 }
 
-interface HandedOff {
-  [harness: string]: string;
-}
+type HandedOff = Record<string, string>;
+/** Nights in a row each harness's upgrade has waited, and the last of them. */
+type Deferred = Record<string, { nights: number; last: string }>;
 
 /** A missing state file is a first run; an unreadable one stops the run, so no handoff repeats. */
-function readState(): HandedOff {
+function readState<T extends object>(file: string): T {
   let text: string;
   try {
-    text = readFileSync(STATE_FILE, "utf8");
+    text = readFileSync(file, "utf8");
   } catch {
-    return {};
+    return {} as T;
   }
   try {
-    return JSON.parse(text) as HandedOff;
+    return JSON.parse(text) as T;
   } catch {
-    say(`${STATE_FILE} is not valid JSON; fix or remove it before the next run`);
+    say(`${file} is not valid JSON; fix or remove it before the next run`);
     process.exit(1);
   }
 }
 
 /** Written to a temporary file and renamed, so a crash never leaves half a file. */
-function writeState(state: HandedOff): void {
-  mkdirSync(dirname(STATE_FILE), { recursive: true });
-  const temporary = `${STATE_FILE}.${process.pid}.tmp`;
+function writeState(file: string, state: object): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`);
-  renameSync(temporary, STATE_FILE);
+  renameSync(temporary, file);
+}
+
+/** Whether the upgrader's latest is only what is already installed. */
+const latestIsInstalled = (row: Row): boolean => row.source.startsWith("installed:");
+
+/** Counts one night of waiting; a second run on the same day is the same night. */
+function defer(row: Row, deferred: Deferred): void {
+  const today = new Date().toISOString().slice(0, 10);
+  const before = deferred[row.harness];
+  const nights = before === undefined ? 1 : before.nights + (before.last === today ? 0 : 1);
+  deferred[row.harness] = { nights, last: today };
+  say(`${row.harness}: install: deferred, ${row.bin} is running (night ${nights})`);
+  if (nights >= DEFERRED_MAX) {
+    problem(`${row.harness}: install has been deferred for ${nights} nights`);
+  }
+}
+
+/**
+ * Runs, or says why it does not run, one harness's installer. Returns the
+ * version it set out to reach when it ran one, for the check after the reread.
+ */
+function upgrade(row: Row, deferred: Deferred): { wanted: string | null } | undefined {
+  const report = (result: string) => say(`${row.harness}: install: ${result}`);
+  const install = HARNESSES[row.harness]?.install;
+  if (install === undefined) {
+    problem(`${row.harness}: no installer is declared for it`);
+    return;
+  }
+  if (install.kind === "elsewhere") {
+    report(`not managed here, ${install.why}`);
+    return;
+  }
+  if (row.installed === null || row.latest === null) {
+    report("skipped, a version could not be read");
+    return;
+  }
+  if (install.kind === "held") {
+    report(`held at ${row.installed} (npm latest ${row.latest}), ${install.why}`);
+    return;
+  }
+  // When the installed binary is the only source of "latest", only its updater knows more.
+  const wanted = latestIsInstalled(row) ? null : row.latest;
+  if (wanted !== null && compare(row.installed, wanted) >= 0) {
+    delete deferred[row.harness];
+    report(`current at ${row.installed}`);
+    return;
+  }
+  if (install.whileRunning !== true && run(["pgrep", "-x", row.bin]).ok) {
+    defer(row, deferred);
+    return;
+  }
+  const argv = install.argv(row.latest);
+  say(`${row.harness}: running ${argv.join(" ")}`);
+  if (DRY_RUN) return;
+  const result = run(argv);
+  if (!result.ok) {
+    problem(`${row.harness}: \`${argv.join(" ")}\` failed: ${result.stderr.trim()}`);
+    report("failed");
+    return;
+  }
+  delete deferred[row.harness];
+  return { wanted };
+}
+
+/** What the installer actually left behind; a clean exit does not show that. */
+function reportUpgrade(before: Row, after: Row | undefined, wanted: string | null): void {
+  const report = (result: string) => say(`${before.harness}: install: ${result}`);
+  const got = after?.installed ?? null;
+  if (got === null) {
+    report("unknown, the installed version could not be read afterwards");
+    return;
+  }
+  // A release published between the two reads is as good as the one asked for.
+  if (wanted !== null && got !== wanted && got !== after?.latest) {
+    problem(`${before.harness}: install: wanted ${wanted} but ${got} is installed`);
+    report(`wanted ${wanted} but ${got} is installed`);
+    return;
+  }
+  report(got === before.installed ? `current at ${got}` : `upgraded ${before.installed} -> ${got}`);
 }
 
 function finish(): never {
-  for (const problem of problems) say(`problem: ${problem}`);
-  process.exit(problems.length > 0 ? 1 : 0);
+  for (const text of problems) say(`problem: ${text}`);
+  process.exit(problems.size > 0 ? 1 : 0);
 }
 
 let rows = versionRows();
@@ -291,49 +423,50 @@ const behind = () =>
     (r) => r.status === "behind" && r.latest !== null && (ONLY === undefined || r.harness === ONLY),
   );
 
+// Both reads are checked: a value missing from the first would otherwise skip
+// an upgrade that the second read never mentions.
+reportUnreadable(rows);
+
 // Upgrade every harness installed below its latest release, not only those
 // past their anchor: an installed copy older than the anchor is just as stale.
 if (UPGRADE) {
-  const stale = rows.filter(
-    (r) =>
-      r.installed !== null &&
-      r.latest !== null &&
-      compare(r.installed, r.latest) < 0 &&
-      (ONLY === undefined || r.harness === ONLY),
-  );
-  for (const row of stale) {
-    const spec = HARNESSES[row.harness];
-    const argv = spec?.upgrade?.(row.latest as string);
-    if (argv === undefined) continue;
-    if (spec?.upgradesWhileRunning !== true && run(["pgrep", "-x", row.bin]).ok) {
-      say(`${row.harness}: ${row.bin} is running; upgrade left for the next night`);
-      continue;
-    }
-    say(`upgrading ${row.harness}: ${argv.join(" ")}`);
-    if (DRY_RUN) continue;
-    const result = run(argv);
-    if (!result.ok)
-      problems.push(`${row.harness}: \`${argv.join(" ")}\` failed: ${result.stderr.trim()}`);
+  const deferred = readState<Deferred>(DEFERRED_FILE);
+  const ran: { before: Row; wanted: string | null }[] = [];
+  for (const row of rows) {
+    if (ONLY !== undefined && row.harness !== ONLY) continue;
+    const result = upgrade(row, deferred);
+    if (result !== undefined) ran.push({ before: row, wanted: result.wanted });
   }
-  if (DRY_RUN)
+  if (DRY_RUN) {
     say("dry run: nothing was upgraded, so the requests below use the versions installed now");
-  else rows = versionRows();
+  } else {
+    writeState(DEFERRED_FILE, deferred);
+    rows = versionRows();
+    reportUnreadable(rows);
+    for (const { before, wanted } of ran) {
+      reportUpgrade(
+        before,
+        rows.find((r) => r.harness === before.harness),
+        wanted,
+      );
+    }
+  }
 }
-reportUnknown(rows);
 
 if (behind().length === 0) {
   say(
-    problems.length > 0
+    problems.size > 0
       ? "no harness with a readable latest release is past its anchor"
       : "every harness is at its verified anchor; nothing to hand off",
   );
   finish();
 }
 
-const state = readState();
+const state = readState<HandedOff>(STATE_FILE);
 for (const row of behind()) {
-  const target =
-    row.harness === "cursor" || row.installed === null ? (row.latest as string) : row.installed;
+  // Already reported as a problem; a later run hands it off once it reads.
+  if (row.harness !== "cursor" && row.installed === null) continue;
+  const target = row.harness === "cursor" ? (row.latest as string) : (row.installed as string);
   if (compare(target, row.verifiedAgainst) <= 0) {
     say(
       `${row.harness}: ${row.latest} is out, but the installed ${row.installed} is not past the anchor; skipped`,
@@ -353,11 +486,11 @@ for (const row of behind()) {
   }
   const result = run([GRAYBOX, "handoff", "--project", REPO, "--title", title], text);
   if (!result.ok) {
-    problems.push(`${row.harness}: graybox handoff failed: ${result.stderr.trim()}`);
+    problem(`${row.harness}: graybox handoff failed: ${result.stderr.trim()}`);
     continue;
   }
   say(`${row.harness}: handed off (${title})`);
   state[row.harness] = target;
-  writeState(state);
+  writeState(STATE_FILE, state);
 }
 finish();
