@@ -69,7 +69,7 @@ function runJob(options: Options) {
   );
   fake("pgrep", options.running ? "exit 0" : "exit 1");
   fake("git", `echo ${"a".repeat(40)}`);
-  for (const installer of ["brew", "claude", "pi", "agy"]) {
+  for (const installer of ["brew", "claude", "pi", "agy", "npm"]) {
     fake(installer, `echo "${installer} $*" >> "${dir}/installs"`);
   }
   const pages = options.releasePages ?? [[]];
@@ -127,13 +127,15 @@ describe("nightly harness update", () => {
     expect(result.status).toBe(0);
   });
 
-  it("never upgrades opencode through Homebrew", () => {
+  it("upgrades opencode from npm into ~/.local, never through Homebrew", () => {
     const result = runJob({
-      reads: [[row("opencode", { installed: "0.9.0" })]],
+      reads: [[row("opencode", { installed: "0.9.0" })], [row("opencode", { installed: "1.0.0" })]],
     });
 
-    expect(result.installs).toBe("");
-    expect(result.log).toContain("opencode: install: held");
+    expect(result.installs).toBe(
+      `npm install --global --prefix ${join(dir, ".local")} opencode-ai@1.0.0\n`,
+    );
+    expect(result.status).toBe(0);
   });
 
   it("runs antigravity's updater, whose latest version is only the installed one", () => {
