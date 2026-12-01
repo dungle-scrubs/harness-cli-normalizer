@@ -88,6 +88,59 @@ describe("capture redaction check", () => {
     expect(result.out).not.toMatch(/friday|purple|ledger|mailhost\.io/);
   });
 
+  const words = SECRET_RULE.split(" ");
+  const halves = [`${words.slice(0, 5).join(" ")} `, words.slice(5).join(" ")];
+  const delta = (text: string) =>
+    JSON.stringify({ type: "message_update", event: { type: "thinking_delta", delta: text } });
+  it.each([
+    ["delta records", `${halves.map(delta).join('\n{"type":"ping"}\n')}\n`],
+    ["server-sent lines", `${halves.map((half) => `data: ${delta(half)}`).join("\n\n")}\n`],
+    ["one JSON document", JSON.stringify({ chunks: halves.map((text) => ({ text })) }, null, 2)],
+  ])("holds an instruction split across %s", (_label, capture) => {
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(1);
+    expect(result.out).toContain("words in a row from ~/.agents/GLOBAL.md");
+    expect(result.out).not.toMatch(/friday|purple/);
+  });
+
+  it("holds an email address split across delta records", () => {
+    const capture = `${["someone@mail", "host.io wrote"].map(delta).join("\n")}\n`;
+
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(1);
+    expect(result.out).toContain("an email address");
+  });
+
+  it("holds a skill's name split across delta records", () => {
+    const capture = `${['listed "purple-', 'deploy" here'].map(delta).join("\n")}\n`;
+
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(1);
+    expect(result.out).toContain("the quoted name of an installed skill");
+  });
+
+  const turns = [delta("ada@example.com"), '{"type":"turn_end"}', delta("OK")];
+  it.each([
+    ["lines", `${turns.join("\n")}\n`],
+    ["a list", `[${turns.join(",")}]`],
+    ["a wrapped list", `{"events":[${turns.join(",")}]}`],
+  ])("does not glue one turn's address onto the next turn's text, in %s", (_label, capture) => {
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(0);
+  });
+
+  it("does not glue the items of a list into a name", () => {
+    const result = check({
+      "test/fixtures/a.jsonl": '{"parts":["write to someone@mail","host.io"]}\n',
+    });
+
+    expect(result.status).toBe(0);
+  });
+
   it("holds an instruction quoted in a commit message", () => {
     const result = check({ "a.txt": "a\n" }, `fix: capture\n\n${SECRET_RULE}`);
 

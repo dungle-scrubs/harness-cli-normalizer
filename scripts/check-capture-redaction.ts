@@ -10,7 +10,8 @@
  * It compares every file the change adds or edits, and its commit messages,
  * with the machine's instruction files and skills:
  *
- * - eight words in a row found in one of them;
+ * - eight words in a row found in one of them, also where a stream spells them
+ *   out across several records;
  * - a hyphenated skill name quoted as a string, as a harness lists it;
  * - an MCP tool name, or an email address;
  * - a hook's output left unredacted in a captured record;
@@ -188,21 +189,99 @@ function hookOutputs(text: string): string[] {
   return found;
 }
 
-/** What one text holds that the configuration does, or that is never public. */
-function matches(text: string, config: Configuration): Map<string, string> {
+interface Streamed {
+  /** All the strings at each place, joined in order. */
+  places: string[];
+  /** The strings of consecutive records at a place a stream is named after. */
+  deltas: string[];
+}
+
+/**
+ * The text a capture spells out in pieces: the strings at each place in its JSON
+ * records, joined in order. A quotation cut across delta records is whole only
+ * here. Two streams interleaved at one place are not told apart.
+ *
+ * A quotation is eight words, which joining unrelated strings does not invent,
+ * so `places` joins across the whole capture. A name or address is one token,
+ * which it would: `deltas` ends a join at the first record without a piece. A
+ * record is a line, or an item of the outermost list in a one-document capture.
+ */
+function joined(content: string): Streamed {
+  const places = new Map<string, string[]>();
+  const open = new Map<string, { record: number; pieces: string[] }>();
+  const segments: string[][] = [];
+  let record = 0;
+  const add = (path: string, value: string): void => {
+    const all = places.get(path);
+    if (all === undefined) places.set(path, [value]);
+    else all.push(value);
+    if (!/delta|partial|chunk/i.test(path)) return;
+    const last = open.get(path);
+    if (last !== undefined && record - last.record <= 1) {
+      last.record = record;
+      last.pieces.push(value);
+    } else {
+      const pieces = [value];
+      open.set(path, { record, pieces });
+      segments.push(pieces);
+    }
+  };
+  const walk = (value: unknown, path: string, listsAreRecords: boolean): void => {
+    if (typeof value === "string") {
+      add(path, value);
+    } else if (Array.isArray(value)) {
+      for (const item of value) {
+        walk(item, `${path}[]`, false);
+        if (listsAreRecords) record++;
+      }
+    } else if (value !== null && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        walk(item, `${path}.${key}`, listsAreRecords);
+      }
+    }
+  };
+  const parse = (json: string, document: boolean): boolean => {
+    let value: unknown;
+    try {
+      value = JSON.parse(json);
+    } catch {
+      return false;
+    }
+    walk(value, "", document);
+    record++;
+    return true;
+  };
+  // One document, or else one record to a line, with or without an SSE prefix.
+  if (!parse(content, true)) {
+    for (const line of content.split("\n")) parse(line.replace(/^data:\s*/, ""), false);
+  }
+  const join = (lists: Iterable<string[]>) =>
+    [...lists].filter((list) => list.length > 1).map((list) => list.join(""));
+  return { places: join(places.values()), deltas: join(segments) };
+}
+
+/**
+ * What one text holds that the configuration does, or that is never public.
+ * `name` is the file's path, which counts as part of what it publishes.
+ */
+function matches(content: string, config: Configuration, name = ""): Map<string, string> {
   const found = new Map<string, string>();
-  for (const run of runs(text)) {
+  const text = `${name}\n${content}`;
+  const { places, deltas } = joined(content);
+  for (const run of [text, ...places].flatMap(runs)) {
     const source = config.runs.get(run);
     if (source !== undefined) found.set(`run ${run}`, `${RUN} words in a row from ${source}`);
   }
-  for (const name of config.skills) {
-    if (text.includes(`"${name}"`) || text.includes(`\\"${name}\\"`)) {
-      found.set(`skill ${name}`, "the quoted name of an installed skill");
+  for (const whole of [text, ...deltas]) {
+    for (const name of config.skills) {
+      if (whole.includes(`"${name}"`) || whole.includes(`\\"${name}\\"`)) {
+        found.set(`skill ${name}`, "the quoted name of an installed skill");
+      }
     }
-  }
-  for (const tool of text.match(MCP_TOOL) ?? []) found.set(`mcp ${tool}`, "an MCP tool name");
-  for (const email of text.match(EMAIL) ?? []) {
-    if (!PUBLIC_EMAIL.test(email)) found.set(`email ${email}`, "an email address");
+    for (const tool of whole.match(MCP_TOOL) ?? []) found.set(`mcp ${tool}`, "an MCP tool name");
+    for (const email of whole.match(EMAIL) ?? []) {
+      if (!PUBLIC_EMAIL.test(email)) found.set(`email ${email}`, "an email address");
+    }
   }
   for (const output of hookOutputs(text)) found.set(`hook ${output}`, "a hook's output");
   return found;
@@ -227,8 +306,8 @@ const atBase = (path: string): string => {
 };
 
 const candidates: { where: string; key: string; what: string }[] = [];
-const collect = (where: string, text: string, before: string): void => {
-  const found = matches(text, config);
+const collect = (where: string, content: string, before: string, name = ""): void => {
+  const found = matches(content, config, name);
   if (found.size === 0) return;
   const old = matches(before, config);
   for (const [key, what] of found) if (!old.has(key)) candidates.push({ where, key, what });
@@ -239,7 +318,7 @@ for (const path of changed) {
   if (content.includes(0)) {
     candidates.push({ where: path, key: "binary", what: "a binary file the check cannot read" });
   }
-  collect(path, `${path}\n${content.toString("utf8")}`, atBase(path));
+  collect(path, content.toString("utf8"), atBase(path), path);
 }
 collect("the commit message", git(["log", "--format=%B", `${base}..${head}`]).toString("utf8"), "");
 

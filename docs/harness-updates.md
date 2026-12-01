@@ -68,8 +68,8 @@ anchor; it does not impose a blanket version refusal on unrelated operations.
 
 Before graybox publishes a change nobody reviewed, it runs
 `scripts/check-capture-redaction.ts <base> <head>` from the main checkout. The
-check compares what the change adds with this machine's instruction files and
-skills, and looks for MCP tool names, email addresses and unredacted hook
+check compares what the change adds, streamed text rejoined, with this machine's
+instruction files and skills, and looks for MCP tool names, email addresses and unredacted hook
 output. A finding keeps the change on the machine and tells the owner. It knows
 only the configuration it reads, so it narrows the risk and does not remove it.
 
