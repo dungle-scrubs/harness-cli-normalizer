@@ -78,6 +78,7 @@ describe("capture redaction check", () => {
     ["an installed skill's name", '{"skills":["purple-deploy"]}'],
     ["an MCP tool name", '{"tools":["mcp__ledger__post_entry"]}'],
     ["an email address", '{"account":"someone@mailhost.io"}'],
+    ["a binary file", "\u0000\u0001packed"],
     ["a hook's output", '{"type":"system","subtype":"hook_response","stdout":"friday host list"}'],
   ])("holds %s, without printing it", (_label, capture) => {
     const result = check({ "test/fixtures/a.jsonl": `${capture}\n` });
@@ -101,6 +102,21 @@ describe("capture redaction check", () => {
     });
 
     expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ".pi/AGENTS.md",
+    ".pi/agents/helper.md",
+    ".agents/PORTS.md",
+    ".agents/skills/purple-deploy/references/hosts.md",
+  ])("reads %s too", (file) => {
+    const rule = "the staging database lives on the small machine under the desk";
+    put(home, file, `${rule}\n`);
+
+    const result = check({ "test/fixtures/a.jsonl": `{"text":"${rule}"}\n` });
+
+    expect(result.status).toBe(1);
+    expect(result.out).toContain(`~/${file}`);
   });
 
   it("passes a hook record whose output is redacted", () => {

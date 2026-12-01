@@ -13,7 +13,8 @@
  * - eight words in a row found in one of them;
  * - a hyphenated skill name quoted as a string, as a harness lists it;
  * - an MCP tool name, or an email address;
- * - a hook's output left unredacted in a captured record.
+ * - a hook's output left unredacted in a captured record;
+ * - a binary file, which it cannot read.
  *
  * Anything the base already holds is public and does not count. A finding
  * names the file and what it matched, never the matched text. Exit 0 means
@@ -26,21 +27,39 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 
 /** Words in a row that count as a quotation of the configuration. */
 const RUN = 8;
 /** Skills this repository is the source of: their text is already public here. */
 const OWN_SKILLS = new Set(["hcn", "verify-hcn"]);
+/** The instruction files a harness loads on its own; at least one must exist. */
 const INSTRUCTIONS = [
   ".agents/GLOBAL.md",
   ".claude/CLAUDE.md",
   ".codex/AGENTS.md",
+  ".pi/AGENTS.md",
+  ".pi/CLAUDE.md",
   ".pi/agent/AGENTS.md",
   ".gemini/GEMINI.md",
   ".config/opencode/AGENTS.md",
 ];
-const INSTRUCTION_DIRS = [".agents/references"];
+/** Folders whose own Markdown files are configuration: only the top level is read. */
+const TOP_DIRS = [".agents", ".claude", ".codex", ".pi"];
+/** Folders read in full: referenced documents, subagents, commands and memories. */
+const INSTRUCTION_DIRS = [
+  ".agents/references",
+  ".agents/agents",
+  ".agents/commands",
+  ".claude/agents",
+  ".claude/commands",
+  ".codex/agents",
+  ".codex/memories",
+  ".codex/rules",
+  ".pi/agents",
+  ".pi/agent/agents",
+  ".pi/model-prompts",
+];
 const SKILL_DIRS = [".agents/skills", ".claude/skills", ".codex/skills", ".pi/agent/skills"];
 /** Untracked instructions in the checkout the check runs from. */
 const LOCAL_INSTRUCTIONS = ["AGENTS.local.md", "CLAUDE.local.md"];
@@ -100,6 +119,17 @@ interface Configuration {
   skills: Set<string>;
 }
 
+/** Every Markdown file under a folder, following links. */
+function markdown(dir: string, depth = 4): string[] {
+  const found: string[] = [];
+  for (const name of entries(dir)) {
+    const path = join(dir, name);
+    if (name.endsWith(".md")) found.push(path);
+    else if (depth > 0 && name !== "node_modules") found.push(...markdown(path, depth - 1));
+  }
+  return found;
+}
+
 function configuration(home: string, checkout: string): Configuration {
   const found: Configuration = { runs: new Map(), skills: new Set() };
   let instructions = 0;
@@ -109,11 +139,15 @@ function configuration(home: string, checkout: string): Configuration {
     for (const run of runs(text)) if (!found.runs.has(run)) found.runs.set(run, label);
     return true;
   };
+  const label = (path: string) => `~/${relative(home, path)}`;
   for (const file of INSTRUCTIONS) if (add(join(home, file), `~/${file}`)) instructions++;
-  for (const dir of INSTRUCTION_DIRS) {
+  for (const dir of TOP_DIRS) {
     for (const name of entries(join(home, dir))) {
       if (name.endsWith(".md")) add(join(home, dir, name), `~/${dir}/${name}`);
     }
+  }
+  for (const dir of INSTRUCTION_DIRS) {
+    for (const path of markdown(join(home, dir))) add(path, label(path));
   }
   for (const file of LOCAL_INSTRUCTIONS) add(join(checkout, file), file);
   let skills = 0;
@@ -121,6 +155,7 @@ function configuration(home: string, checkout: string): Configuration {
     for (const name of entries(join(home, dir))) {
       if (OWN_SKILLS.has(name)) continue;
       if (!add(join(home, dir, name, "SKILL.md"), `~/${dir}/${name}/SKILL.md`)) continue;
+      for (const path of markdown(join(home, dir, name))) add(path, label(path));
       skills++;
       if (name.includes("-")) found.skills.add(name);
     }
@@ -199,7 +234,12 @@ const collect = (where: string, text: string, before: string): void => {
   for (const [key, what] of found) if (!old.has(key)) candidates.push({ where, key, what });
 };
 for (const path of changed) {
-  collect(path, `${path}\n${git(["show", `${head}:${path}`]).toString("utf8")}`, atBase(path));
+  const content = git(["show", `${head}:${path}`]);
+  // Nothing can be compared with bytes that are not text.
+  if (content.includes(0)) {
+    candidates.push({ where: path, key: "binary", what: "a binary file the check cannot read" });
+  }
+  collect(path, `${path}\n${content.toString("utf8")}`, atBase(path));
 }
 collect("the commit message", git(["log", "--format=%B", `${base}..${head}`]).toString("utf8"), "");
 
@@ -209,7 +249,7 @@ const inBase = (needle: string): boolean =>
   spawnSync("git", ["grep", "-q", "-a", "-F", "-e", needle, base]).status === 0;
 for (let i = candidates.length - 1; i >= 0; i--) {
   const [kind, value] = (candidates[i]?.key ?? "").split(" ");
-  if (kind === "run" || kind === "hook" || value === undefined) continue;
+  if (kind === "run" || kind === "hook" || kind === "binary" || value === undefined) continue;
   const needle = kind === "skill" ? `"${value}"` : value;
   if (inBase(needle)) candidates.splice(i, 1);
 }
