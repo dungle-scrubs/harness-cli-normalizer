@@ -68,6 +68,7 @@ function runJob(options: Options) {
     `if [ -f "${dir}/read-once" ]; then cat "${dir}/rows2.json"; else : > "${dir}/read-once"; cat "${dir}/rows1.json"; fi`,
   );
   fake("pgrep", options.running ? "exit 0" : "exit 1");
+  fake("git", `echo ${"a".repeat(40)}`);
   for (const installer of ["brew", "claude", "pi", "agy"]) {
     fake(installer, `echo "${installer} $*" >> "${dir}/installs"`);
   }
@@ -235,6 +236,9 @@ describe("nightly harness update", () => {
     const later = runJob({ reads: [[behind]] });
 
     expect(covered.handoffs).toContain("--key reverify-muse");
+    expect(covered.handoffs).toContain(
+      `--push origin/main --contains ${"a".repeat(40)} --via pr --guard scripts/check-capture-redaction.ts`,
+    );
     expect(covered.log).toContain(
       "muse: not handed off, graybox still has its earlier request open",
     );
