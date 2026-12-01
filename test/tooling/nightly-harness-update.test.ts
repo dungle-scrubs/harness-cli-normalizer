@@ -1,0 +1,220 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+// The script runs under bun against fake `bun` (its version reader), `gh`,
+// `pgrep`, installers and graybox, so no case touches this machine's CLIs.
+const script = fileURLToPath(new URL("../../scripts/nightly-harness-update.ts", import.meta.url));
+const bun = spawnSync("sh", ["-c", "command -v bun"], { encoding: "utf8" }).stdout.trim();
+
+interface Row {
+  harness: string;
+  bin: string;
+  verifiedAgainst: string;
+  latest: string | null;
+  source: string;
+  status: string;
+  installed: string | null;
+}
+
+const row = (harness: string, over: Partial<Row> = {}): Row => ({
+  harness,
+  bin: harness,
+  verifiedAgainst: "1.0.0",
+  latest: "1.0.0",
+  source: `npm:${harness}`,
+  status: "ok",
+  installed: "1.0.0",
+  ...over,
+});
+
+let dir: string;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "nightly-"));
+});
+
+afterEach(() => {
+  rmSync(dir, { force: true, recursive: true });
+});
+
+function fake(name: string, body: string): void {
+  const path = join(dir, name);
+  writeFileSync(path, `#!/bin/sh\n${body}\n`);
+  chmodSync(path, 0o755);
+}
+
+interface Options {
+  /** The rows of the first read, then of the read after the upgrades. */
+  reads: [Row[], Row[]?];
+  running?: boolean;
+  /** One JSON array per release page, newest first. */
+  releasePages?: unknown[][];
+  args?: string[];
+}
+
+function runJob(options: Options) {
+  const [first, second = first] = options.reads;
+  writeFileSync(join(dir, "rows1.json"), JSON.stringify({ rows: first }));
+  writeFileSync(join(dir, "rows2.json"), JSON.stringify({ rows: second }));
+  rmSync(join(dir, "read-once"), { force: true });
+  fake(
+    "bun",
+    `if [ -f "${dir}/read-once" ]; then cat "${dir}/rows2.json"; else : > "${dir}/read-once"; cat "${dir}/rows1.json"; fi`,
+  );
+  fake("pgrep", options.running ? "exit 0" : "exit 1");
+  for (const installer of ["brew", "claude", "pi", "agy"]) {
+    fake(installer, `echo "${installer} $*" >> "${dir}/installs"`);
+  }
+  const pages = options.releasePages ?? [[]];
+  pages.forEach((page, i) => {
+    writeFileSync(join(dir, `page${i + 1}.json`), JSON.stringify(page));
+  });
+  fake("gh", `page=\${2##*&page=}; cat "${dir}/page$page.json" 2>/dev/null || echo '[]'`);
+  fake("graybox", `cat > "${dir}/request"; echo "$*" >> "${dir}/handoffs"`);
+  const result = spawnSync(bun, [script, ...(options.args ?? ["--upgrade"])], {
+    encoding: "utf8",
+    env: {
+      PATH: `${dir}:/usr/bin:/bin`,
+      HOME: dir,
+      XDG_STATE_HOME: join(dir, "state"),
+      GRAYBOX_BIN: join(dir, "graybox"),
+    },
+  });
+  const read = (name: string) =>
+    existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "";
+  return {
+    status: result.status,
+    log: result.stderr,
+    installs: read("installs"),
+    handoffs: read("handoffs"),
+    request: read("request"),
+  };
+}
+
+describe("nightly harness update", () => {
+  it.each([
+    ["installed version", { installed: null }, "installed version could not be read"],
+    ["latest release", { latest: null }, "latest release could not be read"],
+  ])("fails the run when the first read misses the %s", (_label, missing, message) => {
+    const result = runJob({ reads: [[row("pi", missing)], [row("pi")]] });
+
+    expect(result.log).toContain(`pi: ${message}`);
+    expect(result.status).toBe(1);
+  });
+
+  it("logs one install result for every harness", () => {
+    const rows = [
+      row("claude"),
+      row("muse", { source: "installed:muse" }),
+      row("cursor", { installed: null }),
+    ];
+
+    const result = runJob({ reads: [rows] });
+
+    expect(result.log).toContain("claude: install: current at 1.0.0");
+    expect(result.log).toContain("muse: install: not managed here");
+    expect(result.log).toContain("cursor: install: not managed here");
+    expect(result.status).toBe(0);
+  });
+
+  it("never upgrades opencode through Homebrew", () => {
+    const result = runJob({
+      reads: [[row("opencode", { installed: "0.9.0" })]],
+    });
+
+    expect(result.installs).toBe("");
+    expect(result.log).toContain("opencode: install: held");
+  });
+
+  it("runs antigravity's updater, whose latest version is only the installed one", () => {
+    const antigravity = (version: string) =>
+      row("antigravity", {
+        bin: "agy",
+        source: "installed:agy",
+        installed: version,
+        latest: version,
+      });
+
+    const result = runJob({ reads: [[antigravity("1.0.0")], [antigravity("1.1.0")]] });
+
+    expect(result.installs).toBe("agy update\n");
+    expect(result.log).toContain("antigravity: install: upgraded 1.0.0 -> 1.1.0");
+  });
+
+  it.each(["claude", "pi"])("upgrades %s while it is running", (harness) => {
+    const result = runJob({
+      reads: [[row(harness, { installed: "0.9.0" })], [row(harness)]],
+      running: true,
+    });
+
+    expect(result.log).toContain(`${harness}: install: upgraded 0.9.0 -> 1.0.0`);
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ["stops short of", "0.9.5"],
+    ["overshoots", "2.0.0"],
+  ])("fails the run when an upgrade %s the intended version", (_label, got) => {
+    const result = runJob({
+      reads: [[row("codex", { installed: "0.9.0" })], [row("codex", { installed: got })]],
+    });
+
+    expect(result.log).toContain(`codex: install: wanted 1.0.0 but ${got} is installed`);
+    expect(result.status).toBe(1);
+  });
+
+  it("fails the run once an upgrade has been deferred for three nights", () => {
+    const night = () => runJob({ reads: [[row("codex", { installed: "0.9.0" })]], running: true });
+    const statePath = join(dir, "state/hcn-nightly-harness-update/deferred.json");
+    const backdate = () => {
+      const state = JSON.parse(readFileSync(statePath, "utf8"));
+      state.codex.last = "2000-01-01";
+      writeFileSync(statePath, JSON.stringify(state));
+    };
+
+    const first = night();
+    expect(first.log).toContain("codex: install: deferred, codex is running (night 1)");
+    expect(first.status).toBe(0);
+    expect(night().log).toContain("(night 1)");
+    backdate();
+    expect(night().status).toBe(0);
+    backdate();
+    const third = night();
+    expect(third.log).toContain("codex: install has been deferred for 3 nights");
+    expect(third.status).toBe(1);
+  });
+
+  it("does not hand off a harness whose installed version is unreadable", () => {
+    const result = runJob({
+      reads: [[row("codex", { installed: null, latest: "1.1.0", status: "behind" })]],
+    });
+
+    expect(result.handoffs).toBe("");
+    expect(result.status).toBe(1);
+  });
+
+  it("pages release notes back to the verified version", () => {
+    const release = (version: string, prerelease = false) => ({
+      tag: `rust-v${version}`,
+      prerelease,
+      body: `notes for ${version}`,
+    });
+    const alphas = Array.from({ length: 20 }, (_, i) => release(`1.3.0-alpha.${i}`, true));
+    const newest = [release("1.2.0"), ...alphas.slice(1)];
+
+    const result = runJob({
+      reads: [[row("codex", { installed: "1.2.0", latest: "1.2.0", status: "behind" })]],
+      releasePages: [alphas, newest, [release("1.1.0"), release("1.0.0")]],
+      args: [],
+    });
+
+    expect(result.request).toContain("notes for 1.2.0");
+    expect(result.request).toContain("notes for 1.1.0");
+    expect(result.request).not.toContain("alpha");
+    expect(result.status).toBe(0);
+  });
+});

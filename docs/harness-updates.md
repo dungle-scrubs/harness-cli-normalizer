@@ -8,14 +8,19 @@ truncate the request, or replay it automatically to conceal an incompatibility.
 ## Detect and reproduce
 
 `scripts/nightly-harness-update.ts` runs this detection unattended. With
-`--upgrade` it first brings each installed harness to its latest release,
-leaving any whose binary is running for the next run (claude excepted, since
-its installer keeps versions side by side). It then hands each harness still
-past its anchor to graybox as one request carrying the release notes, and
-graybox carries out the steps below. `--dry-run` prints the requests instead,
-and `--only <harness>` limits the run to one harness. A harness already handed
-off at the same version is skipped. Any failed lookup, upgrade or handoff
-makes the run exit 1.
+`--upgrade` it first brings each installed harness to its latest release and
+logs one `<harness>: install:` result for each. Codex and Antigravity wait for
+a night when they are not running; Claude and pi keep releases side by side and
+do not wait. OpenCode is held, because Homebrew follows a different release
+line than the npm package hcn verifies. Cursor and Muse are updated elsewhere.
+It then hands each harness still past its anchor to graybox as one request
+carrying the release notes, and graybox carries out the steps below.
+`--dry-run` prints the requests instead, and `--only <harness>` limits the run
+to one harness. A harness already handed off at the same version is skipped.
+
+The run exits 1 on any failed lookup, upgrade or handoff, on an unreadable
+version, on an upgrade that leaves another version than the one wanted, and on
+an upgrade deferred for three nights.
 
 Run `bun run check:versions` on the machine with the updated harness installed.
 The weekly CI check covers published npm versions; Muse requires the local check.
