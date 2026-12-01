@@ -1913,8 +1913,8 @@
       "version": "1.6.0",
       "scenario": "questions/01",
       "transform": "excerpt:pi-last-assistant",
-      "sha256": "6aa8bdff33d4dfc8b5a5d13a18eff4a54515f98071bb0a544032b9688b41f733",
-      "bytes": 3980,
+      "sha256": "a185fc8a20e482ba3251cfaff090be8eda527aa66c6e5223d5300b04a8b40f96",
+      "bytes": 4034,
       "source": {
         "sha256": "763b446516fe1ea8c3b1e907545acdca2e6982a7a3d8455425ec02336a9065f7",
         "bytes": 1512322,
@@ -1931,7 +1931,13 @@
           "sourceLine": 4363,
           "type": "message_end/assistant",
           "sourceSha256": "0aa68aa6e4776bb360fcc1249c174a15dfb470465e27122502f4c6e70e0a2c11",
-          "sha256": "0aa68aa6e4776bb360fcc1249c174a15dfb470465e27122502f4c6e70e0a2c11"
+          "sha256": "56900ab487261c8df4a130d40594067ba02aa2d9990d3229422f03216c86bf1b",
+          "redactions": {
+            "message.content[].thinking operator quote": {
+              "markers": 1,
+              "entries": 1
+            }
+          }
         }
       ]
     },
@@ -1941,8 +1947,8 @@
       "version": "1.6.0",
       "scenario": "json/r985000/turn-01",
       "transform": "excerpt:pi-compaction",
-      "sha256": "77282d9c42aa1ea1ea1d7eddd140dec993735cffc32a393662bf6ee1884928a3",
-      "bytes": 4758,
+      "sha256": "9dc96349eef6d523c9b52ebe2f696f1c7f6783fe5424a3f634d3a15fa5a633dc",
+      "bytes": 4812,
       "source": {
         "sha256": "2e06622fec359ac242b20479a0853448905ab27f03642e0cdba06dd7cc2b3f64",
         "bytes": 938242,
@@ -1959,7 +1965,13 @@
           "sourceLine": 444,
           "type": "message_end/assistant",
           "sourceSha256": "8be81f32d92e020e3bbee42704d365261637de9c7b9175a0c6e78de22f193c34",
-          "sha256": "8be81f32d92e020e3bbee42704d365261637de9c7b9175a0c6e78de22f193c34"
+          "sha256": "8f191ca043e1ce30e8fd2c60349e172da89887078dd40848b860c96e277519e7",
+          "redactions": {
+            "message.content[].thinking operator quote": {
+              "markers": 1,
+              "entries": 1
+            }
+          }
         },
         {
           "sourceLine": 449,
@@ -1981,8 +1993,8 @@
       "version": "1.6.0",
       "scenario": "json/r985000/later-recall-2",
       "transform": "excerpt:pi",
-      "sha256": "5bbc12e400496dd081c130deb08ff7d4b8277333078c2e38941ef646a7be4c42",
-      "bytes": 4644,
+      "sha256": "1bae9a6ef02c6c3fc90f5fa301d67af4555862644e90fb3665c6322a176dfef7",
+      "bytes": 4698,
       "source": {
         "sha256": "e95548d3e6e8cb1d12bee66c0ff013f3835c45aa8301232669c383ec8442a0a9",
         "bytes": 227477,
@@ -1999,11 +2011,11 @@
           "sourceLine": 803,
           "type": "message_end/assistant",
           "sourceSha256": "aada7e162a00dc1e09a9d1b687a7d96ed78a68ebae67b7378d7259cf4a3d83d8",
-          "sha256": "aba96c815ef8a15dbda2be1d369eedd981272a2f8d42a05115e23bd4ac937359",
+          "sha256": "356b938124c58958dda0a3a34e9b89e447aff1b56ff140a930bca2d90d131b17",
           "redactions": {
             "message.content[].thinking operator quote": {
-              "markers": 1,
-              "entries": 1
+              "markers": 2,
+              "entries": 2
             }
           }
         }
