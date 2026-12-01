@@ -189,18 +189,45 @@ function hookOutputs(text: string): string[] {
   return found;
 }
 
+interface Streamed {
+  /** All the strings at each place, joined in order. */
+  places: string[];
+  /** The strings of consecutive records at a place a stream is named after. */
+  deltas: string[];
+}
+
 /**
  * The text a capture spells out in pieces: the strings at each place in its JSON
  * records, joined in order. A quotation cut across delta records is whole only
  * here. Two streams interleaved at one place are not told apart.
+ *
+ * A quotation is eight words, which joining unrelated strings does not invent,
+ * so `places` joins across the whole capture. A name or address is one token,
+ * which it would: `deltas` ends a join at the first record without a piece.
  */
-function joined(content: string): Map<string, string> {
-  const pieces = new Map<string, string[]>();
+function joined(content: string): Streamed {
+  const places = new Map<string, string[]>();
+  const open = new Map<string, { record: number; pieces: string[] }>();
+  const segments: string[][] = [];
+  let record = 0;
+  const add = (path: string, value: string): void => {
+    const all = places.get(path);
+    if (all === undefined) places.set(path, [value]);
+    else all.push(value);
+    if (!/delta|partial|chunk/i.test(path)) return;
+    const last = open.get(path);
+    if (last !== undefined && record - last.record <= 1) {
+      last.record = record;
+      last.pieces.push(value);
+    } else {
+      const pieces = [value];
+      open.set(path, { record, pieces });
+      segments.push(pieces);
+    }
+  };
   const walk = (value: unknown, path: string): void => {
     if (typeof value === "string") {
-      const list = pieces.get(path);
-      if (list === undefined) pieces.set(path, [value]);
-      else list.push(value);
+      add(path, value);
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item, `${path}[]`);
     } else if (value !== null && typeof value === "object") {
@@ -208,20 +235,23 @@ function joined(content: string): Map<string, string> {
     }
   };
   const parse = (json: string): boolean => {
+    let value: unknown;
     try {
-      walk(JSON.parse(json), "");
-      return true;
+      value = JSON.parse(json);
     } catch {
       return false;
     }
+    walk(value, "");
+    record++;
+    return true;
   };
   // One document, or else one record to a line, with or without an SSE prefix.
   if (!parse(content)) {
     for (const line of content.split("\n")) parse(line.replace(/^data:\s*/, ""));
   }
-  const found = new Map<string, string>();
-  for (const [path, list] of pieces) if (list.length > 1) found.set(path, list.join(""));
-  return found;
+  const join = (lists: Iterable<string[]>) =>
+    [...lists].filter((list) => list.length > 1).map((list) => list.join(""));
+  return { places: join(places.values()), deltas: join(segments) };
 }
 
 /**
@@ -231,22 +261,17 @@ function joined(content: string): Map<string, string> {
 function matches(content: string, config: Configuration, name = ""): Map<string, string> {
   const found = new Map<string, string>();
   const text = `${name}\n${content}`;
-  const streams = joined(content);
-  // Names and addresses are read from joined text only where the place says it
-  // is a stream: gluing the items of a list together would invent them.
-  const deltas = [...streams]
-    .filter(([path]) => /delta|partial|chunk/i.test(path))
-    .map(([, stream]) => stream);
-  for (const run of [text, ...streams.values()].flatMap(runs)) {
+  const { places, deltas } = joined(content);
+  for (const run of [text, ...places].flatMap(runs)) {
     const source = config.runs.get(run);
     if (source !== undefined) found.set(`run ${run}`, `${RUN} words in a row from ${source}`);
   }
-  for (const name of config.skills) {
-    if (text.includes(`"${name}"`) || text.includes(`\\"${name}\\"`)) {
-      found.set(`skill ${name}`, "the quoted name of an installed skill");
-    }
-  }
   for (const whole of [text, ...deltas]) {
+    for (const name of config.skills) {
+      if (whole.includes(`"${name}"`) || whole.includes(`\\"${name}\\"`)) {
+        found.set(`skill ${name}`, "the quoted name of an installed skill");
+      }
+    }
     for (const tool of whole.match(MCP_TOOL) ?? []) found.set(`mcp ${tool}`, "an MCP tool name");
     for (const email of whole.match(EMAIL) ?? []) {
       if (!PUBLIC_EMAIL.test(email)) found.set(`email ${email}`, "an email address");

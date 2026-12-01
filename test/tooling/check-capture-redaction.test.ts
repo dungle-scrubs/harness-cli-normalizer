@@ -113,6 +113,24 @@ describe("capture redaction check", () => {
     expect(result.out).toContain("an email address");
   });
 
+  it("holds a skill's name split across delta records", () => {
+    const capture = `${['listed "purple-', 'deploy" here'].map(delta).join("\n")}\n`;
+
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(1);
+    expect(result.out).toContain("the quoted name of an installed skill");
+  });
+
+  it("does not glue one turn's address onto the next turn's text", () => {
+    const turns = [delta("ada@example.com"), '{"type":"turn_end"}', '{"type":"turn_start"}'];
+    const capture = `${[...turns, delta("OK")].join("\n")}\n`;
+
+    const result = check({ "test/fixtures/a.jsonl": capture });
+
+    expect(result.status).toBe(0);
+  });
+
   it("does not glue the items of a list into a name", () => {
     const result = check({
       "test/fixtures/a.jsonl": '{"parts":["write to someone@mail","host.io"]}\n',
