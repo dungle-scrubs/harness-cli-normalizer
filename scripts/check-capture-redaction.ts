@@ -203,7 +203,8 @@ interface Streamed {
  *
  * A quotation is eight words, which joining unrelated strings does not invent,
  * so `places` joins across the whole capture. A name or address is one token,
- * which it would: `deltas` ends a join at the first record without a piece.
+ * which it would: `deltas` ends a join at the first record without a piece. A
+ * record is a line, or an item of the outermost list in a one-document capture.
  */
 function joined(content: string): Streamed {
   const places = new Map<string, string[]>();
@@ -225,29 +226,34 @@ function joined(content: string): Streamed {
       segments.push(pieces);
     }
   };
-  const walk = (value: unknown, path: string): void => {
+  const walk = (value: unknown, path: string, listsAreRecords: boolean): void => {
     if (typeof value === "string") {
       add(path, value);
     } else if (Array.isArray(value)) {
-      for (const item of value) walk(item, `${path}[]`);
+      for (const item of value) {
+        walk(item, `${path}[]`, false);
+        if (listsAreRecords) record++;
+      }
     } else if (value !== null && typeof value === "object") {
-      for (const [key, item] of Object.entries(value)) walk(item, `${path}.${key}`);
+      for (const [key, item] of Object.entries(value)) {
+        walk(item, `${path}.${key}`, listsAreRecords);
+      }
     }
   };
-  const parse = (json: string): boolean => {
+  const parse = (json: string, document: boolean): boolean => {
     let value: unknown;
     try {
       value = JSON.parse(json);
     } catch {
       return false;
     }
-    walk(value, "");
+    walk(value, "", document);
     record++;
     return true;
   };
   // One document, or else one record to a line, with or without an SSE prefix.
-  if (!parse(content)) {
-    for (const line of content.split("\n")) parse(line.replace(/^data:\s*/, ""));
+  if (!parse(content, true)) {
+    for (const line of content.split("\n")) parse(line.replace(/^data:\s*/, ""), false);
   }
   const join = (lists: Iterable<string[]>) =>
     [...lists].filter((list) => list.length > 1).map((list) => list.join(""));

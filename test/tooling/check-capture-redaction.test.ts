@@ -122,10 +122,12 @@ describe("capture redaction check", () => {
     expect(result.out).toContain("the quoted name of an installed skill");
   });
 
-  it("does not glue one turn's address onto the next turn's text", () => {
-    const turns = [delta("ada@example.com"), '{"type":"turn_end"}', '{"type":"turn_start"}'];
-    const capture = `${[...turns, delta("OK")].join("\n")}\n`;
-
+  const turns = [delta("ada@example.com"), '{"type":"turn_end"}', delta("OK")];
+  it.each([
+    ["lines", `${turns.join("\n")}\n`],
+    ["a list", `[${turns.join(",")}]`],
+    ["a wrapped list", `{"events":[${turns.join(",")}]}`],
+  ])("does not glue one turn's address onto the next turn's text, in %s", (_label, capture) => {
     const result = check({ "test/fixtures/a.jsonl": capture });
 
     expect(result.status).toBe(0);
