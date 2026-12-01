@@ -16,7 +16,9 @@ line than the npm package hcn verifies. Cursor and Muse are updated elsewhere.
 It then hands each harness still past its anchor to graybox as one request
 carrying the release notes, and graybox carries out the steps below.
 `--dry-run` prints the requests instead, and `--only <harness>` limits the run
-to one harness. A harness already handed off at the same version is skipped.
+to one harness. A harness already handed off at the same version is skipped,
+and a newer version waits while graybox still has the harness's earlier
+request open.
 
 The run exits 1 on any failed lookup, upgrade or handoff, on an unreadable
 version, on an upgrade that leaves another version than the one wanted, and on
