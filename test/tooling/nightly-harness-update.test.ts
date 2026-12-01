@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -223,6 +223,8 @@ describe("nightly harness update", () => {
     expect(result.request).toContain("notes for 1.2.0");
     expect(result.request).toContain("notes for 1.1.0");
     expect(result.request).not.toContain("alpha");
+    // A build that has to ask for this stops an unattended run.
+    expect(result.request).toContain(`${resolve(".")}/.scratch/codex-reverify-1.2.0/`);
     expect(result.status).toBe(0);
   });
 

@@ -309,6 +309,10 @@ hcn's ${row.harness} descriptor is verified against ${row.verifiedAgainst}. The 
 
 Re-verify the ${row.harness} descriptor against ${target}, following docs/harness-updates.md and the rules in AGENTS.md: run \`bun run smoke:seven\` and \`bun run smoke:questions\` for ${row.harness}, test each context contract the descriptor declares, then update \`verifiedAgainst\`, \`versionSource\` and \`escalation.observedOn\` together from the probe output, capture new fixtures beside the old ones, audit skills/hcn, and finish with \`pnpm check\`, \`pnpm build\` and \`pnpm check:skill\`. Before committing a capture, grep it for the operator's own agent configuration and redact only that, as AGENTS.md says. graybox runs \`${TARGET.guard} <base> <head>\` over the change before publishing it, and a finding stops it: run it yourself before finishing and redact what it names. Commit with a Conventional Commit message such as \`fix: re-verify ${row.harness} against ${target}\`.
 
+## Original captures
+
+The Owner approved on 2026-12-01 one write outside the build's work copy, so no phase has to ask for it: keep the unredacted native recordings and probe reports under \`${REPO}/.scratch/${row.harness}-reverify-${target}/\`, which git ignores, because the work copy does not outlast the build. Nothing from that folder is committed. Every other change stays in the work copy. State this permission in the Ticket.
+
 ## Routine or noteworthy
 
 Read the release notes below and sort what changed:
