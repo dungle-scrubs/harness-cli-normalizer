@@ -10,7 +10,8 @@
  * It compares every file the change adds or edits, and its commit messages,
  * with the machine's instruction files and skills:
  *
- * - eight words in a row found in one of them;
+ * - eight words in a row found in one of them, also where a stream spells them
+ *   out across several records;
  * - a hyphenated skill name quoted as a string, as a harness lists it;
  * - an MCP tool name, or an email address;
  * - a hook's output left unredacted in a captured record;
@@ -188,10 +189,55 @@ function hookOutputs(text: string): string[] {
   return found;
 }
 
-/** What one text holds that the configuration does, or that is never public. */
-function matches(text: string, config: Configuration): Map<string, string> {
+/**
+ * The text a capture spells out in pieces: the strings at each place in its JSON
+ * records, joined in order. A quotation cut across delta records is whole only
+ * here. Two streams interleaved at one place are not told apart.
+ */
+function joined(content: string): Map<string, string> {
+  const pieces = new Map<string, string[]>();
+  const walk = (value: unknown, path: string): void => {
+    if (typeof value === "string") {
+      const list = pieces.get(path);
+      if (list === undefined) pieces.set(path, [value]);
+      else list.push(value);
+    } else if (Array.isArray(value)) {
+      for (const item of value) walk(item, `${path}[]`);
+    } else if (value !== null && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) walk(item, `${path}.${key}`);
+    }
+  };
+  const parse = (json: string): boolean => {
+    try {
+      walk(JSON.parse(json), "");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // One document, or else one record to a line, with or without an SSE prefix.
+  if (!parse(content)) {
+    for (const line of content.split("\n")) parse(line.replace(/^data:\s*/, ""));
+  }
   const found = new Map<string, string>();
-  for (const run of runs(text)) {
+  for (const [path, list] of pieces) if (list.length > 1) found.set(path, list.join(""));
+  return found;
+}
+
+/**
+ * What one text holds that the configuration does, or that is never public.
+ * `name` is the file's path, which counts as part of what it publishes.
+ */
+function matches(content: string, config: Configuration, name = ""): Map<string, string> {
+  const found = new Map<string, string>();
+  const text = `${name}\n${content}`;
+  const streams = joined(content);
+  // Names and addresses are read from joined text only where the place says it
+  // is a stream: gluing the items of a list together would invent them.
+  const deltas = [...streams]
+    .filter(([path]) => /delta|partial|chunk/i.test(path))
+    .map(([, stream]) => stream);
+  for (const run of [text, ...streams.values()].flatMap(runs)) {
     const source = config.runs.get(run);
     if (source !== undefined) found.set(`run ${run}`, `${RUN} words in a row from ${source}`);
   }
@@ -200,9 +246,11 @@ function matches(text: string, config: Configuration): Map<string, string> {
       found.set(`skill ${name}`, "the quoted name of an installed skill");
     }
   }
-  for (const tool of text.match(MCP_TOOL) ?? []) found.set(`mcp ${tool}`, "an MCP tool name");
-  for (const email of text.match(EMAIL) ?? []) {
-    if (!PUBLIC_EMAIL.test(email)) found.set(`email ${email}`, "an email address");
+  for (const whole of [text, ...deltas]) {
+    for (const tool of whole.match(MCP_TOOL) ?? []) found.set(`mcp ${tool}`, "an MCP tool name");
+    for (const email of whole.match(EMAIL) ?? []) {
+      if (!PUBLIC_EMAIL.test(email)) found.set(`email ${email}`, "an email address");
+    }
   }
   for (const output of hookOutputs(text)) found.set(`hook ${output}`, "a hook's output");
   return found;
@@ -227,8 +275,8 @@ const atBase = (path: string): string => {
 };
 
 const candidates: { where: string; key: string; what: string }[] = [];
-const collect = (where: string, text: string, before: string): void => {
-  const found = matches(text, config);
+const collect = (where: string, content: string, before: string, name = ""): void => {
+  const found = matches(content, config, name);
   if (found.size === 0) return;
   const old = matches(before, config);
   for (const [key, what] of found) if (!old.has(key)) candidates.push({ where, key, what });
@@ -239,7 +287,7 @@ for (const path of changed) {
   if (content.includes(0)) {
     candidates.push({ where: path, key: "binary", what: "a binary file the check cannot read" });
   }
-  collect(path, `${path}\n${content.toString("utf8")}`, atBase(path));
+  collect(path, content.toString("utf8"), atBase(path), path);
 }
 collect("the commit message", git(["log", "--format=%B", `${base}..${head}`]).toString("utf8"), "");
 
