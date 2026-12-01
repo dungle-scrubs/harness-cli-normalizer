@@ -67,8 +67,9 @@ version observation. Fresh and question NDJSON files contain selected
 native identity/assistant/result records. Configuration-bearing system,
 user and custom frames are omitted; these are excerpts, not complete
 native streams. Native thinking stays intact except for the exact quoted
-span of operator instructions in the later-recall capture, which carries
-a field-naming marker and the original character count (56).
+spans of operator instructions: one each in the compaction and question
+captures and two in the later-recall capture. Each carries a field-naming
+marker and the original character count.
 
 `installed-compactions.snapshot.json` holds the three compaction entries
 pi installed in its own session store for the qualifying session. Each
