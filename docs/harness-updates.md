@@ -64,6 +64,13 @@ and captured evidence consumed by regression tests. A skipped required probe is
 not a verified capability. Failed verification keeps the previous evidence
 anchor; it does not impose a blanket version refusal on unrelated operations.
 
+## Keep the original captures
+
+Redaction rewrites a committed fixture, so keep each unredacted recording and
+probe report under `.scratch/<harness>-reverify-<version>/` in the main checkout.
+Git ignores it. A build that runs in a work copy writes there too, and the
+nightly request grants that one write outside the work copy.
+
 ## Publish unattended
 
 Before graybox publishes a change nobody reviewed, it runs
