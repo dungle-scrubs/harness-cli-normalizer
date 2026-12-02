@@ -14,7 +14,7 @@ describe("Antigravity stream-json decoding", () => {
   test("decodes authenticated init, token, usage, and terminal response shapes", () => {
     const state = freshDecodeState(null, "antigravity");
     const events = fixture("success").flatMap((line) =>
-      decodeLine(antigravityCli, line, state, "gemini-3.8-flash-medium", "token"),
+      decodeLine(antigravityCli, line, state, "gemini-4-hydrogen-medium", "token"),
     );
 
     expect(events).toContainEqual(
@@ -112,7 +112,7 @@ describe("Antigravity stream-json decoding", () => {
       antigravityCli,
       line ?? "",
       freshDecodeState(requested, "antigravity"),
-      "gemini-3.8-flash-medium",
+      "gemini-4-hydrogen-medium",
     );
     expect(events).toContainEqual(
       expect.objectContaining({

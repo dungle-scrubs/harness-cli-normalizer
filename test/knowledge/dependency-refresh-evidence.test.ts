@@ -189,6 +189,12 @@ test.each([
     marker: "LANTERN-1121",
   },
   {
+    harness: antigravityCli,
+    directory: "antigravity-1.5.21",
+    version: "1.5.21",
+    marker: "LANTERN-1521-DEC02-7731",
+  },
+  {
     harness: claudeCode,
     directory: "claude-2.1.304",
     version: "2.1.304",

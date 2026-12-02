@@ -32,6 +32,7 @@ export const coveredDirectories = [
   "claude-2.1.329",
   "claude-2.1.330",
   "muse-1.4.24-R9131.1",
+  "antigravity-1.5.21",
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -1087,6 +1088,59 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
   },
   {
     file: "antigravity-1.5.13/version.txt",
+    scenario: "anchor",
+    transform: { kind: "version-anchor" },
+  },
+  {
+    file: "antigravity-1.5.21/fresh.ndjson",
+    scenario: "seven/01",
+    source: "antigravity-1-5-21/seven-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.5.21/question.ndjson",
+    scenario: "questions/01",
+    source: "antigravity-1-5-21/questions-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.5.21/compaction.ndjson",
+    scenario: "compaction/session-capture",
+    source: "antigravity-1-5-21/mini-verify-post-signin/compaction/compaction.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.5.21/later-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "antigravity-1-5-21/mini-verify-post-signin/compaction/later-recall.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.5.21/models.txt",
+    scenario: "models",
+    source: "antigravity-1-5-21/models.txt",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.5.21/seven.snapshot.json",
+    scenario: "seven",
+    source: "antigravity-1-5-21/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.5.21/questions.snapshot.json",
+    scenario: "questions",
+    source: "antigravity-1-5-21/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.5.21/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "antigravity-1-5-21/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.5.21/version.txt",
     scenario: "anchor",
     transform: { kind: "version-anchor" },
   },

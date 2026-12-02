@@ -3149,7 +3149,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high"
+          "gemini-4-hydrogen-high"
         ]
       },
       "effort-high": {
@@ -3171,7 +3171,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high",
+          "gemini-4-hydrogen-high",
           "--effort",
           "high"
         ]
@@ -7126,7 +7126,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high"
+          "gemini-4-hydrogen-high"
         ]
       },
       "effort-high": {
@@ -7152,7 +7152,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high",
+          "gemini-4-hydrogen-high",
           "--effort",
           "high"
         ]
@@ -8697,7 +8697,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high"
+          "gemini-4-hydrogen-high"
         ]
       },
       "id-and-last-refuse": {
@@ -9567,7 +9567,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high"
+          "gemini-4-hydrogen-high"
         ]
       },
       "effort": {
@@ -9589,7 +9589,7 @@
           "--output-format",
           "stream-json",
           "--model",
-          "gemini-3.8-flash-high",
+          "gemini-4-hydrogen-high",
           "--effort",
           "high"
         ]

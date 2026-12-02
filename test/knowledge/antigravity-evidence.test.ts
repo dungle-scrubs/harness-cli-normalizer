@@ -9,6 +9,9 @@ const read = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.2.16/${file}`, import.meta.url), "utf8");
 
 const readCurrent = (file: string): string =>
+  readFileSync(new URL(`../fixtures/antigravity-1.5.21/${file}`, import.meta.url), "utf8");
+
+const read1513 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.5.13/${file}`, import.meta.url), "utf8");
 
 const read133 = (file: string): string =>
@@ -19,7 +22,7 @@ const decoded = (file: string): HarnessEvent[] => {
   return read(file)
     .trim()
     .split("\n")
-    .flatMap((line) => decodeLine(antigravityCli, line, state, "gemini-3.8-flash-medium"));
+    .flatMap((line) => decodeLine(antigravityCli, line, state, "gemini-4-hydrogen-medium"));
 };
 
 test("antigravity's verification anchor has passing native capability and question captures", () => {
@@ -180,15 +183,27 @@ test("the verified antigravity public model roster matches the descriptor vocabu
   const labels = Object.fromEntries(
     lines.filter((cells) => cells.length === 2).map((cells) => [cells[0], cells[1]]),
   );
-  // 1.5.9 shrank the free-plan roster to six slugs and 1.5.13 keeps it;
-  // the descriptor follows the current native capture and the historical
-  // 14-slug roster stays in the 1.3.3 fixture below.
-  expect(nativeSlugs).toHaveLength(6);
+  // 1.5.21 replaced the free-plan roster with the four gemini-4-hydrogen
+  // slugs; the descriptor follows the current native capture, and the
+  // historical six-slug (1.5.13) and fourteen-slug (1.3.3) rosters stay in
+  // their fixtures below.
+  expect(nativeSlugs).toHaveLength(4);
   for (const slug of nativeSlugs) {
     expect(labels[slug]).toBeTruthy();
   }
   expect(new Set(nativeSlugs)).toEqual(new Set(antigravityCli.vocabulary.models));
   expect(antigravityCli.vocabulary.extensible).toBe(true);
+});
+
+test("the historical 1.5.13 model roster retains its six slugs", () => {
+  const slugs = read1513("models.txt")
+    .split("\n")
+    .map((line) => line.split("\t"))
+    .filter((cells) => cells.length === 2)
+    .map((cells) => cells[0]);
+  expect(slugs).toHaveLength(6);
+  expect(slugs).toContain("gemini-3.8-flash-medium");
+  expect(slugs).toContain("gpt-oss-120b-medium");
 });
 
 test("the historical 1.3.3 model roster retains its fourteen slugs", () => {

@@ -2,8 +2,8 @@
  * Antigravity CLI descriptor. Current Google documentation and authenticated
  * probes establish the argv, stream, permission, session, resume, model, and
  * escalation contracts. Current tripwires, questions, checkpoint, later-process
- * marker recall and model inventory are captured in test/fixtures/antigravity-1.5.13
- * (antigravity-1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the prior anchors). The
+ * marker recall and model inventory are captured in test/fixtures/antigravity-1.5.21
+ * (antigravity-1.5.13, 1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the prior anchors). The
  * historical 1.2.16 tripwires, automatic checkpoint,
  * replacement-store entry and later-process marker recall are captured in
  * test/fixtures/antigravity-1.2.16. The permission, sandbox, store and
@@ -18,7 +18,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   name: "antigravity",
   transcript: ANTIGRAVITY_TRANSCRIPT,
   bin: "agy",
-  verifiedAgainst: "1.5.13",
+  verifiedAgainst: "1.5.21",
   versionSource: { kind: "installed" },
   launch: {
     // --print consumes the immediately following positional prompt. Keep
@@ -68,17 +68,17 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--dangerously-skip-permissions" },
   vocabulary: {
     modelFlag: "--model",
-    // Captured from `agy models` on the free Individual plan (1.5.13
-    // capture, 2026-11-20; the 1.3.3 fourteen-slug roster with the
-    // gemini-3.7/3.6/3.1 generations stays in that fixture). Runtime
-    // configuration and plan eligibility keep the selector open.
+    // Captured from `agy models` on the free Individual plan (1.5.21
+    // capture, 2026-12-02; 1.5.21 offers only the four gemini-4-hydrogen
+    // slugs - the 1.5.13 six-slug roster with the gemini-3.8 generation,
+    // claude-sonnet-4-6, claude-opus-4-6-thinking and gpt-oss-120b-medium
+    // stays in that fixture). Runtime configuration and plan eligibility
+    // keep the selector open.
     models: [
-      "gemini-3.8-flash-high",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash-low",
-      "claude-sonnet-4-6",
-      "claude-opus-4-6-thinking",
-      "gpt-oss-120b-medium",
+      "gemini-4-hydrogen-high",
+      "gemini-4-hydrogen-xhigh",
+      "gemini-4-hydrogen-medium",
+      "gemini-4-hydrogen-low",
     ],
     aliases: {},
     efforts: ["low", "medium", "high"],
@@ -109,7 +109,12 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // with LANTERN-133-1010 (test/fixtures/antigravity-1.3.3), on 1.5.9 with
   // LANTERN-442 (fourteen blocks; roughly double the 1.3.3 context crosses)
   // and on 1.5.13 with LANTERN-1121 at the same fourteen-block shape
-  // (test/fixtures/antigravity-1.5.13). Since 1.5.9 the checkpoint record
+  // (test/fixtures/antigravity-1.5.13). On 1.5.21 with LANTERN-1521-DEC02-7731
+  // (test/fixtures/antigravity-1.5.21) the gemini-4-hydrogen generation needs
+  // twenty-four blocks - the fourteen-block shape now completes cleanly with
+  // no checkpoint (the pro's miss is kept with the run evidence) - and the
+  // passing capture is the mini's post-sign-in run; the shared account's
+  // quota wall blocked the pro's own thirty-block re-run. Since 1.5.9 the checkpoint record
   // carries a `usage` object (the checkpoint's own model call); the decoder
   // still deliberately reads no token counts from it.
   //
@@ -151,9 +156,9 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     supported: true,
     observedOn: {
       harness: "antigravity",
-      model: "gemini-3.8-flash-medium",
-      version: "1.5.13",
-      date: "2026-11-20",
+      model: "gemini-4-hydrogen-medium",
+      version: "1.5.21",
+      date: "2026-12-02",
     },
   },
   turnOptions: {
