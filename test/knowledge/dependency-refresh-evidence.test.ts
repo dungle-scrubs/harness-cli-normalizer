@@ -137,6 +137,13 @@ const freshQuestionCaptures: {
     directory: "pi-1.6.0",
     version: "1.6.0",
     date: "2026-11-20",
+    current: false,
+  },
+  {
+    harness: piCli,
+    directory: "pi-1.7.0",
+    version: "1.7.0",
+    date: "2026-12-02",
     current: true,
   },
   {
@@ -220,6 +227,8 @@ test.each([
     marker: "HERON-CLAUDE-420",
   },
   { harness: piCli, directory: "pi-1.4.0", version: "1.4.0", marker: "HERON-PI-420" },
+  { harness: piCli, directory: "pi-1.6.0", version: "1.6.0", marker: "HERON-PI-1121" },
+  { harness: piCli, directory: "pi-1.7.0", version: "1.7.0", marker: "HERON-PI-1130" },
   {
     harness: claudeCode,
     directory: "claude-2.1.329",
@@ -289,6 +298,7 @@ test.each([
   { directory: "pi-1.3.0", installed: true, marker: "HERON-PI-1010" },
   { directory: "pi-1.4.0", installed: true, marker: "HERON-PI-420" },
   { directory: "pi-1.6.0", installed: true, marker: "HERON-PI-1121" },
+  { directory: "pi-1.7.0", installed: true, marker: "HERON-PI-1130" },
 ])("$directory RPC compaction still reports one completion", ({ directory, installed, marker }) => {
   const events = decoded(piCli, directory, "compaction-rpc.ndjson");
   expect(
