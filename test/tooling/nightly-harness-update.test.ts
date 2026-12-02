@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +64,13 @@ interface Options {
   args?: string[];
   /** graybox's exit code; 3 says an earlier request with the key is open. */
   grayboxExit?: number;
+  /** Where the requests go; graybox unless a test says otherwise. */
+  handoff?: "graybox" | "off";
+}
+
+function pendingFiles(): string[] {
+  const folder = join(dir, "state", "hcn-nightly-harness-update", "pending");
+  return existsSync(folder) ? readdirSync(folder).sort() : [];
 }
 
 function runJob(options: Options) {
@@ -88,6 +103,7 @@ function runJob(options: Options) {
       HOME: dir,
       XDG_STATE_HOME: join(dir, "state"),
       GRAYBOX_BIN: join(dir, "graybox"),
+      ...(options.handoff === "off" ? {} : { HCN_UPDATE_HANDOFF: "graybox" }),
     },
   });
   const read = (name: string) =>
@@ -98,6 +114,8 @@ function runJob(options: Options) {
     installs: read("installs"),
     handoffs: read("handoffs"),
     request: read("request"),
+    pending: (name: string) => read(join("state", "hcn-nightly-harness-update", "pending", name)),
+    pendingFiles: pendingFiles(),
   };
 }
 
@@ -248,5 +266,28 @@ describe("nightly harness update", () => {
     );
     expect(covered.status).toBe(0);
     expect(later.log).toContain("muse: handed off");
+  });
+
+  it("saves each request for a session and sends nothing unless the handoff is on", () => {
+    const behind = row("muse", {
+      installed: "1.1.0",
+      latest: "1.1.0",
+      source: "installed:muse",
+      status: "behind",
+    });
+
+    const first = runJob({ reads: [[behind]], handoff: "off" });
+    const saved = first.pending("muse-1.1.0.md");
+    const again = runJob({ reads: [[behind]], handoff: "off" });
+    const moved = runJob({ reads: [[row("muse")]], handoff: "off" });
+
+    expect(first.handoffs).toBe("");
+    expect(first.pendingFiles).toEqual(["muse-1.1.0.md"]);
+    expect(saved).toContain("# Re-verify muse 1.0.0 -> 1.1.0");
+    expect(saved).toContain("verifiedAgainst");
+    expect(first.log).toContain("muse: re-verification pending");
+    expect(first.status).toBe(0);
+    expect(again.log).toContain("(already there)");
+    expect(moved.pendingFiles).toEqual([]);
   });
 });
