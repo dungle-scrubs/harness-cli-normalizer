@@ -14,15 +14,17 @@ OpenCode wait for a night when they are not running; Claude and pi keep releases
 side by side and do not wait. OpenCode comes from the npm package hcn verifies,
 installed under `~/.local`, not from Homebrew, whose formula follows a different
 release line. Cursor and Muse are updated elsewhere.
-It then hands each harness still past its anchor to graybox as one request
-carrying the release notes, and graybox carries out the steps below. Each
-request carries a push target: graybox builds and verifies a routine one,
-merges it through a pull request once CI passes and the check under
-"Publish unattended" finds nothing, and asks about anything noteworthy.
-`--dry-run` prints the requests instead, and `--only <harness>` limits the run
-to one harness. A harness already handed off at the same version is skipped,
-and a newer version waits while graybox still has the harness's earlier
-request open.
+It then writes one request for each harness still past its anchor, carrying
+the release notes, to `~/.local/state/hcn-nightly-harness-update/pending/`, and a
+session carries out the steps below from it. The folder drops a request once
+its harness is no longer past its anchor. With `HCN_UPDATE_HANDOFF=graybox` the
+job hands each request to graybox instead. Each request then carries a push
+target: graybox builds and verifies a routine one, merges it through a pull
+request once CI passes and the check under "Publish unattended" finds nothing,
+and asks about anything noteworthy through chat. A harness already handed off at
+the same version is skipped, and a newer version waits while graybox still has
+the harness's earlier request open. `--dry-run` prints the requests instead,
+and `--only <harness>` limits the run to one harness.
 
 The run exits 1 on any failed lookup, upgrade or handoff, on an unreadable
 version, on an upgrade that leaves another version than the one wanted, and on

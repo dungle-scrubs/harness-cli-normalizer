@@ -1,9 +1,11 @@
 /**
  * Nightly harness update: find each harness whose latest release is newer
  * than its descriptor's `verifiedAgainst`, upgrade it on this machine, and
- * hand its re-verification to graybox as one request per harness.
+ * write its re-verification as one request per harness. Nothing is sent
+ * anywhere unless `HCN_UPDATE_HANDOFF=graybox` says to hand the requests to
+ * graybox, whose questions and results reach the owner through chat.
  *
- *   bun scripts/nightly-harness-update.ts             # report and hand off
+ *   bun scripts/nightly-harness-update.ts             # report; save the requests
  *   bun scripts/nightly-harness-update.ts --upgrade   # upgrade the harnesses first
  *   bun scripts/nightly-harness-update.ts --dry-run   # print the requests, send nothing
  *
@@ -11,7 +13,7 @@
  * anything unreadable, short of its target or deferred too long makes the run
  * exit 1: an unattended job that skips something has to say so.
  *
- * Each request carries a push target, so graybox builds, verifies and merges a
+ * With the handoff on, each request carries a push target, so graybox builds, verifies and merges a
  * routine one through a pull request without approval, after this repository's
  * leak check passes; the owner is asked about the noteworthy part and told
  * about anything that did not merge.
@@ -24,7 +26,15 @@
  * open, so one harness never has two waiting.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +46,9 @@ const STATE_DIR = join(
   "hcn-nightly-harness-update",
 );
 const STATE_FILE = join(STATE_DIR, "handed-off.json");
+/** Without the graybox handoff, each request waits here as `<harness>-<version>.md` for a session to carry out. */
+const PENDING_DIR = join(STATE_DIR, "pending");
+const HANDOFF = process.env.HCN_UPDATE_HANDOFF === "graybox";
 const DEFERRED_FILE = join(STATE_DIR, "deferred.json");
 /** Where a verified request lands, and the check graybox runs before publishing it. */
 const TARGET = { remote: "origin", branch: "main", guard: "scripts/check-capture-redaction.ts" };
@@ -475,7 +488,16 @@ if (UPGRADE) {
   }
 }
 
+/** A request whose harness has moved on is stale. A run limited by --only sees only part of the list. */
+function dropStalePending(keep: Set<string>): void {
+  if (HANDOFF || DRY_RUN || ONLY !== undefined || !existsSync(PENDING_DIR)) return;
+  for (const file of readdirSync(PENDING_DIR)) {
+    if (!keep.has(file)) rmSync(join(PENDING_DIR, file), { force: true });
+  }
+}
+
 if (behind().length === 0) {
+  dropStalePending(new Set());
   say(
     problems.size > 0
       ? "no harness with a readable latest release is past its anchor"
@@ -485,6 +507,7 @@ if (behind().length === 0) {
 }
 
 const state = readState<HandedOff>(STATE_FILE);
+const pending = new Set<string>();
 for (const row of behind()) {
   // Already reported as a problem; a later run hands it off once it reads.
   if (row.harness !== "cursor" && row.installed === null) continue;
@@ -495,7 +518,7 @@ for (const row of behind()) {
     );
     continue;
   }
-  if (state[row.harness] === target) {
+  if (HANDOFF && state[row.harness] === target) {
     say(`${row.harness}: already handed off at ${target}; skipped`);
     continue;
   }
@@ -504,6 +527,17 @@ for (const row of behind()) {
   const title = `Re-verify ${row.harness} ${row.verifiedAgainst} -> ${target}`;
   if (DRY_RUN) {
     process.stdout.write(`===== ${title}\n${text}\n\n`);
+    continue;
+  }
+  if (!HANDOFF) {
+    const file = `${row.harness}-${target}.md`;
+    pending.add(file);
+    mkdirSync(PENDING_DIR, { recursive: true });
+    const fresh = !existsSync(join(PENDING_DIR, file));
+    writeFileSync(join(PENDING_DIR, file), `# ${title}\n\n${text}\n`);
+    say(
+      `${row.harness}: re-verification pending (${title}); request saved to ${join(PENDING_DIR, file)}${fresh ? "" : " (already there)"}`,
+    );
     continue;
   }
   // The key stays the same across versions; graybox exits 3 while a request with it is open.
@@ -547,4 +581,5 @@ for (const row of behind()) {
   state[row.harness] = target;
   writeState(STATE_FILE, state);
 }
+dropStalePending(pending);
 finish();
