@@ -30,11 +30,13 @@ export const coveredDirectories = [
   "codex-0.172.0",
   "antigravity-1.5.13",
   "pi-1.6.0",
+  "pi-1.7.0",
   "claude-2.1.329",
   "claude-2.1.330",
   "claude-2.1.333",
   "muse-1.4.24-R9131.1",
   "antigravity-1.5.21",
+  "muse-1.4.25-R9361.1",
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -76,6 +78,7 @@ export const APPROVED_PI_QUOTES: readonly { sha256: string; characters: number }
   { sha256: "89ed19778be21ae61d31ca5a73298858b03e1b673d460147eed6f874f4440401", characters: 56 },
   { sha256: "36ace6cfbb7817aea28d512ab8fac7b30c9a937712efd8f8dac1fc9eab2f4aba", characters: 40 },
   { sha256: "9430aa1803e5eb1cea52c6c2eab5007729c4453288623949274d0408f481939c", characters: 40 },
+  { sha256: "2c29d778a4de96f110e2f5209b3f14e9b770180236133cd2410b5eaada48a7a7", characters: 99 },
 ];
 
 /**
@@ -1236,58 +1239,116 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
   {
     file: "pi-1.6.0/fresh.ndjson",
     scenario: "seven/01",
-    source: "pi/seven-captures/01.ndjson",
+    source: "pi-1.6.0/seven-captures/01.ndjson",
     transform: excerpt("pi"),
   },
   {
     file: "pi-1.6.0/question.ndjson",
     scenario: "questions/01",
-    source: "pi/questions-captures/01.ndjson",
+    source: "pi-1.6.0/questions-captures/01.ndjson",
     transform: excerpt("pi-last-assistant"),
   },
   {
     file: "pi-1.6.0/compaction.ndjson",
     scenario: "json/r985000/turn-01",
-    source: "pi/json/r985000/turn-01.ndjson",
+    source: "pi-1.6.0/json/r985000/turn-01.ndjson",
     transform: excerpt("pi-compaction"),
   },
   {
     file: "pi-1.6.0/later-recall.ndjson",
     scenario: "json/r985000/later-recall-2",
-    source: "pi/json/r985000/later-recall-2.ndjson",
+    source: "pi-1.6.0/json/r985000/later-recall-2.ndjson",
     transform: excerpt("pi"),
   },
   {
     file: "pi-1.6.0/compaction-rpc.ndjson",
     scenario: "rpc/rpc-stream",
-    source: "pi/rpc-final/rpc-stream.ndjson",
+    source: "pi-1.6.0/rpc-final/rpc-stream.ndjson",
     transform: excerpt("pi-compaction-rpc"),
   },
   {
     file: "pi-1.6.0/installed-compactions.snapshot.json",
     scenario: "json/installed-compactions",
-    source: "pi/json/installed-compactions.snapshot.json",
+    source: "pi-1.6.0/json/installed-compactions.snapshot.json",
     transform: { kind: "snapshot", policy: "pi-installed-compactions" },
   },
   {
     file: "pi-1.6.0/seven.snapshot.json",
     scenario: "seven",
-    source: "pi/seven.snapshot.json",
+    source: "pi-1.6.0/seven.snapshot.json",
     transform: snapshot,
   },
   {
     file: "pi-1.6.0/questions.snapshot.json",
     scenario: "questions",
-    source: "pi/questions.snapshot.json",
+    source: "pi-1.6.0/questions.snapshot.json",
     transform: snapshot,
   },
   {
     file: "pi-1.6.0/version-source.snapshot.json",
     scenario: "version-source",
-    source: "pi/version-source.snapshot.json",
+    source: "pi-1.6.0/version-source.snapshot.json",
     transform: snapshot,
   },
   { file: "pi-1.6.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  {
+    file: "pi-1.7.0/fresh.ndjson",
+    scenario: "seven/01",
+    source: "pi/seven-captures/01.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.7.0/question.ndjson",
+    scenario: "questions/01",
+    source: "pi/questions-captures/01.ndjson",
+    transform: excerpt("pi-last-assistant"),
+  },
+  {
+    file: "pi-1.7.0/compaction.ndjson",
+    scenario: "json/r985000-k50/turn-02",
+    source: "pi/json/r985000-k50/turn-02.ndjson",
+    transform: excerpt("pi-compaction"),
+  },
+  {
+    file: "pi-1.7.0/later-recall.ndjson",
+    scenario: "json/r985000-k50/later-recall",
+    source: "pi/json/r985000-k50/later-recall.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.7.0/compaction-rpc.ndjson",
+    scenario: "rpc/rpc-stream",
+    source: "pi/rpc-final/rpc-stream.ndjson",
+    transform: excerpt("pi-compaction-rpc"),
+  },
+  {
+    file: "pi-1.7.0/installed-compactions.snapshot.json",
+    scenario: "json/installed-compactions",
+    source: "pi/json/installed-compactions.snapshot.json",
+    transform: { kind: "snapshot", policy: "pi-installed-compactions" },
+  },
+  {
+    file: "pi-1.7.0/seven.snapshot.json",
+    scenario: "seven",
+    source: "pi/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.7.0/questions.snapshot.json",
+    scenario: "questions",
+    source: "pi/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.7.0/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "pi/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  { file: "pi-1.7.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  // The 2.1.329 sources live under the harness-330 evidence root's
+  // claude-329 symlink, which points at the earlier evidence/harness/claude
+  // tree; the claude/ prefix beside it is the 2.1.330 capture.
   // The 2.1.329 sources live under the claude-reverify-2.1.333 evidence
   // root's claude-329 symlink (the earlier evidence/harness/claude tree) and
   // the 2.1.330 sources under its claude-330 symlink (the harness-330 root's
@@ -1622,6 +1683,136 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     scenario: "version-build",
     source: "muse/compaction/summary.json",
     transform: { kind: "muse-version-line", which: "build" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-01.ndjson",
+    scenario: "seven/01",
+    source: "muse-1425/seven-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-03.ndjson",
+    scenario: "seven/03",
+    source: "muse-1425/seven-captures/03.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-05.ndjson",
+    scenario: "seven/05",
+    source: "muse-1425/seven-captures/05.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-07.ndjson",
+    scenario: "seven/07",
+    source: "muse-1425/seven-captures/07.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-09.ndjson",
+    scenario: "seven/09",
+    source: "muse-1425/seven-captures/09.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-11.ndjson",
+    scenario: "seven/11",
+    source: "muse-1425/seven-captures/11.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-13.ndjson",
+    scenario: "seven/13",
+    source: "muse-1425/seven-captures/13.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-15.ndjson",
+    scenario: "seven/15",
+    source: "muse-1425/seven-captures/15.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/question.ndjson",
+    scenario: "questions/01",
+    source: "muse-1425/questions-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven.snapshot.json",
+    scenario: "seven",
+    source: "muse-1425/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "muse-1.4.25-R9361.1/questions.snapshot.json",
+    scenario: "questions",
+    source: "muse-1425/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "muse-1.4.25-R9361.1/msp-missing-limit.ndjson",
+    scenario: "msp/missing-limit",
+    source: "muse-1425/msp-missing-limit.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/tool-history-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "muse-1425/recall.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/threshold-failure.ndjson",
+    scenario: "compaction/threshold-failure",
+    source: "muse-1425/threshold-failure.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/hcn-helper.ndjson",
+    scenario: "compaction/held-session-helper",
+    source: "muse-1425/H-adapter/captures/02.ndjson",
+    transform: {
+      kind: "excerpt",
+      selection: "muse-helper",
+      session: "01a234b5-bc2a-7eb0-8c34-a1c64d3020fc",
+    },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/msp-view-posthoc.ndjson",
+    scenario: "compaction/post-session-view",
+    source: "muse-1425/posthoc-view.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/compaction-records.snapshot.json",
+    scenario: "compaction/durable-log",
+    source: "muse-1425/session.jsonl",
+    transform: { kind: "muse-durable-compactions" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/version.txt",
+    scenario: "version-print",
+    source: "muse-1425/compaction/summary.json",
+    transform: { kind: "muse-version-line", which: "print" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/build.txt",
+    scenario: "version-build",
+    source: "muse-1425/compaction/summary.json",
+    transform: { kind: "muse-version-line", which: "build" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/help.txt",
+    scenario: "version-help",
+    source: "muse-1425/help.txt",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/exec-help.txt",
+    scenario: "version-exec-help",
+    source: "muse-1425/exec-help.txt",
+    transform: { kind: "copied" },
   },
 ];
 

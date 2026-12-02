@@ -233,7 +233,9 @@ describe("only operator configuration is redacted", () => {
         return;
       }
 
-      expect(file, `${file} may not carry redactions`).toMatch(/^pi-1\.(4\.0|6\.0)\/.*\.ndjson$/);
+      expect(file, `${file} may not carry redactions`).toMatch(
+        /^pi-1\.(4\.0|6\.0|7\.0)\/.*\.ndjson$/,
+      );
       for (const line of text.trimEnd().split("\n")) {
         const record = JSON.parse(line) as {
           message?: { content?: { type: string; thinking?: string }[] };
