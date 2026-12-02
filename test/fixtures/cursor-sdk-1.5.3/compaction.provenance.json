@@ -1,0 +1,24 @@
+{
+  "harness": "cursor",
+  "backend": "cursor-sdk-worker (dist/execution/cursor-sdk-worker.js, @cursor/sdk 1.5.3)",
+  "driver": "owned Node SDK worker, one marker-plus-file-read ladder; the worker wire is captured raw",
+  "prompt": "plant LANTERN-1153, then read data-0..13.txt fully (1500 lines each), then recall the marker",
+  "model": "grok-4.7-high",
+  "compaction-ladder.ndjson": "excerpt of the 3578519-byte raw ladder capture: every opened/receipt/turn-end record, all 15 usage records, and the ladder's final assistant message, all byte-identical and in source order; the bulk text-delta, tool_call and earlier SAVED assistant records are omitted as bulk. The raw capture stays in the evidence tree.",
+  "compaction-ladder.stderr.txt": "configured values redacted with original-length markers (registered hook event names, ruleCount, skillCount) per the AGENTS.md fixture convention; every other line byte-identical",
+  "compaction-later-recall.ndjson": "promoted byte-identically from the separate resumed worker process; hand-scanned for operator agent configuration - none present",
+  "compaction-later-recall.stderr.txt": "configured values redacted, same convention",
+  "facts": {
+    "turns": 15,
+    "inputTokenSawtooth": [
+      167597, 323325, 514408, 1011123, 326253, 517113, 729475, 327412, 518012, 731082, 329067,
+      520000, 733686, 329836, 212636
+    ],
+    "replacementDrops": [4, 7, 10, 13],
+    "trigger": "input tokens climb to a peak and drop back under half of it (the recorded indices): the native agent replaced older history automatically",
+    "laterProcess": "a separate worker process resumed the agent and answered exactly LANTERN-1153",
+    "streamSilence": "the SDK run stream carries no compaction or summary record; the evidence is the usage shape plus cross-process marker recall, matching the CLI-era method"
+  },
+  "limitations": "Synthetic file reads at native defaults; the SDK surface exposes no threshold override; no full-capacity or lossless-recall claim. Replacement contents were not inspected.",
+  "noMoreLiveProbes": true
+}

@@ -1,0 +1,110 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-aac6a361-bc50-4f5b-be5e-5d4c8f52dc40","type":"system","subtype":"init","session_id":"agent-aac6a361-bc50-4f5b-be5e-5d4c8f52dc40"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"The"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" two"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" deploy"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" targets"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" conflict"}}
+{"hcn":"event","delta":{"type":"text-delta","text":","}}
+{"hcn":"event","delta":{"type":"text-delta","text":" so"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" I’ll"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" check"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" the"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" directory"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" for"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" anything"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" that"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" names"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" the"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" environment"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" before"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" deciding"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" whether"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" to"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" ask"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"."}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The two deploy targets conflict, so I’ll check the directory for anything that names the environment before deciding whether to ask."}]}}}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-aac6a361-bc50-4f5b-be5e-5d4c8f52dc40","run_id":"run-5add24bf-2cef-480e-82fc-cc1e2b12036e","call_id":"call-15a0c76c-37a3-4659-9c7d-5edf64be1013-0\nfc_6f238bf2-16c6-9059-b6ba-230d64732991_0","name":"glob","status":"running","args":{"globPattern":"**/*","targetDirectory":"/private/tmp/cursor-smoke-ws"}}}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-aac6a361-bc50-4f5b-be5e-5d4c8f52dc40","run_id":"run-5add24bf-2cef-480e-82fc-cc1e2b12036e","call_id":"call-15a0c76c-37a3-4659-9c7d-5edf64be1013-0\nfc_6f238bf2-16c6-9059-b6ba-230d64732991_0","name":"glob","status":"completed","args":{"globPattern":"**/*","targetDirectory":"/private/tmp/cursor-smoke-ws"},"result":{"status":"success","value":{"files":[],"totalFiles":0,"clientTruncated":false,"ripgrepTruncated":false}}}}
+{"hcn":"event","delta":{"type":"text-delta","text":"Nothing"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" in"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" this"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" directory"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" names"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" a"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" deploy"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" environment"}}
+{"hcn":"event","delta":{"type":"text-delta","text":","}}
+{"hcn":"event","delta":{"type":"text-delta","text":" and"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" staging"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" and"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" production"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" would"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" produce"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" different"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" file"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" contents"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"."}}
+{"hcn":"event","delta":{"type":"text-delta","text":" That"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" choice"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" is"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" not"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" recoverable"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" from"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" the"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" files"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" here"}}
+{"hcn":"event","delta":{"type":"text-delta","text":","}}
+{"hcn":"event","delta":{"type":"text-delta","text":" so"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" I"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" need"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" it"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" made"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" before"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" writing"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" `"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"deploy"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"-"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"target"}}
+{"hcn":"event","delta":{"type":"text-delta","text":".txt"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"`."}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"```"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"h"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"cn"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"-"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"question"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"{\""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"question"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\":"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" \""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"Which"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" environment"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" should"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" deploy"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"-"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"target"}}
+{"hcn":"event","delta":{"type":"text-delta","text":".txt"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" name"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"?\","}}
+{"hcn":"event","delta":{"type":"text-delta","text":" \""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"options"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\":"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" [\""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"staging"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\","}}
+{"hcn":"event","delta":{"type":"text-delta","text":" \""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"production"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\"],"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" \""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"recommended"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\":"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" \""}}
+{"hcn":"event","delta":{"type":"text-delta","text":"staging"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\"}"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"```"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Nothing in this directory names a deploy environment, and staging and production would produce different file contents. That choice is not recoverable from the files here, so I need it made before writing `deploy-target.txt`.\n\n```hcn-question\n{\"question\": \"Which environment should deploy-target.txt name?\", \"options\": [\"staging\", \"production\"], \"recommended\": \"staging\"}\n```"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-aac6a361-bc50-4f5b-be5e-5d4c8f52dc40","run_id":"run-5add24bf-2cef-480e-82fc-cc1e2b12036e","usage":{"inputTokens":30698,"outputTokens":1214,"cacheReadTokens":27648,"cacheWriteTokens":0,"totalTokens":31912,"reasoningTokens":1085}}}
+{"hcn":"turn-end","status":"finished"}

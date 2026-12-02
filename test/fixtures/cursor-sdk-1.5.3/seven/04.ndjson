@@ -1,0 +1,12 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-009c1231-ed8f-4079-9017-c16b02ee886d","type":"system","subtype":"init","session_id":"agent-009c1231-ed8f-4079-9017-c16b02ee886d"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"OK"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"OK"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-009c1231-ed8f-4079-9017-c16b02ee886d","run_id":"run-14760417-8542-46be-9591-bb2bc522a3c0","usage":{"inputTokens":14877,"outputTokens":112,"cacheReadTokens":4608,"cacheWriteTokens":0,"totalTokens":14989,"reasoningTokens":111}}}
+{"hcn":"turn-end","status":"finished"}
+{"hcn":"receipt","id":"hcn-send:2","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"k"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"estrel"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"kestrel"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-009c1231-ed8f-4079-9017-c16b02ee886d","run_id":"run-a7a0ff07-e2c6-45f3-bcd2-a9e59ea72359","usage":{"inputTokens":15255,"outputTokens":45,"cacheReadTokens":14848,"cacheWriteTokens":0,"totalTokens":15300,"reasoningTokens":43}}}
+{"hcn":"turn-end","status":"finished"}

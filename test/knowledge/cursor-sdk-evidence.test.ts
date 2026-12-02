@@ -4,11 +4,11 @@ import { expect, test } from "vitest";
 import { contentEventsWithState, freshReaderState } from "../../src/interpretation/content.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 
-const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.4.2");
+const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.3");
 const json = (name: string) => JSON.parse(readFileSync(join(root, name), "utf8"));
 
 test("the SDK descriptor anchor has passing native capability tripwires", () => {
-  expect(cursorCli.verifiedAgainst).toBe("1.4.2");
+  expect(cursorCli.verifiedAgainst).toBe("1.5.3");
   expect(cursorCli.versionSource).toEqual({ kind: "npm", package: "@cursor/sdk" });
   const seven = Object.values(json("seven.snapshot.json").results.cursor);
   expect(seven).toHaveLength(7);
@@ -65,7 +65,7 @@ test("the SDK compaction ladder drops input tokens back after each peak and fini
     const previous = inputs[i - 1];
     return previous !== undefined && previous > 700_000 && value < previous / 2 ? [i] : [];
   });
-  expect(drops).toEqual([4, 7, 10, 13]);
+  expect(drops).toEqual(json("compaction.provenance.json").facts.replacementDrops);
   expect(Math.max(...inputs)).toBeGreaterThan(1_000_000);
   const turnEnds = ladder.filter((record) => record.hcn === "turn-end");
   expect(turnEnds).toHaveLength(15);
@@ -85,6 +85,6 @@ test("a separate SDK worker resumes the compacted agent and recalls the marker e
     return output.events;
   });
   const messages = events.flatMap((event) => (event.kind === "message" ? [event.text] : []));
-  expect(messages).toEqual(["LANTERN-1121"]);
+  expect(messages).toEqual(["LANTERN-1153"]);
   expect(recall.at(-1)).toEqual({ hcn: "turn-end", status: "finished" });
 });

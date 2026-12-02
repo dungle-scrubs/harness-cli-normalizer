@@ -1,0 +1,6 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-94d141db-30b4-4b42-a759-f8884c49ac17","type":"system","subtype":"init","session_id":"agent-94d141db-30b4-4b42-a759-f8884c49ac17"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"1"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"2"}}
+{"hcn":"turn-end","status":"cancelled"}

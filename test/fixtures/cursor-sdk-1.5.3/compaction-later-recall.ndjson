@@ -1,0 +1,10 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-9edae76a-9a85-494c-aea9-f8f9feb86cb6","type":"system","subtype":"init","session_id":"agent-9edae76a-9a85-494c-aea9-f8f9feb86cb6"}
+{"hcn":"receipt","id":"p0","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"LAN"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"TERN"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"-"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"115"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"3"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"LANTERN-1153"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-9edae76a-9a85-494c-aea9-f8f9feb86cb6","run_id":"run-50a72e30-2456-40b3-a5cc-b8d2d7155f31","usage":{"inputTokens":212745,"outputTokens":48,"cacheReadTokens":212608,"cacheWriteTokens":0,"totalTokens":212793,"reasoningTokens":43}}}
+{"hcn":"turn-end","status":"finished"}
