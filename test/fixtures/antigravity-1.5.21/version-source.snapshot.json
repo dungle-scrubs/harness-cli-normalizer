@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-12-02T02:50:30.000Z",
+  "version": "1.5.21",
+  "latest": "1.5.21",
+  "versionSource": {
+    "kind": "installed"
+  },
+  "install": "~/.local/bin/agy (machine install, already at the target; `agy models` roster captured the same day)"
+}
