@@ -76,6 +76,7 @@ export const APPROVED_PI_QUOTES: readonly { sha256: string; characters: number }
   { sha256: "89ed19778be21ae61d31ca5a73298858b03e1b673d460147eed6f874f4440401", characters: 56 },
   { sha256: "36ace6cfbb7817aea28d512ab8fac7b30c9a937712efd8f8dac1fc9eab2f4aba", characters: 40 },
   { sha256: "9430aa1803e5eb1cea52c6c2eab5007729c4453288623949274d0408f481939c", characters: 40 },
+  { sha256: "2c29d778a4de96f110e2f5209b3f14e9b770180236133cd2410b5eaada48a7a7", characters: 99 },
 ];
 
 /**

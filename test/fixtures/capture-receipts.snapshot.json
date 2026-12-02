@@ -2709,8 +2709,8 @@
       "version": "1.7.0",
       "scenario": "questions/01",
       "transform": "excerpt:pi-last-assistant",
-      "sha256": "a34d85febe2b8e264b25c353e01e80484c920443fbf7a40943b74820f6851593",
-      "bytes": 4776,
+      "sha256": "86c8b089c66b3eecd28e181e6f274473c37abe13163a400ee5ea79c959328935",
+      "bytes": 4771,
       "source": {
         "sha256": "1fbc405fe00f6464564a03face6f04dda6bf1e9bb836ebb9d21f4afbd13e9fb0",
         "bytes": 830481,
@@ -2727,7 +2727,13 @@
           "sourceLine": 1449,
           "type": "message_end/assistant",
           "sourceSha256": "457643b1ef085e08c14ab5f6227f1c0b7c0b764e0aad44d704e19d65fa293514",
-          "sha256": "457643b1ef085e08c14ab5f6227f1c0b7c0b764e0aad44d704e19d65fa293514"
+          "sha256": "1de9bec562823823d42ef31e20c9c925fc45b7706c0cbb3441054e77120117d5",
+          "redactions": {
+            "message.content[].thinking operator quote": {
+              "markers": 1,
+              "entries": 1
+            }
+          }
         }
       ]
     },

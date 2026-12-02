@@ -47,9 +47,10 @@ run, and no failure outcome was forced.
 - The 1.5.2-era compaction-warning lesson partly held: near the
   threshold the operator's compaction-warning extension appends a custom
   message quoting the operator's global instructions, but in these
-  captures the model's thinking did not echo them, so no thinking
-  redactions were needed (the quote sits in `entry_appended` records,
-  which the excerpts drop).
+  compaction captures the model's thinking did not echo them (the quote
+  sits in `entry_appended` records, which the excerpts drop). The question
+  capture separately echoed a 99-character instruction quote in thinking;
+  only that quote is redacted, with its digest pinned in the receipt policy.
 
 ## Observed compaction numbers
 
@@ -83,8 +84,9 @@ version observation. Fresh and question NDJSON files contain selected
 native identity/assistant/result records. Configuration-bearing system,
 user and custom frames are omitted; these are excerpts, not complete
 native streams. The fresh capture's assistant reply carried no thinking
-block at all, so none is excerpted. No thinking span needed an
-operator-configuration redaction in this directory.
+block at all, so none is excerpted. The question capture redacts one
+99-character operator-instruction quote inside its thinking block; all
+surrounding native thinking text remains unchanged.
 
 `installed-compactions.snapshot.json` holds the two compaction entries
 pi installed in its own session store for the qualifying session. Each
