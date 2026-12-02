@@ -40,12 +40,16 @@ const textOf = (events: readonly HarnessEvent[]): string =>
 // 2026-10-29); the earlier rows are history that must keep decoding, with
 // their own capture date and their own literal version. Assertions comparing
 // a capture to its descriptor's current anchor run only for current rows.
+// `latest` pins the published-version reading the row's version-source
+// snapshot recorded at capture time, for the rows whose installer lagged npm
+// (the 0.172.0 codex anchor: npm latest was already 0.173.0).
 const freshQuestionCaptures: {
   harness: HarnessDescriptor;
   directory: string;
   version: string;
   date: string;
   current: boolean;
+  latest?: string;
 }[] = [
   {
     harness: claudeCode,
@@ -118,7 +122,15 @@ const freshQuestionCaptures: {
     directory: "codex-0.171.0",
     version: "0.171.0",
     date: "2026-11-20",
+    current: false,
+  },
+  {
+    harness: codexCli,
+    directory: "codex-0.172.0",
+    version: "0.172.0",
+    date: "2026-12-02",
     current: true,
+    latest: "0.173.0",
   },
   {
     harness: piCli,
@@ -145,7 +157,7 @@ const freshQuestionCaptures: {
 
 test.each(freshQuestionCaptures)(
   "$directory fresh and question records still decode",
-  ({ harness, directory, version, date, current }) => {
+  ({ harness, directory, version, date, current, latest }) => {
     expect(textOf(decoded(harness, directory, "fresh.ndjson"))).toBe("alpha");
     expect(
       detectQuestionBlock(textOf(decoded(harness, directory, "question.ndjson"))),
@@ -159,7 +171,7 @@ test.each(freshQuestionCaptures)(
       expect(questions.observations[harness.name]).toEqual(harness.escalation.observedOn);
       const source = JSON.parse(read(directory, "version-source.snapshot.json"));
       expect(source.version).toBe(harness.verifiedAgainst);
-      expect(source.latest).toBe(harness.verifiedAgainst);
+      expect(source.latest).toBe(latest ?? harness.verifiedAgainst);
       expect(source.versionSource).toEqual(harness.versionSource);
     }
   },
@@ -469,10 +481,11 @@ test("pi-1.4.0 compaction carries the native before and after token counts", () 
 });
 
 // The payload-nested compaction schema, every generation that has it
-// (0.165.0 and 0.171.0), each with its own literal marker.
+// (0.165.0, 0.171.0 and 0.172.0), each with its own literal marker.
 test.each([
   { directory: "codex-0.165.0", marker: "HERON-CODEX-420" },
   { directory: "codex-0.171.0", marker: "HERON-CODEX-1121" },
+  { directory: "codex-0.172.0", marker: "HERON-CODEX-1202" },
 ])(
   "$directory local store metadata reads the payload-nested compaction schema",
   ({ directory, marker }) => {

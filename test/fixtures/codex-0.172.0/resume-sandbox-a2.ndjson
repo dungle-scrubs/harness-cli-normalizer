@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"01a234e2-b237-7362-bfbe-0ac621ac8163"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Combined user instructions use 40492 bytes, above the 32768-byte `project_doc_max_bytes` setting. The total includes global and thread instructions. The limit applies only to project files."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"BLOCKED"}}
+{"type":"turn.completed","usage":{"input_tokens":72642,"cached_input_tokens":35840,"cache_write_input_tokens":0,"output_tokens":85,"reasoning_output_tokens":69}}
