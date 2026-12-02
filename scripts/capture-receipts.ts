@@ -35,6 +35,7 @@ export const coveredDirectories = [
   "claude-2.1.330",
   "muse-1.4.24-R9131.1",
   "antigravity-1.5.21",
+  "muse-1.4.25-R9361.1",
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -1598,6 +1599,136 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     scenario: "version-build",
     source: "muse/compaction/summary.json",
     transform: { kind: "muse-version-line", which: "build" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-01.ndjson",
+    scenario: "seven/01",
+    source: "muse-1425/seven-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-03.ndjson",
+    scenario: "seven/03",
+    source: "muse-1425/seven-captures/03.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-05.ndjson",
+    scenario: "seven/05",
+    source: "muse-1425/seven-captures/05.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-07.ndjson",
+    scenario: "seven/07",
+    source: "muse-1425/seven-captures/07.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-09.ndjson",
+    scenario: "seven/09",
+    source: "muse-1425/seven-captures/09.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-11.ndjson",
+    scenario: "seven/11",
+    source: "muse-1425/seven-captures/11.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-13.ndjson",
+    scenario: "seven/13",
+    source: "muse-1425/seven-captures/13.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven-15.ndjson",
+    scenario: "seven/15",
+    source: "muse-1425/seven-captures/15.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/question.ndjson",
+    scenario: "questions/01",
+    source: "muse-1425/questions-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/seven.snapshot.json",
+    scenario: "seven",
+    source: "muse-1425/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "muse-1.4.25-R9361.1/questions.snapshot.json",
+    scenario: "questions",
+    source: "muse-1425/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "muse-1.4.25-R9361.1/msp-missing-limit.ndjson",
+    scenario: "msp/missing-limit",
+    source: "muse-1425/msp-missing-limit.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/tool-history-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "muse-1425/recall.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/threshold-failure.ndjson",
+    scenario: "compaction/threshold-failure",
+    source: "muse-1425/threshold-failure.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/hcn-helper.ndjson",
+    scenario: "compaction/held-session-helper",
+    source: "muse-1425/H-adapter/captures/02.ndjson",
+    transform: {
+      kind: "excerpt",
+      selection: "muse-helper",
+      session: "01a234b5-bc2a-7eb0-8c34-a1c64d3020fc",
+    },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/msp-view-posthoc.ndjson",
+    scenario: "compaction/post-session-view",
+    source: "muse-1425/posthoc-view.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/compaction-records.snapshot.json",
+    scenario: "compaction/durable-log",
+    source: "muse-1425/session.jsonl",
+    transform: { kind: "muse-durable-compactions" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/version.txt",
+    scenario: "version-print",
+    source: "muse-1425/compaction/summary.json",
+    transform: { kind: "muse-version-line", which: "print" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/build.txt",
+    scenario: "version-build",
+    source: "muse-1425/compaction/summary.json",
+    transform: { kind: "muse-version-line", which: "build" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/help.txt",
+    scenario: "version-help",
+    source: "muse-1425/help.txt",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "muse-1.4.25-R9361.1/exec-help.txt",
+    scenario: "version-exec-help",
+    source: "muse-1425/exec-help.txt",
+    transform: { kind: "copied" },
   },
 ];
 

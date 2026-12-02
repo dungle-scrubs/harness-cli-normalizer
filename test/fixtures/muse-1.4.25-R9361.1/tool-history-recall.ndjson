@@ -1,0 +1,6 @@
+{"kind":"identity","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc","authority":"caller-assigned","capabilities":{"vision":false,"images":false,"streaming":"token","session":false,"source":"curated","confidence":"medium","escalation":{"supported":true,"source":"runtime-verified","confidence":"high","observedOn":{"harness":"muse","model":"muse-spark-1.3-contributor","version":"1.4.24","date":"2026-11-20"}},"compactionReporting":null,"namedAgents":false,"sessionControls":null}}
+{"kind":"compaction","state":"failed","trigger":"auto","tokensBefore":52521,"detail":"no_progress_exhausted"}
+{"kind":"compaction","state":"failed","trigger":"auto","tokensBefore":85787,"detail":"no_progress_exhausted"}
+{"kind":"token","text":"MARIGOLD-1425B"}
+{"kind":"message","role":"assistant","text":"MARIGOLD-1425B"}
+{"kind":"done","exitCode":0,"cause":"clean","escalation":{"mode":"none","detection":"none"}}

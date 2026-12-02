@@ -1,7 +1,7 @@
 /**
  * The muse descriptor: facts about the `muse` CLI as data, verified against
- * Muse Code 1.4.24 (test/fixtures/muse-1.4.24-R9131.1; prior anchors 1.4.2,
- * 1.4.1, 1.3.0 and 1.1.1 stay beside it). The v1 scars this encodes:
+ * Muse Code 1.4.25 (test/fixtures/muse-1.4.25-R9361.1; prior anchors 1.4.24,
+ * 1.4.2, 1.4.1, 1.3.0 and 1.1.1 stay beside it). The v1 scars this encodes:
  * headless re-entry is `muse exec
  * --session-id <id>` (the positional `muse resume <id>` is the INTERACTIVE
  * picker - recognized when pasted, never built), and `muse exec` exits 0
@@ -16,18 +16,19 @@ export const museCode: HarnessDescriptor = deepFreeze({
   name: "muse",
   transcript: MUSE_TRANSCRIPT,
   bin: "muse",
-  verifiedAgainst: "1.4.24",
+  verifiedAgainst: "1.4.25",
   // No npm package - `hcn check` falls back to `muse --version` locally and
   // is skipped in CI where the binary is absent, so this harness is exempt
   // from automated drift detection (see README Version-pinning and drift).
-  // `versionSource: installed` pins only the 1.4.24 triple, and the build
-  // behind it moves. The fixtures in test/fixtures/muse-1.4.24-R9131.1 were
-  // captured on build 1.4.24-R9131.1. Earlier anchors recorded the same
-  // drift hazard: the 1.4.2 fixtures were captured on build 1.4.2-R4684.1,
-  // the 1.3.0 fixtures on build 1.3.0-R3233.1, and the binary probed on
-  // 2026-09-22 reported 1.3.0-R3401.1
+  // `versionSource: installed` pins only the 1.4.25 triple, and the build
+  // behind it moves. The fixtures in test/fixtures/muse-1.4.25-R9361.1 were
+  // captured on build 1.4.25-R9361.1. Earlier anchors recorded the same
+  // drift hazard: the 1.4.24 fixtures were captured on build 1.4.24-R9131.1,
+  // the 1.4.2 fixtures on build 1.4.2-R4684.1, the 1.3.0 fixtures on build
+  // 1.3.0-R3233.1, and the binary probed on 2026-09-22 reported
+  // 1.3.0-R3401.1
   // (docs/research/2026-09-22-compaction-signals/muse).
-  versionSource: { kind: "installed" }, // Re-checked by native suite captures, 2026-11-20 (issue #491 compaction evidence 2026-11-21).
+  versionSource: { kind: "installed" }, // Re-checked by native suite captures, 2026-12-02.
   launch: {
     // exec --json emits the payload_type/stream records the runner decodes
     // (verified 0.1.0); bare exec streams human text.
@@ -131,9 +132,11 @@ export const museCode: HarnessDescriptor = deepFreeze({
   contextInspection: null,
   // Automatic replacement installation and later process recall captured on
   // 1.1.1, again on 1.3.0, again on 1.4.2 (soft mid-turn and hard pre-turn
-  // installs), and again on 1.4.24 (issue #491, 2026-11-21: session
-  // 01a1fc18-9e26 holds hard mid-turn installs plus a later-process
-  // MARIGOLD-491G recall; thresholds 0.02/0.04). Native growth handling is
+  // installs), again on 1.4.24 (issue #491), and again on 1.4.25
+  // (2026-12-02: session 01a234b5-bc2a holds hard mid-turn installs plus a
+  // later-process MARIGOLD-1425B recall; thresholds 0.02/0.04; the strategy id
+  // moved to prefix-extension-freeform-checkpoint-with-suffix/v2, its config
+  // fingerprint naming base=summary-preserved-suffix/v1). Native growth handling is
   // not a pending-prompt count or a guarantee that arbitrary incoming
   // content fits; native compaction can fail.
   //
@@ -145,20 +148,20 @@ export const museCode: HarnessDescriptor = deepFreeze({
   // resolution: the 1.4.20 ladder sessions hold 4/5/24/8/25 installs in
   // session order 01a1ddb1/b6/bb/c3/c8; the 1.4.24 re-run session holds
   // 24). What the captures establish:
-  // - On 1.4.24, threshold fractions multiply an "effective context
-  //   limit" - the provider_context_limit_tokens setting or the model
-  //   catalog's context_limit (1,007,997 for muse-spark-1.3-contributor
-  //   at capture time): 0.02/0.04 resolved to 20,159/40,319 tokens in
-  //   the re-run session. The rule is not new since 1.4.2: the 1.4.2
+  // - On 1.4.24 and 1.4.25 alike, threshold fractions multiply an "effective
+  //   context limit" - the provider_context_limit_tokens setting or the
+  //   model catalog's context_limit (1,007,997 for muse-spark-1.3-contributor
+  //   at capture time): 0.02/0.04 resolved to 20,159/40,319 tokens in both
+  //   cycles' captures. The rule is not new since 1.4.2: the 1.4.2
   //   threshold-failure fixture already names it verbatim against the
   //   same 1,007,997 limit. The 1.4.2 tool-history captures resolved
   //   the same fractions to 10,240/20,480 (a 512,000 base in those
   //   sessions); no capture shows what produced that base, so the cause
   //   of the difference is not established.
   // - A rejected replacement is a warning-severity fallback the run
-  //   survives (can_continue) on 1.4.24, where 1.4.2 terminally failed
-  //   the run (the muse-1.1.1 and 1.4.2 fallback records keep that
-  //   behavior as prior-anchor evidence).
+  //   survives (can_continue) on 1.4.24 and 1.4.25, where 1.4.2
+  //   terminally failed the run (the muse-1.1.1 and 1.4.2 fallback
+  //   records keep that behavior as prior-anchor evidence).
   // Lowered thresholds prove the mechanism; they do not prove
   // full-capacity behavior or lossless recall.
   nativeContextManagement: { kind: "auto-compaction", modes: ["headless-turn"] },
@@ -170,16 +173,22 @@ export const museCode: HarnessDescriptor = deepFreeze({
   // probed).
   // ADR 0009 / #241: muse stdout says NOTHING about compaction, so the
   // signal was designed to come off the MSP view of the approval helper.
-  // On 1.4.24 that source is not live-readable, so this is null: every
-  // `view/page` reply while the session is held by a live run is a
-  // -32603 "view range read failed" internal error (fixture
-  // hcn-helper.ndjson), and a view rebuilt after the session ends
-  // collapses successful installs out of the projection, leaving only
-  // the last terminal item (fixture msp-view-posthoc.ndjson). Muse
-  // still compacts natively (nativeContextManagement above); the
-  // durable-log records the fixtures pin prove the capability. Null
-  // stands until a muse build serves the held-session view read again
-  // or hcn re-reads after the turn ends.
+  // On 1.4.24 that source was not live-readable, so this is null. On 1.4.25
+  // the live read splits (fixtures hcn-helper.ndjson and
+  // tool-history-recall.ndjson, 2026-12-02): during a turn with compaction
+  // in flight, every `view/page` reply while the session is held is still a
+  // -32603 "view range read failed" internal error, and held fresh-session
+  // or never-installed resumes fail the same way; but a held resumed
+  // session whose last compaction installed a replacement serves the view
+  // read, and the observer folds the post-boundary terminal items - the
+  // prior turn's FAILED compactions - into the live stream as late,
+  // failure-biased events. Successful installs never report (an install
+  // moves the boundary the no-cursor read starts from), and the read fails
+  // exactly while a compaction runs, so the signal cannot observe an
+  // actual compaction. Null stands as the curated claim until the maintainer
+  // decides whether this partial late signal should flip the roster entry;
+  // muse still compacts natively (nativeContextManagement above), and the
+  // durable-log records the fixtures pin prove the capability.
   compactionReporting: null,
   resumeLast: {
     flag: "--last",
@@ -203,14 +212,14 @@ export const museCode: HarnessDescriptor = deepFreeze({
     },
     session: false,
   },
-  // Provenance from test/fixtures/muse-1.4.24-R9131.1/questions.snapshot.json.
+  // Provenance from test/fixtures/muse-1.4.25-R9361.1/questions.snapshot.json.
   escalation: {
     supported: true,
     observedOn: {
       harness: "muse",
       model: "muse-spark-1.3-contributor",
-      version: "1.4.24",
-      date: "2026-11-20",
+      version: "1.4.25",
+      date: "2026-12-02",
     },
   },
   turnOptions: {
