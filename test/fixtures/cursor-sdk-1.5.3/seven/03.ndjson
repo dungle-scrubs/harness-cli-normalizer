@@ -1,0 +1,44 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-bc1c3e96-ddec-45c5-b1aa-7aee47d4ad96","type":"system","subtype":"init","session_id":"agent-bc1c3e96-ddec-45c5-b1aa-7aee47d4ad96"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"I'll"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" run"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" `"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"echo"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" sevent"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"est"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"`"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" and"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" report"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" the"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" output"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"."}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I'll run `echo seventest` and report the output."}]}}}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-bc1c3e96-ddec-45c5-b1aa-7aee47d4ad96","run_id":"run-24509641-8791-4ec7-bdcf-1f6dd1059223","call_id":"call-53bb3027-63db-4e1b-ab4f-440dd9336619-0\nfc_16d81d09-bb5a-99f0-a66c-8c1f4d66862f_0","name":"shell","status":"running","args":{"command":"echo seventest","timeout":30000}}}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-bc1c3e96-ddec-45c5-b1aa-7aee47d4ad96","run_id":"run-24509641-8791-4ec7-bdcf-1f6dd1059223","call_id":"call-53bb3027-63db-4e1b-ab4f-440dd9336619-0\nfc_16d81d09-bb5a-99f0-a66c-8c1f4d66862f_0","name":"shell","status":"completed","args":{"command":"echo seventest","timeout":30000},"result":{"status":"success","value":{"exitCode":0,"signal":"","stdout":"seventest\n","stderr":"(eval):12: unmatched '\n(eval):12: unmatched '\n","executionTime":774}}}}
+{"hcn":"event","delta":{"type":"text-delta","text":"`"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"echo"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" sevent"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"est"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"`"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" completed"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" with"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" exit"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" code"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" "}}
+{"hcn":"event","delta":{"type":"text-delta","text":"0"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"."}}
+{"hcn":"event","delta":{"type":"text-delta","text":" The"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" command"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" output"}}
+{"hcn":"event","delta":{"type":"text-delta","text":" was"}}
+{"hcn":"event","delta":{"type":"text-delta","text":":\n\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"```"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"se"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"vent"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"est"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"```"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"`echo seventest` completed with exit code 0. The command output was:\n\n```\nseventest\n```"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-bc1c3e96-ddec-45c5-b1aa-7aee47d4ad96","run_id":"run-24509641-8791-4ec7-bdcf-1f6dd1059223","usage":{"inputTokens":29888,"outputTokens":176,"cacheReadTokens":18048,"cacheWriteTokens":0,"totalTokens":30064,"reasoningTokens":121}}}
+{"hcn":"turn-end","status":"finished"}

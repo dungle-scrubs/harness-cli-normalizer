@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-02T02:56:46.337Z",
+  "results": {
+    "cursor": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "cursor",
+        "model": "grok-4.7-high",
+        "version": "1.5.3",
+        "date": "2026-12-02"
+      },
+      "detail": "question \"Which environment should deplo\""
+    }
+  },
+  "observations": {
+    "cursor": {
+      "harness": "cursor",
+      "model": "grok-4.7-high",
+      "version": "1.5.3",
+      "date": "2026-12-02"
+    }
+  }
+}

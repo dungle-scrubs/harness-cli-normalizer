@@ -41,12 +41,12 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   name: "cursor",
   transcript: CURSOR_TRANSCRIPT,
   bin: "agent",
-  verifiedAgainst: "1.4.2",
+  verifiedAgainst: "1.5.3",
   versionSource: { kind: "npm", package: "@cursor/sdk" },
   // Headless SDK qualification: all seven scenarios and question escalation
-  // passed on 1.4.2 (2026-11-20; captures in test/fixtures/cursor-sdk-1.4.2,
-  // the 1.0.38 directory kept as the prior SDK anchor). The native CLI
-  // grammar and historical transcript/model corpus below remain facts
+  // passed on 1.5.3 (2026-12-02; captures in test/fixtures/cursor-sdk-1.5.3,
+  // the 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The native
+  // CLI grammar and historical transcript/model corpus below remain facts
   // captured on agent 2026.10.01-e373342.
   launch: {
     // Every headless probe runs `-p` (print mode, with write and shell).
@@ -707,7 +707,11 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // again on the SDK 1.4.2 backend with a fifteen-turn file-read ladder
   // (input tokens climbing to ~1.01M twice and ~730k twice, each time
   // dropping back to ~325k) plus
-  // cross-process LANTERN-1121 recall (test/fixtures/cursor-sdk-1.4.2).
+  // cross-process LANTERN-1121 recall (test/fixtures/cursor-sdk-1.4.2), and
+  // again on the SDK 1.5.3 backend with the same fifteen-turn ladder
+  // (input tokens peaking at ~1.01M once and ~730k three times, each time
+  // dropping back to ~330k) plus cross-process LANTERN-1153 recall
+  // (test/fixtures/cursor-sdk-1.5.3).
   // The stream itself
   // carries no compaction record - the print-mode emitter has no such code
   // path - so this is a curated fact, not a decoded signal. result.usage token
@@ -751,14 +755,14 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
     session: true,
   },
   // The SDK question and suite snapshot are retained alongside its
-  // seven-scenario captures in test/fixtures/cursor-sdk-1.4.2.
+  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.3.
   escalation: {
     supported: true,
     observedOn: {
       harness: "cursor",
       model: "grok-4.7-high",
-      version: "1.4.2",
-      date: "2026-11-20",
+      version: "1.5.3",
+      date: "2026-12-02",
     },
   },
   turnOptions: {
