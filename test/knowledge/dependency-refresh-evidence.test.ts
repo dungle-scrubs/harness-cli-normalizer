@@ -151,7 +151,15 @@ const freshQuestionCaptures: {
     directory: "claude-2.1.330",
     version: "2.1.330",
     date: "2026-11-21",
+    current: false,
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.333",
+    version: "2.1.333",
+    date: "2026-12-02",
     current: true,
+    latest: "2.1.334",
   },
 ];
 
@@ -232,6 +240,12 @@ test.each([
     version: "2.1.330",
     marker: "HERON-CLAUDE-442",
   },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.333",
+    version: "2.1.333",
+    marker: "HERON-CLAUDE-442",
+  },
 ])(
   "$directory completed compaction and later-process recall decode",
   ({ harness, directory, version, marker }) => {
@@ -308,7 +322,8 @@ test.each([
 // also pin the source-unchanged hash snapshot. The window and input limit
 // follow the machine's environment and the setting scope, not the version:
 // the 2.1.329 and 2.1.330 probes observed the machine's env-sourced window
-// where the earlier generations observed the 1M model default.
+// where the earlier generations and the 2.1.333 probe observed the 1M model
+// default (the probing shell's environment differs).
 test.each([
   { directory: "claude-2.1.296", totalTokens: 2778, hashes: false },
   { directory: "claude-2.1.304", totalTokens: 2565, hashes: true },
@@ -328,6 +343,14 @@ test.each([
     window: 500000,
     limit: 467000,
     resumedTotalTokens: 20855,
+  },
+  {
+    directory: "claude-2.1.333",
+    totalTokens: 2993,
+    hashes: true,
+    window: 1000000,
+    limit: 967000,
+    resumedTotalTokens: 12487,
   },
 ])(
   "$directory native accounting preserves the used count and input limit",
@@ -529,6 +552,7 @@ test.each([
   ["claude-2.1.312", stagedAccountingPrompt420],
   ["claude-2.1.329", stagedAccountingPrompt442],
   ["claude-2.1.330", stagedAccountingPrompt442],
+  ["claude-2.1.333", stagedAccountingPrompt442],
 ])(
   "%s accounting proofs stage the exact prompt without assistant execution",
   (directory, stagedPrompt) => {
