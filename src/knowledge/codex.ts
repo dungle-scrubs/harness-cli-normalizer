@@ -1,8 +1,8 @@
 /**
  * The codex descriptor: facts about the `codex` CLI as data, verified
- * against codex-cli 0.171.0. Current native capability, question, and bounded
- * compaction evidence lives in test/fixtures/codex-0.171.0 (0.165.0, 0.163.0
- * and 0.162.1 kept as the prior anchors).
+ * against codex-cli 0.172.0. Current native capability, question, and bounded
+ * compaction evidence lives in test/fixtures/codex-0.172.0 (0.171.0, 0.165.0,
+ * 0.163.0 and 0.162.1 kept as the prior anchors).
  */
 import { deepFreeze, type HarnessDescriptor, type OptionRender, UUID_SHAPE } from "./descriptor.js";
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
@@ -20,7 +20,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   name: "codex",
   transcript: CODEX_TRANSCRIPT,
   bin: "codex",
-  verifiedAgainst: "0.171.0",
+  verifiedAgainst: "0.172.0",
   versionSource: { kind: "npm", package: "@openai/codex" },
   launch: {
     // exec --json emits structured item events; without --json, identity
@@ -117,16 +117,17 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--yolo" },
   vocabulary: {
     modelFlag: "--model",
-    // Current native roster and effort probes: test/fixtures/codex-0.171.0
-    // (2026-11-20). That catalog adds gpt-6.2-sol and gpt-6.2-astra (both
-    // carrying the 6.x ladder) and drops nothing; gpt-6.1-terra, listed since
-    // the 0.165.0 catalog, joins the curated roster now on its second
-    // catalog sighting. The catalog omits gpt-5.5 from both its visible and
-    // includeHidden lists (0.162.1 showed it hidden with a 2026-10-14
-    // retirement date), but that model's historical ladder - captured native
-    // on 0.160.0 - stays so older compatible codex installs keep working.
-    // Native "ultra" and "none" remain outside hcn's closed effort
-    // vocabulary; the curated ladders stop at max.
+    // Current native roster and effort probes: test/fixtures/codex-0.172.0
+    // (2026-12-02). That catalog is identical to the 0.171.0 one: the same
+    // ten visible models in the same order, gpt-reserve and codex-auto-review
+    // hidden, and the same per-model ladders (the 6.2/6.1/6 generation and
+    // gpt-5.6-sol/terra carry low..max plus ultra; gpt-6-luna and
+    // gpt-5.6-luna stop at max). The catalog omits gpt-5.5 from both its
+    // visible and includeHidden lists (0.162.1 showed it hidden with a
+    // 2026-10-14 retirement date), but that model's historical ladder -
+    // captured native on 0.160.0 - stays so older compatible codex installs
+    // keep working. Native "ultra" and "none" remain outside hcn's closed
+    // effort vocabulary; the curated ladders stop at max.
     models: [
       "gpt-6.2-sol",
       "gpt-6.2-astra",
@@ -170,11 +171,11 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live
   // compaction and later-process recall captured on 0.160.0, re-probed on
-  // 0.165.0 and again on 0.171.0 (test/fixtures/codex-0.171.0) at a lowered
-  // model_auto_compact_token_limit of 20000, a probe setting and not an
-  // HCN default. Since 0.165.0 the rollout's `compacted` rows nest their
-  // content under `payload`; the row-level shape the 0.163.0 extractor read
-  // is gone. Both snapshots are kept, each with its own assertions.
+  // 0.165.0, 0.171.0 and again on 0.172.0 (test/fixtures/codex-0.172.0) at
+  // a lowered model_auto_compact_token_limit of 20000, a probe setting and
+  // not an HCN default. Since 0.165.0 the rollout's `compacted` rows nest
+  // their content under `payload`; the row-level shape the 0.163.0 extractor
+  // read is gone. Both snapshots are kept, each with its own assertions.
   nativeContextManagement: { kind: "auto-compaction", modes: ["headless-turn"] },
   // Valid only in the `exec resume` context: `codex exec resume --last`
   // (re-verified on 0.154.0, 2026-09-17). No fork mechanism is probed on
@@ -182,7 +183,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   // Codex compacts natively and reports nothing hcn can read: no record
   // on its stream marks the boundary. Null, so a caller knows silence
   // here is absence of reporting, not absence of compaction. Re-probed on
-  // 0.165.0 and 0.171.0: the compacting turn's stdout carried only
+  // 0.165.0, 0.171.0 and 0.172.0: the compacting turn's stdout carried only
   // thread.started, turn.started, item.completed and turn.completed, the
   // same vocabulary as a non-compacting turn.
   compactionReporting: null,
@@ -224,8 +225,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     observedOn: {
       harness: "codex",
       model: "gpt-6-astra",
-      version: "0.171.0",
-      date: "2026-11-20",
+      version: "0.172.0",
+      date: "2026-12-02",
     },
   },
   turnOptions: {
@@ -264,6 +265,14 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       // sandbox dimension is expressible on resume through the config-kv
       // spelling, and a resumed turn no longer silently runs wider than the
       // caller asked.
+      // Re-verified 2026-12-02 on 0.172.0 (release note #62194): a bare
+      // `codex exec resume` now RESTORES the saved sandbox permissions, so a
+      // read-only thread stays read-only across a bare resume (write blocked,
+      // no file) while an explicit -c sandbox_mode override still lifts it
+      // (file written), and the saved working directory is restored when the
+      // resume runs from another cwd (evidence: test/fixtures/codex-0.172.0
+      // resume-sandbox captures). Both directions hold: overrides win, saved
+      // mode otherwise.
       resumeRender: { kind: "config-kv", flag: "-c", key: "sandbox_mode" },
     },
     // The preset maps onto the sandbox dimension and therefore CLAIMS it:

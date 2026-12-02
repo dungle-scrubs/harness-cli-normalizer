@@ -23,7 +23,7 @@ test("Codex retains historical effort contracts and matches the current native l
   expect(validateEffort(codexCli, "max", "gpt-5.5").ok).toBe(false);
   expect(validateEffort(codexCli, "ultra", "gpt-6.1-sol").ok).toBe(false);
   const readCurrent = (file: string): string =>
-    readFileSync(new URL(`../fixtures/codex-0.171.0/${file}`, import.meta.url), "utf8");
+    readFileSync(new URL(`../fixtures/codex-0.172.0/${file}`, import.meta.url), "utf8");
   const roster = JSON.parse(readCurrent("models-all.rpc.ndjson")).result.data;
   const visible = JSON.parse(readCurrent("models.rpc.ndjson")).result.data;
   // The 0.165.0 catalog omitted gpt-5.5 (visible and hidden); the descriptor
@@ -58,9 +58,10 @@ test("Codex retains historical effort contracts and matches the current native l
       }
     }
   }
-  // The 0.171.0 roster adds the 6.2 generation and lists gpt-6.1-terra
+  // The 0.171.0 roster added the 6.2 generation and listed gpt-6.1-terra
   // (its second catalog sighting since 0.165.0), so all three are curated
-  // now; the native catalog is the evidence.
+  // now; the 0.172.0 catalog is identical, and the native catalog is the
+  // evidence.
   expect(visible.map((entry: { model: string }) => entry.model)).toEqual([
     "gpt-6.2-sol",
     "gpt-6.2-astra",
@@ -94,6 +95,10 @@ test("Codex retains historical effort contracts and matches the current native l
     upgradeInfo: { retirementAt: 1792004400 },
   });
   const source = JSON.parse(readCurrent("version-source.snapshot.json"));
-  expect(source.latest).toBe(codexCli.verifiedAgainst);
+  expect(source.version).toBe(codexCli.verifiedAgainst);
+  // npm latest was already 0.173.0 at capture time; the homebrew installer
+  // had not reached it, so 0.172.0 (the installed version) is the anchor and
+  // the snapshot records the published reading.
+  expect(source.latest).toBe("0.173.0");
   expect(source.versionSource).toEqual(codexCli.versionSource);
 });

@@ -10,7 +10,7 @@ import { codexCli } from "../../src/knowledge/codex.js";
 const schema = (name: string) =>
   JSON.parse(
     readFileSync(
-      new URL(`../fixtures/codex-0.171.0/${name}.schema.snapshot.json`, import.meta.url),
+      new URL(`../fixtures/codex-0.172.0/${name}.schema.snapshot.json`, import.meta.url),
       "utf8",
     ),
   );
@@ -29,6 +29,12 @@ test("HCN fresh, resume, start and steer payloads match native schema top-level 
   expect(fresh[0].method).toBe("initialize");
   expect(fresh[1].method).toBe("thread/start");
   hasNativeTopLevelKeys("ThreadStartParams", fresh[1].params);
+  // The 0.172.0 schema delta: ThreadStartParams alone gains the optional
+  // daybreakProgramPropagationEnrolled field; the other three are byte
+  // identical to the 0.171.0 snapshots.
+  expect(schema("ThreadStartParams").properties).toHaveProperty(
+    "daybreakProgramPropagationEnrolled",
+  );
   const resume = (
     encodeIdentityProbe(codexCli, { isResume: true, sessionId: "synthetic-thread" }) ?? ""
   )
