@@ -1,7 +1,7 @@
 /**
  * The pi descriptor: facts about the `pi` CLI as data, verified against
- * pi 1.6.0 (test/fixtures/pi-1.6.0; pi-1.4.0, pi-1.3.0 and pi-1.1.0 kept as
- * the prior anchors).
+ * pi 1.7.0 (test/fixtures/pi-1.7.0; pi-1.6.0, pi-1.4.0, pi-1.3.0 and
+ * pi-1.1.0 kept as the prior anchors).
  * Descriptor groundwork only (D-003). The load-bearing scars:
  * pi reads stdin even in -p mode (a backgrounded call without `< /dev/null`
  * hangs forever), it auto-discovers instruction files/skills/extensions
@@ -16,7 +16,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
   name: "pi",
   transcript: PI_TRANSCRIPT,
   bin: "pi",
-  verifiedAgainst: "1.6.0",
+  verifiedAgainst: "1.7.0",
   versionSource: { kind: "npm", package: "@earendil-works/pi-coding-agent" },
   launch: {
     // -p --mode json: bare -p prints plain text; --mode json emits the
@@ -232,6 +232,24 @@ export const piCli: HarnessDescriptor = deepFreeze({
   // the task evidence). The RPC workspace also had to sit outside the
   // machine's .scratch/<task>/ pattern or the quoted "update the task's
   // checkpoint" line points the model at a real task folder.
+  // 1.7.0 re-probe: reproduced in both modes
+  // (test/fixtures/pi-1.7.0/VERIFICATION.md). JSON mode qualified at
+  // compaction.reserveTokens 985000 with keepRecentTokens 50 (threshold
+  // compaction at the end of turn 2, 85096 -> 27142 tokens, marker recalled
+  // in a later process); RPC mode at reserveTokens 1000000 and
+  // keepRecentTokens 50 (compaction at the crossing turn's end,
+  // 82235 -> 24256, marker recalled before and after). The compaction
+  // modules are byte-identical to 1.6.0 apart from an estimateTokens fix
+  // that zeroes bash-execution messages marked excludeFromContext; pi 1.7.0's
+  // own compaction docs still document the same trigger
+  // (contextTokens > contextWindow - reserveTokens).
+  // 1.7.0 JSON-mode qualification needed keepRecentTokens 50 (the 1.6.0
+  // value 500 no longer installs a compaction on this probe shape): the
+  // threshold still crosses, but this run's assistant reply estimated ~35
+  // tokens of thinking where the 1.6.0 run's estimated ~493, so the cut
+  // point walk reached keepRecentTokens only inside the one giant user
+  // message and prepareCompaction found nothing to summarize. Model
+  // variance, not a pi change (test/fixtures/pi-1.7.0/VERIFICATION.md).
   // Three forcing configurations: project .pi/settings.json with
   // reserveTokens 950k and 5M (plus keepRecentTokens 500 and --approve)
   // both fired threshold compaction inside one hcn-shaped resume turn
@@ -293,8 +311,8 @@ export const piCli: HarnessDescriptor = deepFreeze({
     observedOn: {
       harness: "pi",
       model: "zai/glm-5.3",
-      version: "1.6.0",
-      date: "2026-11-20",
+      version: "1.7.0",
+      date: "2026-12-02",
     },
   },
   turnOptions: {
