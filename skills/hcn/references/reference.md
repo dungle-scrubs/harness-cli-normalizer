@@ -361,8 +361,11 @@ sends, and claude has been observed sending two `compacting` records for one
 compaction. A compaction can also arrive BETWEEN turns: pi checks its
 threshold before a new prompt, so in a session the event can reach the
 caller on a later turn than the one that triggered it. Muse compacts before
-the turn and blocking too, but on Muse 1.4.24 hcn receives no live
-compaction events at all: muse's view read fails while the session is held.
+the turn and blocking too, but on Muse 1.4.25 hcn receives no usable live
+compaction signal: the view read fails while a compaction is in flight or on
+a fresh session, and the one case that serves it - a held resumed session
+after an installed replacement - folds only the prior turn's failed
+compactions, late.
 
 Which harnesses report is `capabilities.compactionReporting` on the `identity`
 event, and `hcn inspect <harness> --json` prints the same field:
@@ -380,7 +383,8 @@ event, and `hcn inspect <harness> --json` prints the same field:
 **Null means the harness reports nothing, not that it never compacts.** Codex,
 cursor and muse all compact natively and none says so on any channel hcn
 reads; for muse the compaction itself is proven by its durable session log,
-but on 1.4.24 every live `view/page` read fails while the session is held,
+but on 1.4.25 the view read fails while a compaction is in flight or on a
+fresh session, and its one succeeding case folds only prior failures late,
 so silence from them is absence of reporting, not absence of compaction. No
 per-run `divergence:` line is written for this.
 

@@ -1,0 +1,121 @@
+{"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"muse","version":"1.4.25"},"userAgent":"muse-build/1.4.25 (serve; macos-aarch64; build 277a7fe7b7a0138f86e86ee242b96cdde25dfe2b)","museHome":"/Users/kevin/.local/share/muse","platformFamily":"unix","platformOs":"macos","schema":{"version":1,"fingerprint":"sha256:6bf518067b065a503ea7d4f081a44fc056b532cf4b362a1894024863b25fb2aa","experimentalFingerprint":"sha256:47a1c9ffd261dc7b0ca216aff5864e1b5bd33a52a7d9c4bc1897e4e3f3d98753","compatibilityEpoch":0},"grantedCapabilities":[],"experimentalApi":false,"sessionDurability":"durable","sandboxAvailability":"available"}}
+{"jsonrpc":"2.0","id":2,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v1","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":"v2","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":3,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v3","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":4,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v4","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":5,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v5","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":6,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v6","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":7,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v7","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":8,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v8","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":9,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v9","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":10,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v10","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":11,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v11","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":12,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v12","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":13,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v13","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":14,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v14","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":15,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v15","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":16,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v16","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":17,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v17","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":18,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v18","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":19,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v19","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":20,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v20","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":21,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v21","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":22,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v22","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":23,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v23","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":24,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v24","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":25,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v25","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":26,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v26","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":27,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v27","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":28,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v28","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":29,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v29","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":30,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v30","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":31,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v31","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":32,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v32","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":33,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v33","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":34,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v34","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":35,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v35","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":36,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v36","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":37,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v37","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":38,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v38","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":39,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v39","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":40,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v40","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":41,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v41","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":42,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v42","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":43,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v43","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":44,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v44","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":45,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v45","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":46,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v46","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":47,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v47","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":48,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v48","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":49,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v49","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":50,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v50","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":51,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v51","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":52,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v52","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":53,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v53","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":54,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v54","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":55,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v55","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":56,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v56","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":57,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v57","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":58,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v58","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":59,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v59","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":60,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v60","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a234b5-bc2a-7eb0-8c34-a1c64d3020fc"}}}
+{"jsonrpc":"2.0","id":61,"result":{"approvals":[],"userInputs":[]}}

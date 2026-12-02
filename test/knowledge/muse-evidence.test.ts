@@ -22,13 +22,16 @@ const decoded = (file: string): HarnessEvent[] => {
 };
 
 test("current Muse native compaction installs replacements and preserves later recall and failures", () => {
-  const current = "muse-1.4.24-R9131.1";
+  const current = "muse-1.4.25-R9361.1";
   const records = JSON.parse(read("compaction-records.snapshot.json", current));
-  // Session 01a1fc18-9e26 (2026-11-21, issue #491): the blocking path
-  // still fires and installs replacements mid-turn, and the async soft
-  // candidate still fires pre-turn. A rejected soft replacement is now a
-  // warning the run survives (can_continue: true); 1.4.2 killed the run
-  // on the equivalent hard-threshold rejection.
+  // Session 01a234b5-bc2a (2026-12-02): the blocking path still fires and
+  // installs replacements mid-turn, and the async soft candidate still
+  // fires pre-turn (status running, then superseded by the hard threshold).
+  // A rejected replacement is still a warning the run survives
+  // (can_continue: true); 1.4.2 killed the run on the equivalent
+  // hard-threshold rejection. The strategy id moved to
+  // prefix-extension-freeform-checkpoint-with-suffix/v2 (config fingerprint
+  // names base=summary-preserved-suffix/v1).
   expect(records).toContainEqual(
     expect.objectContaining({
       kind: "context_compaction_candidate",
@@ -49,32 +52,33 @@ test("current Muse native compaction installs replacements and preserves later r
       kind: "context_compaction_candidate",
       trigger: "soft_threshold_async",
       timing: "pre_turn",
-      status: "rejected",
+      status: "superseded",
     }),
   );
   expect(records).toContainEqual(
     expect.objectContaining({
       kind: "context_compaction_fallback",
-      trigger: "soft_threshold_async",
+      trigger: "hard_threshold_blocking",
       severity: "warning",
       can_continue: true,
     }),
   );
   // Thresholds resolve against the effective context limit: 0.02 / 0.04
   // of the model catalog's 1,007,997-token window for
-  // muse-spark-1.3-contributor. The same resolution rule already appears
-  // in the 1.4.2 threshold-failure fixture against the same 1,007,997
-  // limit; the 1.4.2 tool-history captures resolved these fractions to
-  // 10,240/20,480 instead, and no capture shows what produced that
-  // 512,000 base (see the descriptor comment).
+  // muse-spark-1.3-contributor, exactly as on 1.4.24. The same resolution
+  // rule already appears in the 1.4.2 threshold-failure fixture against the
+  // same 1,007,997 limit; the 1.4.2 tool-history captures resolved these
+  // fractions to 10,240/20,480 instead, and no capture shows what produced
+  // that 512,000 base (see the descriptor comment).
   const blocking = records.find(
     (record: { kind?: string; trigger?: string }) =>
       record.kind === "context_compaction_candidate" &&
       record.trigger === "hard_threshold_blocking",
   );
   expect(blocking.strategy).toMatchObject({
-    strategy_id: "summary-preserved-suffix/v1",
-    config_fingerprint: "soft=0.0200,hard=0.0400",
+    strategy_id: "prefix-extension-freeform-checkpoint-with-suffix/v2",
+    config_fingerprint:
+      "prefix-extension-freeform-checkpoint-with-suffix/v2;base=summary-preserved-suffix/v1;soft=0.0200;hard=0.0400;calls=2",
     soft_threshold_tokens: 20159,
     hard_threshold_tokens: 40319,
   });
@@ -86,13 +90,13 @@ test("current Muse native compaction installs replacements and preserves later r
   expect(events("tool-history-recall.ndjson")).toContainEqual({
     kind: "message",
     role: "assistant",
-    text: "MARIGOLD-491G",
+    text: "MARIGOLD-1425B",
   });
   expect(events("tool-history-recall.ndjson").at(-1)).toMatchObject({
     kind: "done",
     cause: "clean",
   });
-  expect(read("build.txt", current).trim()).toBe("1.4.24-R9131.1");
+  expect(read("build.txt", current).trim()).toBe("1.4.25-R9361.1");
 });
 
 test("the 1.4.2 prior anchor: soft install, later recall, non-convergence and native threshold failure", () => {
@@ -152,11 +156,11 @@ test("the 1.4.2 prior anchor: soft install, later recall, non-convergence and na
 });
 
 test("current MSP attachment initializes and preserves the original missing-limit refusal", () => {
-  const lines = read("msp-missing-limit.ndjson", "muse-1.4.24-R9131.1")
+  const lines = read("msp-missing-limit.ndjson", "muse-1.4.25-R9361.1")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
-  expect(lines[0].result.serverInfo).toEqual({ name: "muse", version: "1.4.24" });
+  expect(lines[0].result.serverInfo).toEqual({ name: "muse", version: "1.4.25" });
   expect(lines.find((line) => line.id === "pending").result).toEqual({
     approvals: [],
     userInputs: [],
@@ -168,12 +172,12 @@ test("current MSP attachment initializes and preserves the original missing-limi
 });
 
 test("Muse's verification anchor has passing native capability and question captures", () => {
-  const seven = JSON.parse(read("seven.snapshot.json", "muse-1.4.24-R9131.1"));
+  const seven = JSON.parse(read("seven.snapshot.json", "muse-1.4.25-R9361.1"));
   expect(Object.keys(seven.results.muse)).toHaveLength(7);
   for (const [name, cell] of Object.entries(seven.results.muse)) {
     expect(cell).toMatchObject({ status: name === "session-cont(1proc)" ? "skip" : "pass" });
   }
-  const questions = JSON.parse(read("questions.snapshot.json", "muse-1.4.24-R9131.1"));
+  const questions = JSON.parse(read("questions.snapshot.json", "muse-1.4.25-R9361.1"));
   expect(questions.results.muse.status).toBe("pass");
   expect(questions.observations.muse).toEqual(museCode.escalation.observedOn);
   expect(questions.observations.muse.version).toBe(museCode.verifiedAgainst);
@@ -234,7 +238,7 @@ test("Muse installed automatic compaction and a later process recalled the marke
 });
 
 test("the approval observer's MSP helper answers on the verified Muse", () => {
-  const [initialize] = read("msp-missing-limit.ndjson", "muse-1.4.24-R9131.1")
+  const [initialize] = read("msp-missing-limit.ndjson", "muse-1.4.25-R9361.1")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -275,7 +279,7 @@ test("native compaction failure remains a failure, not successful accounting", (
 });
 
 test("a threshold the startup prompt already exceeds stays a native failure", () => {
-  const events = read("threshold-failure.ndjson", "muse-1.4.24-R9131.1")
+  const events = read("threshold-failure.ndjson", "muse-1.4.25-R9361.1")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -285,16 +289,18 @@ test("a threshold the startup prompt already exceeds stays a native failure", ()
   expect(events.some((event) => event.kind === "message")).toBe(false);
   expect(events.at(-1)).toMatchObject({ kind: "done", cause: "crash" });
   expect(events.at(-1).failure.message).toContain("reaches hard threshold");
+  expect(events.at(-1).failure.message).toContain("25694 reaches hard threshold 2015");
 });
 
-// Latest-harness compatibility validation, updated 2026-11-21 against
-// build 1.4.24-R9131.1 (issue #491). Historical Muse tests above stay on
-// 1.4.1 by default; prior 1.4.2 anchors remain in their own directory.
-// The seven files are the 1.4.24 fixtures `bun run smoke:seven` produced
-// (2026-11-20); their snapshot says every cell is pass
-// (session-cont(1proc) is the intentional skip for `sessionMode: null`).
+// Latest-harness compatibility validation, updated 2026-12-02 against
+// build 1.4.25-R9361.1. Historical Muse tests above stay on 1.4.1 by
+// default; the 1.4.24 and 1.4.2 prior anchors remain in their own
+// directories. The seven files are the 1.4.25 fixtures `bun run
+// smoke:seven` produced (2026-12-02); their snapshot says every cell is
+// pass (session-cont(1proc) is the intentional skip for `sessionMode:
+// null`).
 
-const CURRENT = "muse-1.4.24-R9131.1";
+const CURRENT = "muse-1.4.25-R9361.1";
 const decodedCurrent = (file: string, dir = CURRENT): HarnessEvent[] => {
   const state = freshDecodeState(null, "muse");
   return read(file, dir)
@@ -316,13 +322,13 @@ const messageText = (file: string, dir = CURRENT): string | null => {
   return message?.text ?? null;
 };
 
-test("current 1.4.24 seven captures decode to the named turn outcomes", () => {
+test("current 1.4.25 seven captures decode to the named turn outcomes", () => {
   // single-turn: the run produces a token "alpha" and a final assistant
   // message of "alpha". The decoder emits identity once (no requestedId,
   // first session record), then the run_output_delta text and the
   // run_terminal message.
   const single = decodedCurrent("seven-01.ndjson");
-  expect(identityOf("seven-01.ndjson").sessionId).toBe("01a1fa25-cfed-7c41-ae25-b9f22bbb13ed");
+  expect(identityOf("seven-01.ndjson").sessionId).toBe("01a234aa-1317-7282-a7aa-c8cbb405ec75");
   expect(single).toContainEqual(expect.objectContaining({ kind: "token", text: "alpha" }));
   expect(single).toContainEqual(
     expect.objectContaining({ kind: "message", role: "assistant", text: "alpha" }),
@@ -370,8 +376,8 @@ test("current 1.4.24 seven captures decode to the named turn outcomes", () => {
   expect(messageText("seven-15.ndjson")).toBe("otter");
 });
 
-test("the current 1.4.24 native question is detected from the assistant turn", () => {
-  // The 1.4.24 question stream still ends in a terminal record with the
+test("the current 1.4.25 native question is detected from the assistant turn", () => {
+  // The 1.4.25 question stream still ends in a terminal record with the
   // hcn-question block as the run's full text, so detectQuestionBlock
   // must pick it out. The tool use includes `bash` and the model self-
   // attests to muse-spark-1.3-contributor (the descriptor's
@@ -394,10 +400,9 @@ test("the current 1.4.24 native question is detected from the assistant turn", (
   expect(block.block.question).toContain("environment");
   expect(block.block.options).toEqual(["staging", "production"]);
   // Escalation provenance pins the model the harness announced. The
-  // echoed observedOn version/date is the descriptor at capture time
-  // (2026-11-20, captured while the anchor was still 1.4.2); the anchor
-  // moved to 1.4.24 in the same change that added this fixture, so the
-  // echo pins the capture run, not the current claim.
+  // decoded echo carries the descriptor's observedOn (filled with the
+  // model the stream attests), so it pins the capture run's provenance
+  // shape, not a frozen version string.
   expect(identityOf("question.ndjson").capabilities.escalation).toMatchObject({
     source: "runtime-verified",
     confidence: "high",
@@ -440,13 +445,13 @@ test("the 1.4.2 HCN helper replays the 13 ordered outcomes through the current M
   ).toEqual({ compacted: 7, noop: 3, failed: 2, aborted: 1 });
 });
 
-test("the 1.4.24 live helper folds no compactions because every view page fails while the session is held", () => {
-  // Issue #491: on 1.4.24 every live `view/page` reply during a held
-  // session is a -32603 "view range read failed" error, so the observer
-  // reports nothing even while the durable log records candidates and
-  // installs (compaction-records.snapshot.json, same session). This is
-  // why the 1.4.20 ladder and the 1.4.24 re-run both recorded misses.
-  const replies = read("hcn-helper.ndjson", CURRENT)
+test("the 1.4.24 prior anchor: the live helper folds no compactions because every view page fails while the session is held", () => {
+  // Issue #491 (2026-11-20): on 1.4.24 every live `view/page` reply during
+  // a held session is a -32603 "view range read failed" error, so the
+  // observer reports nothing even while the durable log records
+  // candidates and installs. Kept as prior-anchor evidence beside the
+  // 1.4.25 helper test below, where the compacting case still fails.
+  const replies = read("hcn-helper.ndjson", "muse-1.4.24-R9131.1")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -463,13 +468,13 @@ test("the 1.4.24 live helper folds no compactions because every view page fails 
   expect(compactions).toEqual([]);
 });
 
-test("the 1.4.24 view still carries the terminal compaction item once the session ends", () => {
+test("the 1.4.24 prior anchor: the view still carries the terminal compaction item once the session ends", () => {
   // A `muse serve` started after the compacting session ended pages the
-  // last terminal compaction item fine: the view source still exists on
-  // 1.4.24, it is the live held-session read that fails. The item is the
+  // last terminal compaction item fine on 1.4.24: the view source still
+  // exists, it is the live held-session read that fails. The item is the
   // mid-turn no_progress_exhausted failure from the read turn; successful
   // installs collapse out of the rebuilt view projection.
-  const replies = read("msp-view-posthoc.ndjson", CURRENT)
+  const replies = read("msp-view-posthoc.ndjson", "muse-1.4.24-R9131.1")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -484,4 +489,98 @@ test("the 1.4.24 view still carries the terminal compaction item once the sessio
       detail: "no_progress_exhausted",
     },
   ]);
+});
+
+test("the 1.4.25 live helper folds no compactions during a compacting turn", () => {
+  // The #494 behavior persists on 1.4.25 in the compacting case: while
+  // the read turn ran at 0.02/0.04 with compaction in flight, all 60
+  // consecutive live `view/page` replies are -32603 "view range read
+  // failed" errors naming the held session, so the observer folds
+  // nothing (fixture hcn-helper.ndjson, session 01a234b5-bc2a).
+  const replies = read("hcn-helper.ndjson", CURRENT)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const views = replies.filter((reply) => typeof reply.id === "string" && reply.id.startsWith("v"));
+  expect(views.length).toBe(60);
+  for (const view of views) {
+    expect(view.error).toMatchObject({ code: -32603, message: "view range read failed" });
+    expect(view.error.data).toMatchObject({
+      sessionId: "01a234b5-bc2a-7eb0-8c34-a1c64d3020fc",
+    });
+  }
+  const compactions: MuseCompaction[] = [];
+  for (const view of views) {
+    const page = museViewPageOf(view.result);
+    if (page !== null) compactions.push(...page.compactions);
+  }
+  expect(compactions).toEqual([]);
+});
+
+test("the 1.4.25 view carries the failed terminal compaction pairs once the session ends", () => {
+  // A `muse serve` started after the compacting read turn pages the view
+  // successfully on 1.4.25: the projection carries this session's two
+  // failed compaction pairs (inProgress plus terminal failed). The two
+  // successful installs from the same turn do not appear: an install
+  // moves the boundary the no-cursor read starts from, so only
+  // post-boundary terminal items page out.
+  const replies = read("msp-view-posthoc.ndjson", CURRENT)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const page = museViewPageOf(replies.find((reply) => reply.id === "view-0").result);
+  expect(page).not.toBeNull();
+  expect(page?.compactions).toEqual([
+    {
+      itemId: "01a234b6-b64c-71a1-aad8-696625c2d40a",
+      state: "failed",
+      trigger: "auto",
+      tokensBefore: 52521,
+      detail: "no_progress_exhausted",
+    },
+    {
+      itemId: "01a234b6-c7af-71e3-817f-f029cfa55d95",
+      state: "failed",
+      trigger: "auto",
+      tokensBefore: 85787,
+      detail: "no_progress_exhausted",
+    },
+  ]);
+});
+
+test("the 1.4.25 held resumed session serves the view and the observer folds the prior failures late", () => {
+  // New on 1.4.25: a held resumed session whose last compaction
+  // installed a replacement answers the live `view/page` read, and the
+  // observer folds the post-boundary terminal items into the live event
+  // stream. The recall turn (tool-history-recall.ndjson) emits the read
+  // turn's two failed compactions as mid-turn `compaction` events -
+  // before the recalled MARIGOLD-1425B token - while the descriptor's
+  // compactionReporting stays null: the signal is late (a prior
+  // process's compactions), failure-biased, and silent exactly while a
+  // compaction runs, so it cannot observe an actual compaction.
+  const events = read("tool-history-recall.ndjson", CURRENT)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const compactionIndex = events.findIndex((event) => event.kind === "compaction");
+  const messageIndex = events.findIndex((event) => event.kind === "message");
+  expect(compactionIndex).toBeGreaterThan(-1);
+  expect(messageIndex).toBeGreaterThan(compactionIndex);
+  expect(events.filter((event) => event.kind === "compaction")).toEqual([
+    {
+      kind: "compaction",
+      state: "failed",
+      trigger: "auto",
+      tokensBefore: 52521,
+      detail: "no_progress_exhausted",
+    },
+    {
+      kind: "compaction",
+      state: "failed",
+      trigger: "auto",
+      tokensBefore: 85787,
+      detail: "no_progress_exhausted",
+    },
+  ]);
+  expect(museCode.compactionReporting).toBeNull();
 });

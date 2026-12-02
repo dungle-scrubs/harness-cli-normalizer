@@ -51,7 +51,7 @@ $ hcn ls
 claude@2.1.330 (npm:@anthropic-ai/claude-code)
 codex@0.172.0 (npm:@openai/codex)
 pi@1.6.0 (npm:@earendil-works/pi-coding-agent)
-muse@1.4.24 (installed:muse)
+muse@1.4.25 (installed:muse)
 cursor@1.5.3 (npm:@cursor/sdk)
 antigravity@1.5.21 (installed:agy)
 opencode@1.19.6 (npm:opencode-ai)
