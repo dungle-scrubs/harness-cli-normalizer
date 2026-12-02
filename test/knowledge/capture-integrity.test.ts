@@ -11,6 +11,7 @@ import {
   markersIn,
   NATIVE_CLAUDE_SKILLS,
   NATIVE_CLAUDE_SKILLS_2_1_325,
+  NATIVE_CLAUDE_SKILLS_2_1_333,
   type OwnerLookup,
   PI_NATIVE_TOOL_DESCRIPTIONS,
   PI_QUOTE_LABEL,
@@ -186,9 +187,11 @@ describe("only operator configuration is redacted", () => {
             `${file}: native builtin plugin ${plugin.name} was redacted`,
           ).toEqual([]);
         // Each covered generation must keep every bundled skill its own
-        // CLI version lists: 2.1.329 and 2.1.330 add four to the 2.1.312 set.
-        const nativeSkills =
-          file.startsWith("claude-2.1.329/") || file.startsWith("claude-2.1.330/")
+        // CLI version lists: 2.1.329 and 2.1.330 add four to the 2.1.312 set,
+        // and 2.1.333 adds claude-approvals to those.
+        const nativeSkills = file.startsWith("claude-2.1.333/")
+          ? NATIVE_CLAUDE_SKILLS_2_1_333
+          : file.startsWith("claude-2.1.329/") || file.startsWith("claude-2.1.330/")
             ? NATIVE_CLAUDE_SKILLS_2_1_325
             : NATIVE_CLAUDE_SKILLS;
         for (const skill of nativeSkills) {
