@@ -34,6 +34,7 @@ export const coveredDirectories = [
   "claude-2.1.329",
   "claude-2.1.330",
   "claude-2.1.333",
+  "claude-2.1.334",
   "muse-1.4.24-R9131.1",
   "antigravity-1.5.21",
   "muse-1.4.25-R9361.1",
@@ -128,7 +129,8 @@ export const NATIVE_CLAUDE_SKILLS_2_1_325: readonly string[] = [
   "artifact-capabilities",
 ];
 
-/** The 2.1.333 generation adds this bundled skill to the 2.1.325 set. */
+/** The 2.1.333 generation adds this bundled skill to the 2.1.325 set; the
+ * 2.1.334 generation lists it too. */
 export const NATIVE_CLAUDE_SKILLS_2_1_333: readonly string[] = [
   ...NATIVE_CLAUDE_SKILLS_2_1_325,
   "claude-approvals",
@@ -1572,6 +1574,82 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     transform: snapshot,
   },
   { file: "claude-2.1.333/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  // The 2.1.334 sources live under the claude-reverify-2.1.334 evidence
+  // root's claude-334 symlink (its own claude tree); the claude/ entries
+  // above resolve to the 2.1.333 tree in that root instead.
+  {
+    file: "claude-2.1.334/fresh.ndjson",
+    scenario: "seven/01",
+    source: "claude-334/seven-captures/01.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.334/question.ndjson",
+    scenario: "questions/01",
+    source: "claude-334/questions-captures/01.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.334/compaction.ndjson",
+    scenario: "compaction/turn-05",
+    source: "claude-334/compaction/turn-05.ndjson",
+    transform: excerpt("claude-compaction"),
+  },
+  {
+    file: "claude-2.1.334/later-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "claude-334/compaction/later-recall.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.334/accounting-fresh.native.ndjson",
+    scenario: "context/accounting-fresh",
+    source: "claude-334/context/accounting-fresh.native.ndjson",
+    transform: { kind: "native-line" },
+  },
+  {
+    file: "claude-2.1.334/accounting-resume.native.ndjson",
+    scenario: "context/accounting-resume",
+    source: "claude-334/context/accounting-resume.native.ndjson",
+    transform: { kind: "native-line" },
+  },
+  {
+    file: "claude-2.1.334/accounting-fresh.proof.snapshot.json",
+    scenario: "context/accounting-fresh",
+    source: "claude-334/context/accounting-fresh.proof.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.334/accounting-resume.proof.snapshot.json",
+    scenario: "context/accounting-resume",
+    source: "claude-334/context/accounting-resume.proof.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.334/accounting-source-hashes.snapshot.json",
+    scenario: "context/source-hashes",
+    source: "claude-334/context/accounting-source-hashes.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.334/seven.snapshot.json",
+    scenario: "seven",
+    source: "claude-334/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.334/questions.snapshot.json",
+    scenario: "questions",
+    source: "claude-334/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.334/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "claude-334/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  { file: "claude-2.1.334/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
   {
     file: "muse-1.4.24-R9131.1/seven-01.ndjson",
     scenario: "seven/01",

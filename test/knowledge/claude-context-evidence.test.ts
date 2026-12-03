@@ -26,10 +26,10 @@ test("the verified Claude anchor has passing native capability and question capt
   expect(questions.observations.claude).toEqual(claudeCode.escalation.observedOn);
   expect(questions.observations.claude.version).toBe(claudeCode.verifiedAgainst);
   const source = JSON.parse(read("version-source.snapshot.json", claudeCode.verifiedAgainst));
-  // The 2.1.333 anchor intentionally lags the published npm latest: claude's
-  // own installer had not reached 2.1.334 yet, so the verified target is the
-  // installed 2.1.333.
-  expect(source.latest).toBe("2.1.334");
+  // The 2.1.334 anchor intentionally lags the published npm latest: the
+  // installed and verified target is 2.1.334 (the version every probe ran
+  // against) while npm has already published 2.1.335.
+  expect(source.latest).toBe("2.1.335");
   expect(source.versionSource).toEqual(claudeCode.versionSource);
 });
 
