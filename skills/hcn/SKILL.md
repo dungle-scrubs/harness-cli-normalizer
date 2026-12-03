@@ -103,7 +103,7 @@ Consume `--json` as NDJSON; a TypeScript consumer imports its types from `@dungl
 For tool results, usage, nonzero exits or `done.completion`, read [the event contract](references/reference.md).
 
 A clean `done` is not proof of tool success: inspect `tool-result.isError`
-and `result` using the native contract. Missing error flags mean unknown.
+and `result` using the native contract. Missing error flags mean unknown; only a shell result's `exitCode === 0` proves exit 0, and absent is unknown. Claude never reports 0, only a failure's stated code.
 Also inspect `error.denial` and optional positive `done.denialCount`:
 [denial observations](references/reference.md#denial-observations) can coexist
 with a clean turn. Neither missing counts nor clean exits prove work success.

@@ -87,7 +87,14 @@ describe("native tool result observations", () => {
       status: "completed",
     };
     expect(results("codex", [{ type: "item.completed", item }])).toEqual([
-      { kind: "tool-result", name: "shell", callId: "item-1", result: item, isError: true },
+      {
+        kind: "tool-result",
+        name: "shell",
+        callId: "item-1",
+        result: item,
+        isError: true,
+        exitCode: 1,
+      },
     ]);
     const nativeItem = {
       id: "item-2",
@@ -105,6 +112,7 @@ describe("native tool result observations", () => {
       callId: "item-2",
       result: nativeItem,
       isError: true,
+      exitCode: 1,
     });
     for (const exit_code of [null, undefined, "0", Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(
@@ -115,6 +123,14 @@ describe("native tool result observations", () => {
           },
         ])[0],
       ).not.toHaveProperty("isError");
+      expect(
+        results("codex", [
+          {
+            type: "item.completed",
+            item: { type: "command_execution", status: "completed", exit_code },
+          },
+        ])[0],
+      ).not.toHaveProperty("exitCode");
     }
     expect(
       results("codex", [
@@ -151,6 +167,7 @@ describe("native tool result observations", () => {
         callId: r.payload.call_id,
         result: r.payload.text,
         isError: false,
+        exitCode: 0,
       },
     ]);
     expect(
@@ -178,13 +195,13 @@ describe("native tool result observations", () => {
   });
 
   test("Cursor emits errors and nonzero shell exits, including native future result arms", () => {
-    for (const [result, error] of [
-      [{ error: { errorMessage: "not found" } }, true],
-      [{ success: { exitCode: 2, stdout: "failed" } }, true],
-      [{ success: { exitCode: 0 } }, false],
-      [{ success: {} }, undefined],
-      [{ success: { exitCode: null } }, undefined],
-      [{ future: { payload: [1, 2] } }, undefined],
+    for (const [result, error, exitCode] of [
+      [{ error: { errorMessage: "not found" } }, true, undefined],
+      [{ success: { exitCode: 2, stdout: "failed" } }, true, 2],
+      [{ success: { exitCode: 0 } }, false, 0],
+      [{ success: {} }, undefined, undefined],
+      [{ success: { exitCode: null } }, undefined, undefined],
+      [{ future: { payload: [1, 2] } }, undefined, undefined],
     ] as const) {
       const raw = {
         type: "tool_call",
@@ -200,6 +217,7 @@ describe("native tool result observations", () => {
           callId: "c1",
           result,
           ...(error === undefined ? {} : { isError: error }),
+          ...(exitCode === undefined ? {} : { exitCode }),
         },
       ]);
       expect(contentEventsWithState("cursor", raw, first.state).events).toEqual([]);
@@ -223,7 +241,14 @@ describe("native tool result observations", () => {
       (r) => r.type === "item.completed" && r.item.type === "command_execution",
     ).item;
     expect(results("codex", codex)).toEqual([
-      { kind: "tool-result", name: "shell", callId: command.id, result: command, isError: false },
+      {
+        kind: "tool-result",
+        name: "shell",
+        callId: command.id,
+        result: command,
+        isError: false,
+        exitCode: 0,
+      },
     ]);
   });
 

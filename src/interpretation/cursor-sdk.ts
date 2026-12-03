@@ -18,7 +18,7 @@
 import { CURSOR_SDK_HISTORICAL_MODEL_ALIASES } from "../knowledge/cursor.js";
 import type { AccessValue } from "../knowledge/descriptor.js";
 import type { ContentEvent } from "./content.js";
-import { cursorDenialEvent, cursorToolOutcome } from "./cursor-tool-outcome.js";
+import { cursorDenialEvent, cursorToolOutcome, outcomeExit } from "./cursor-tool-outcome.js";
 import { asRecord, readPath } from "./shape.js";
 
 /** The `hcn` discriminator on every private worker wire record. The SDK
@@ -706,6 +706,7 @@ export const cursorSdkContentEvents = (
       callId,
       ...(observationRecord.result === undefined ? {} : { result: observationRecord.result }),
       ...(outcomeIsError === undefined ? {} : { isError: outcomeIsError }),
+      ...outcomeExit(outcome),
     });
     if (outcome?.kind === "rejected") {
       // An explicit rejected payload (the legacy CLI arm) keeps its denial

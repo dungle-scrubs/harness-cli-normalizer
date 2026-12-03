@@ -12,43 +12,61 @@ import { describe, expect, test } from "vitest";
 import {
   cursorDenialEvent,
   cursorToolOutcome,
+  outcomeExit,
 } from "../../src/interpretation/cursor-tool-outcome.js";
 
 describe("cursorToolOutcome (legacy CLI result arm, byte-preserved)", () => {
   test("rejected keeps its reason; error is an error; success exitCode decides isError", () => {
-    expect(cursorToolOutcome({ result: { rejected: { reason: "no" } } }, "readToolCall")).toEqual({
+    expect(
+      cursorToolOutcome({ result: { rejected: { reason: "no" } } }, "readToolCall"),
+    ).toStrictEqual({
       kind: "rejected",
       reason: "no",
       isError: true,
     });
-    expect(cursorToolOutcome({ result: { rejected: {} } }, "shellToolCall")).toEqual({
+    expect(cursorToolOutcome({ result: { rejected: {} } }, "shellToolCall")).toStrictEqual({
       kind: "rejected",
       reason: "",
       isError: true,
     });
-    expect(cursorToolOutcome({ result: { error: "boom" } }, "shellToolCall")).toEqual({
+    expect(cursorToolOutcome({ result: { error: "boom" } }, "shellToolCall")).toStrictEqual({
       kind: "error",
       isError: true,
     });
-    expect(cursorToolOutcome({ result: { success: { exitCode: 3 } } }, "shellToolCall")).toEqual({
+    expect(
+      cursorToolOutcome({ result: { success: { exitCode: 3 } } }, "shellToolCall"),
+    ).toStrictEqual({
+      kind: "success",
+      isError: true,
+      exitCode: 3,
+    });
+    expect(
+      cursorToolOutcome({ result: { success: { exitCode: 0 } } }, "shellToolCall"),
+    ).toStrictEqual({
+      kind: "success",
+      isError: false,
+      exitCode: 0,
+    });
+    // Only the shell tool's exitCode is a command's exit status (ADR 0015).
+    expect(
+      cursorToolOutcome({ result: { success: { exitCode: 3 } } }, "readToolCall"),
+    ).toStrictEqual({
       kind: "success",
       isError: true,
     });
-    expect(cursorToolOutcome({ result: { success: { exitCode: 0 } } }, "shellToolCall")).toEqual({
-      kind: "success",
-      isError: false,
-    });
     // The legacy shell special case: success with no exitCode carries no
     // isError claim at all.
-    expect(cursorToolOutcome({ result: { success: {} } }, "shellToolCall")).toEqual({
+    expect(cursorToolOutcome({ result: { success: {} } }, "shellToolCall")).toStrictEqual({
       kind: "success",
     });
-    expect(cursorToolOutcome({ result: { success: { content: "x" } } }, "readToolCall")).toEqual({
+    expect(
+      cursorToolOutcome({ result: { success: { content: "x" } } }, "readToolCall"),
+    ).toStrictEqual({
       kind: "success",
       isError: false,
     });
     expect(cursorToolOutcome({ result: {} }, "readToolCall")).toBeNull();
-    expect(cursorToolOutcome({ result: { weird: 1 } }, "readToolCall")).toEqual({
+    expect(cursorToolOutcome({ result: { weird: 1 } }, "readToolCall")).toStrictEqual({
       kind: "unknown",
     });
   });
@@ -63,26 +81,35 @@ describe("cursorToolOutcome (SDK status/value wrapper arm)", () => {
   });
 
   test("a nonzero exitCode under status success is an error; zero is not; error wrappers are errors", () => {
-    expect(cursorToolOutcome({ result: shell(7) }, "shell")).toEqual({
+    expect(cursorToolOutcome({ result: shell(7) }, "shell")).toStrictEqual({
       kind: "success",
       isError: true,
+      exitCode: 7,
     });
-    expect(cursorToolOutcome({ result: shell(0) }, "shell")).toEqual({
+    expect(cursorToolOutcome({ result: shell(0) }, "shell")).toStrictEqual({
       kind: "success",
       isError: false,
+      exitCode: 0,
+    });
+    expect(cursorToolOutcome({ result: shell(7) }, "task")).toStrictEqual({
+      kind: "success",
+      isError: true,
     });
     // A task/read-style success value carries no exitCode: not an error.
     expect(
       cursorToolOutcome({ result: { status: "success", value: { content: "x" } } }, "read"),
-    ).toEqual({ kind: "success", isError: false });
-    expect(cursorToolOutcome({ result: { status: "weird" } }, "shell")).toEqual({
+    ).toStrictEqual({ kind: "success", isError: false });
+    expect(cursorToolOutcome({ result: { status: "weird" } }, "shell")).toStrictEqual({
       kind: "unknown",
     });
   });
 
   test("an error status still reports failure when diagnostic data is missing or null", () => {
     for (const result of [{ status: "error" }, { status: "error", error: null }]) {
-      expect(cursorToolOutcome({ result }, "shell")).toEqual({ kind: "error", isError: true });
+      expect(cursorToolOutcome({ result }, "shell")).toStrictEqual({
+        kind: "error",
+        isError: true,
+      });
     }
   });
 
@@ -115,7 +142,7 @@ describe("cursorToolOutcome (SDK status/value wrapper arm)", () => {
       },
     ];
     for (const wrapper of wrappers) {
-      expect(cursorToolOutcome({ result: wrapper }, "shell")).toEqual({
+      expect(cursorToolOutcome({ result: wrapper }, "shell")).toStrictEqual({
         kind: "error",
         isError: true,
       });
@@ -125,15 +152,38 @@ describe("cursorToolOutcome (SDK status/value wrapper arm)", () => {
 
 describe("cursorDenialEvent (moved verbatim)", () => {
   test("the denial observation names the tool and its reason, or the absence of one", () => {
-    expect(cursorDenialEvent("shell", "sandbox denied")).toEqual({
+    expect(cursorDenialEvent("shell", "sandbox denied")).toStrictEqual({
       kind: "error",
       message: "cursor denied shell: sandbox denied",
       denial: { tool: "shell", reason: "sandbox denied" },
     });
-    expect(cursorDenialEvent("shell", "")).toEqual({
+    expect(cursorDenialEvent("shell", "")).toStrictEqual({
       kind: "error",
       message: "cursor denied shell (no reason given)",
       denial: { tool: "shell", reason: "" },
     });
+  });
+});
+
+describe("outcomeExit: a shell success's reported status, as a tool-result field (ADR 0015)", () => {
+  test("only a shell success that reported a status carries exitCode; nothing else holds the key", () => {
+    const outcome = (result: unknown, tool: string) => cursorToolOutcome({ result }, tool);
+    expect(outcomeExit(outcome({ success: { exitCode: 2 } }, "shellToolCall"))).toStrictEqual({
+      exitCode: 2,
+    });
+    expect(
+      outcomeExit(outcome({ status: "success", value: { exitCode: 0 } }, "shell")),
+    ).toStrictEqual({ exitCode: 0 });
+    for (const settled of [
+      outcome({ status: "success", value: { stdout: "" } }, "shell"),
+      outcome({ status: "success", value: { exitCode: 0 } }, "read"),
+      outcome({ success: { exitCode: 0 } }, "readToolCall"),
+      outcome({ success: {} }, "shellToolCall"),
+      outcome({ error: "boom" }, "shellToolCall"),
+      outcome({ rejected: { reason: "no" } }, "shellToolCall"),
+      outcome({ status: "weird" }, "shell"),
+      outcome({}, "shell"),
+    ])
+      expect(outcomeExit(settled)).toStrictEqual({});
   });
 });

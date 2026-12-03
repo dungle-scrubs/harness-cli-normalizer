@@ -146,7 +146,7 @@ $ hcn run claude "name three primes, nothing else" --model haiku --json
 ```
 
 `--json` prints one JSON event per line. Native tool outputs arrive as `tool-result` events,
-including structured extension results and error flags when reported. Native token counts and
+including structured extension results, error flags and the shell exit codes a harness states. Native token counts and
 cost estimates arrive as scoped `usage` events. A clean `done` does not mean every tool succeeded;
 check the tool results. Native tool-denial reports can also produce `error.denial` observations.
 hcn reports each valid entry in Claude's final `permission_denials` with the tool name, optional
