@@ -35,9 +35,9 @@ export interface ToolResultEvent {
   readonly callId?: string;
   readonly result?: unknown;
   readonly isError?: boolean;
-  /** A shell tool's exit status, present only when the harness reported
-   * it for this call (ADR 0015). Absent means unknown, never zero: a
-   * completed command whose status the harness did not report, a
+  /** A shell tool's exit status, present only when the harness stated it
+   * for this call (ADR 0015). Absent means unknown, never zero: every
+   * Claude success, a command whose status the harness did not state, a
    * background start, a timeout moved to the background and a denial all
    * leave it absent. */
   readonly exitCode?: number;
@@ -1314,34 +1314,18 @@ const CLAUDE_SHELL_TOOLS: ReadonlySet<string> = new Set(
  * then the output on later lines. */
 const CLAUDE_EXIT_LINE = /^Exit code (\d+)(?:\n|$)/;
 
-/** An exit status read from `CLAUDE_EXIT_LINE`'s digits: a process reports
- * 0 through 255. Digits are never negative or fractional, and any number
- * of them above 255, Infinity included, is out of range. */
-const exitStatus = (digits: string | undefined): number | undefined => {
+/** A failure's exit status read from `CLAUDE_EXIT_LINE`'s digits: 1
+ * through 255. A failed call never exited 0, and digits are never negative
+ * or fractional; any number of them above 255, Infinity included, is out
+ * of range. */
+const failureStatus = (digits: string | undefined): number | undefined => {
   const status = Number(digits);
-  return status <= 255 ? status : undefined;
+  return status >= 1 && status <= 255 ? status : undefined;
 };
-
-/** The keys of the Bash structured result (`tool_use_result`) of a command
- * that ran in the foreground to its end, and that Claude marked no other
- * way (claude 2.1.334's Bash output schema). `persistedOutputPath` and
- * `persistedOutputSize` say only where output too large to inline was
- * written. Any other key, whatever its value, is a shape the reader does
- * not know as a plain completion. */
-const CLAUDE_COMPLETION_KEYS: ReadonlySet<string> = new Set([
-  "stdout",
-  "stderr",
-  "interrupted",
-  "isImage",
-  "noOutputExpected",
-  "persistedOutputPath",
-  "persistedOutputSize",
-]);
 
 /** The marks claude 2.1.334 puts in a user record's `tool_result_meta`
  * when a plugin changed the record's tool results, or may have. A rewrite
- * passes the structured result through a template that drops unlisted
- * strings, `returnCodeInterpretation` and `hiddenRunFailure` among them. */
+ * can put any text in a result, an `Exit code N` line included. */
 const CLAUDE_REWRITE_MARKS = ["rewritten_by_plugin", "screened_by_plugin"] as const;
 
 /** A plugin rewrite mark anywhere Claude records one: an entry of the
@@ -1353,56 +1337,24 @@ const claudeRewritten = (r: Record<string, unknown>): boolean =>
     return marked !== null && CLAUDE_REWRITE_MARKS.some((mark) => Object.hasOwn(marked, mark));
   });
 
-/** `tool_use_result` holds exactly a known completion: an object whose own
- * keys are all completion keys, with `interrupted` exactly false. An array
- * never qualifies: its keys are indices, and an empty one has no
- * `interrupted`. */
-const claudeCompleted = (value: unknown): boolean => {
-  const structured = asRecord(value);
-  return (
-    structured !== null &&
-    Object.keys(structured).every((key) => CLAUDE_COMPLETION_KEYS.has(key)) &&
-    structured.interrupted === false
-  );
-};
-
 /**
  * A Claude shell result's exit status (ADR 0015; stream-json captures in
- * test/fixtures/shell-exit-code). The block carries only `is_error`, and
- * `is_error: false` does not mean exit 0, so the status is read from two
- * native facts and nothing else:
- *
- * - `is_error: true` with text starting `Exit code N`, N from 0 to 255, is
- *   exit N. Hook and permission denials are errors without that line and
- *   claim nothing.
- * - `is_error: false` is exit 0 only when the record's structured result is
- *   exactly a known completion (`claudeCompleted`). A reinterpreted nonzero
- *   exit (`returnCodeInterpretation`), a background start, a timeout, a
- *   pipeline that hid a failing run (`hiddenRunFailure`) and every key not
- *   yet seen leave it unknown. The structured result is one per record, so
- *   a record carrying several result blocks claims no exit 0.
- *
- * A record a plugin rewrote claims neither: its text and its structured
- * result are no longer the tool's own.
+ * test/fixtures/shell-exit-code). Claude states a status only on a failure:
+ * `is_error: true` with text starting `Exit code N`, N from 1 to 255, is
+ * exit N. Hook and permission denials are errors without that line and
+ * claim nothing. Nothing Claude emits proves an exit 0, so a result that is
+ * not such a failure claims no status.
  */
-const claudeExitCode = (
-  r: Record<string, unknown>,
-  event: ToolResultEvent,
-  resultBlocks: number,
-): number | undefined => {
-  if (claudeRewritten(r)) return undefined;
-  if (event.isError === true) {
-    const text = typeof event.result === "string" ? event.result : textOfBlocks(event.result);
-    const line = CLAUDE_EXIT_LINE.exec(text);
-    return line === null ? undefined : exitStatus(line[1]);
-  }
-  return event.isError === false && resultBlocks === 1 && claudeCompleted(r.tool_use_result)
-    ? 0
-    : undefined;
+const claudeFailureStatus = (event: ToolResultEvent): number | undefined => {
+  if (event.isError !== true) return undefined;
+  const text = typeof event.result === "string" ? event.result : textOfBlocks(event.result);
+  const line = CLAUDE_EXIT_LINE.exec(text);
+  return line === null ? undefined : failureStatus(line[1]);
 };
 
 /** Tracks the shell calls an assistant record opens and attaches the exit
- * status to the results a user record settles for them. */
+ * status to the results a user record settles for them. A record a plugin
+ * rewrote claims none: its text is no longer the tool's own. */
 const claudeShellExits = (
   r: Record<string, unknown>,
   events: ContentEvent[],
@@ -1417,13 +1369,13 @@ const claudeShellExits = (
   }
   // Only a user record carries tool_result blocks; any other record has no
   // tool-result event and passes through unchanged.
-  const resultBlocks = events.filter((event) => event.kind === "tool-result").length;
+  const rewritten = claudeRewritten(r);
   let calls = shellCalls;
   const settled = events.map((event): ContentEvent => {
     if (event.kind !== "tool-result" || event.callId === undefined) return event;
     if (!calls.includes(event.callId)) return event;
     calls = boundedForget(calls, event.callId);
-    const exitCode = claudeExitCode(r, event, resultBlocks);
+    const exitCode = rewritten ? undefined : claudeFailureStatus(event);
     if (exitCode === undefined) return event;
     // Before parentCallId, where the wire order of the other fields keeps.
     const { parentCallId, ...rest } = event;

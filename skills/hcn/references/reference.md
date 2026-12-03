@@ -493,13 +493,16 @@ with `tool`. Names and error flags can be absent. A clean turn can contain
 failed tools; inspect `isError` and the tool's native result contract rather
 than treating `done.cause: clean` as workflow success.
 
-A shell tool's result carries `exitCode` when the harness reported the call's
-exit status: Claude (Bash), Codex (`command_execution`), Cursor (shell) and
-Muse (bash, completed only). Absent means unknown, never zero. Prove a
-command succeeded with `exitCode === 0`: Claude's `isError: false` also
-covers a reinterpreted nonzero exit (grep finding nothing), a background
-start, a pipeline that hid a failing test run and a result a plugin
-rewrote, and none of them carries `exitCode`.
+A shell tool's result carries `exitCode` only where the harness states the
+call's exit status: Codex (`command_execution`), Cursor (shell), Muse (bash,
+completed only), and Claude (Bash) for a failure whose text starts
+`Exit code N`, N from 1 to 255. Absent means unknown, never zero. Prove a
+command succeeded with `exitCode === 0`. Claude never reports 0. Its
+`isError: false` also covers a reinterpreted nonzero exit (grep finding
+nothing), a background start, a pipeline that hid a failing test run, a
+result a plugin rewrote and a hook's answer in the command's place, so no
+Claude success carries `exitCode`. A Claude result a plugin rewrote or
+screened carries none either.
 
 `usage.scope` is `message`, `tool`, `compaction`, `turn`, or `session`.
 Pi reports completed assistant messages (each carrying the message's

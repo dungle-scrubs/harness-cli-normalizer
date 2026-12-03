@@ -81,7 +81,8 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   observations. Clean completion is not a tool-success verdict. See the
   [event contract](docs/reference.md#tool-results-and-usage).
 - **Shell exit codes (ADR 0015)** - built 2026-12-03: a shell tool's
-  `tool-result.exitCode` where Claude, Codex, Cursor or Muse reported it;
+  `tool-result.exitCode` where Codex, Cursor or Muse states it, and on a
+  Claude failure that states `Exit code N`; Claude never reports 0, and
   absent means unknown.
 - **Cursor access (#373)** - built on the native CLI: read selected native
   ask mode, write rendered `--force`. Write was explicitly unconfined; normalized sandbox

@@ -1,6 +1,6 @@
 /**
  * ADR 0015: a shell tool's exit status on `tool-result.exitCode`, present
- * only when the harness reported it. The claude cases run the captured
+ * only when the harness stated it. The claude cases run the captured
  * stream-json excerpt (test/fixtures/shell-exit-code/claude-2.1.334.ndjson,
  * provenance beside it) through the stateful reader. Cases no capture
  * exercised are built from a captured record and say what they change.
@@ -79,6 +79,18 @@ const firstResult = (harness: HarnessName, lines: readonly unknown[]): ToolResul
 const structuredOf = (r: NativeRecord): Record<string, unknown> =>
   r.tool_use_result as Record<string, unknown>;
 
+/** The status each captured command's result states: Claude prints one
+ * only on a failure, so the success and the unstated cases are absent. */
+const STATUS_BY_COMMAND: Readonly<Record<string, number | undefined>> = {
+  "echo probe-ok": undefined,
+  false: 1,
+  "(exit 3)": 3,
+  "grep zzz-no-such-text /dev/null": undefined,
+  "sleep 3 ; echo bg-done": undefined,
+  "sleep 20 ; echo slow-done": 143,
+  "echo DENYME": undefined,
+};
+
 describe("claude shell exit status (stream-json capture, 2.1.334)", () => {
   const byCommand = (command: string): ToolResultEvent | undefined => {
     const { call } = capturedCall(command);
@@ -86,14 +98,10 @@ describe("claude shell exit status (stream-json capture, 2.1.334)", () => {
     return results("claude", claude).find((event) => event.callId === id);
   };
 
-  test("the structured result rides the user record as tool_use_result", () => {
-    for (const r of claude.filter((record) => record.type === "user"))
-      expect(Object.hasOwn(r, "tool_use_result")).toBe(true);
-  });
-
-  test("exit 0: is_error false and a structured result with interrupted false", () => {
+  test("a success claims no status: Claude never states an exit 0", () => {
     const event = byCommand("echo probe-ok");
-    expect(event).toMatchObject({ isError: false, exitCode: 0 });
+    expect(event?.isError).toBe(false);
+    expectNoExit(event);
   });
 
   test("a nonzero exit is read from the leading Exit code line", () => {
@@ -127,19 +135,10 @@ describe("claude shell exit status (stream-json capture, 2.1.334)", () => {
     expectNoExit(event);
   });
 
-  test("every captured result keeps its native values, with the status beside them", () => {
-    // Each result built from its native block alone, plus the status the
-    // capture establishes for that command.
-    const statusByCommand: Record<string, number | undefined> = {
-      "echo probe-ok": 0,
-      false: 1,
-      "(exit 3)": 3,
-      "grep zzz-no-such-text /dev/null": undefined,
-      "sleep 3 ; echo bg-done": undefined,
-      "sleep 20 ; echo slow-done": 143,
-      "echo DENYME": undefined,
-    };
-    const expected = Object.entries(statusByCommand).map(([command, exitCode]) => {
+  test("every captured result keeps its native values", () => {
+    // The existing fields only, each built from its native block alone:
+    // this holds with or without the exit status beside them.
+    const expected = Object.keys(STATUS_BY_COMMAND).map((command) => {
       const block = capturedCall(command).result.message?.content?.[0];
       if (block === undefined) throw new Error(`no result block for ${command}`);
       return {
@@ -147,22 +146,36 @@ describe("claude shell exit status (stream-json capture, 2.1.334)", () => {
         callId: block.tool_use_id,
         result: block.content,
         isError: block.is_error,
-        ...(exitCode === undefined ? {} : { exitCode }),
       };
     });
-    expect(results("claude", claude)).toStrictEqual(expected);
+    const existing = results("claude", claude).map(({ exitCode: _status, ...fields }) => fields);
+    expect(existing).toStrictEqual(expected);
+  });
+
+  test("only the stated failures carry a status", () => {
+    const statuses = results("claude", claude).map((event) =>
+      Object.hasOwn(event, "exitCode") ? event.exitCode : "absent",
+    );
+    expect(statuses).toStrictEqual(
+      Object.values(STATUS_BY_COMMAND).map((status) => status ?? "absent"),
+    );
   });
 });
 
 describe("claude shell exit status: cases the capture does not exercise", () => {
   const ok = capturedCall("echo probe-ok");
   const failed = capturedCall("false");
+  const grep = capturedCall("grep zzz-no-such-text /dev/null");
+
+  test("a fresh reader recognises no call it has not observed", () => {
+    // Every result id is unobserved to a fresh reader, so none can settle.
+    expect(freshReaderState("claude")).toHaveProperty("shellCalls", []);
+  });
 
   test("a result whose shell call was never seen claims no status", () => {
-    const [event] = results("claude", [ok.result]);
-    expect(event?.isError).toBe(false);
+    const [event] = results("claude", [failed.result]);
+    expect(event?.isError).toBe(true);
     expectNoExit(event);
-    expectNoExit(results("claude", [failed.result])[0]);
   });
 
   test("a non-shell tool's result claims no status, whatever its text says", () => {
@@ -174,39 +187,45 @@ describe("claude shell exit status: cases the capture does not exercise", () => 
     expectNoExit(results("claude", [call, failed.result])[0]);
   });
 
-  test("timedOutAfterMs, an interruption or a missing structured result claims no exit 0", () => {
-    // The captured exit-0 result with one field changed each time.
-    const variants: ((r: NativeRecord) => void)[] = [
-      (r) => {
-        (r.tool_use_result as Record<string, unknown>).timedOutAfterMs = 120000;
-      },
-      (r) => {
-        (r.tool_use_result as Record<string, unknown>).interrupted = true;
-      },
-      (r) => {
-        delete r.tool_use_result;
-      },
-      (r) => {
-        r.tool_use_result = "probe-ok";
-      },
-    ];
-    for (const change of variants) {
-      const result = clone(ok.result);
-      change(result);
-      expectNoExit(results("claude", [ok.call, result])[0]);
+  test("the exit-0 shape claims nothing, however it arose", () => {
+    // Four paths give a non-error result with the captured exit-0 shape
+    // in claude 2.1.334 (ADR 0015): a nonzero exit whose interpretation a
+    // plugin rewrite or the runner's re-parse dropped, a hidden failing run
+    // stripped the same way, and a hook answering in Bash's place. Here:
+    // the captured grep exit 1 with its interpretation dropped, and the
+    // captured exit 0 with its output spilled to a file.
+    const stripped = clone(grep.result);
+    delete structuredOf(stripped).returnCodeInterpretation;
+    const spilled = clone(ok.result);
+    Object.assign(structuredOf(spilled), {
+      persistedOutputPath: "/tmp/tool-results/out.txt",
+      persistedOutputSize: 120000,
+    });
+    for (const [call, result] of [
+      [grep.call, stripped],
+      [ok.call, spilled],
+    ] as const) {
+      const event = firstResult("claude", [call, result]);
+      expect(event.isError).toBe(false);
+      expectNoExit(event);
     }
   });
 
-  test("an unknown is_error claims nothing", () => {
-    // The captured exit-0 result without its is_error flag.
-    const result = clone(ok.result);
-    delete result.message?.content?.[0]?.is_error;
-    expectNoExit(results("claude", [ok.call, result])[0]);
+  test("an Exit code line counts only on a result flagged is_error true", () => {
+    // The captured `false` result without its is_error flag, then with it
+    // false.
+    const unknown = clone(failed.result);
+    delete unknown.message?.content?.[0]?.is_error;
+    expectNoExit(firstResult("claude", [failed.call, unknown]));
+    const cleared = clone(failed.result);
+    const block = cleared.message?.content?.[0];
+    if (block === undefined) throw new Error("no tool_result block");
+    block.is_error = false;
+    expectNoExit(firstResult("claude", [failed.call, cleared]));
   });
 
-  test("two result blocks in one record: no exit 0, Exit code lines still read", () => {
-    // The two captured calls settled by one record: the structured result
-    // cannot say which block it belongs to.
+  test("two result blocks in one record: each Exit code line reads for its own call", () => {
+    // The two captured calls settled by one record.
     const merged = clone(ok.result);
     merged.message?.content?.push(...(failed.result.message?.content ?? []));
     const events = results("claude", [ok.call, failed.call, merged]);
@@ -244,99 +263,9 @@ describe("claude shell exit status: cases the capture does not exercise", () => 
     expect(events[0]).toMatchObject({ exitCode: 1 });
     expectNoExit(events[1]);
   });
-});
 
-describe("claude exit 0 needs the exact completion shape (claude 2.1.334's Bash output schema)", () => {
-  const ok = capturedCall("echo probe-ok");
-  const failed = capturedCall("false");
-  const grep = capturedCall("grep zzz-no-such-text /dev/null");
-
-  /** The captured exit-0 result with its structured result changed. */
-  const okWith = (change: (structured: Record<string, unknown>) => void): ToolResultEvent => {
-    const result = clone(ok.result);
-    change(structuredOf(result));
-    return firstResult("claude", [ok.call, result]);
-  };
-
-  test("a pipeline that hid a failing run (hiddenRunFailure) claims no exit 0", () => {
-    // Claude sets hiddenRunFailure on an is_error false result whose
-    // printed output shows failed tests or a failed build.
-    for (const value of ["tests", "other"])
-      expectNoExit(
-        okWith((structured) => {
-          structured.hiddenRunFailure = value;
-        }),
-      );
-  });
-
-  test("a marker key holding null still claims no exit 0", () => {
-    for (const key of [
-      "returnCodeInterpretation",
-      "backgroundTaskId",
-      "timedOutAfterMs",
-      "hiddenRunFailure",
-    ])
-      expectNoExit(
-        okWith((structured) => {
-          structured[key] = null;
-        }),
-      );
-  });
-
-  test("a key the reader does not know claims no exit 0", () => {
-    for (const value of [false, null, "", 0])
-      expectNoExit(
-        okWith((structured) => {
-          structured.someLaterField = value;
-        }),
-      );
-  });
-
-  test("interrupted must be exactly false", () => {
-    for (const value of [null, 0, "false", undefined])
-      expectNoExit(
-        okWith((structured) => {
-          if (value === undefined) delete structured.interrupted;
-          else structured.interrupted = value;
-        }),
-      );
-  });
-
-  test("output spilled to a file is still a plain completion", () => {
-    // persistedOutputPath and persistedOutputSize say only where output
-    // too large to inline was written.
-    expect(
-      okWith((structured) => {
-        structured.persistedOutputPath = "/tmp/tool-results/out.txt";
-        structured.persistedOutputSize = 120000;
-      }),
-    ).toMatchObject({ isError: false, exitCode: 0 });
-  });
-
-  test("a plugin-rewritten grep exit 1 claims nothing (seat A's transformed record)", () => {
-    // What claude 2.1.334 sends when a plugin's session.append hook changed
-    // the captured grep result: its rewrite template keeps booleans, puts
-    // the changed text in stdout, empties stderr and drops unlisted strings
-    // (returnCodeInterpretation), and the call's tool_result_meta entry is
-    // marked rewritten_by_plugin.
-    const result = clone(grep.result);
-    const block = result.message?.content?.[0];
-    const structured = structuredOf(result);
-    delete structured.returnCodeInterpretation;
-    structured.stdout = block?.content;
-    structured.stderr = "";
-    const id = block?.tool_use_id;
-    result.tool_result_meta = [{ id, rewritten_by_plugin: true }];
-    const event = firstResult("claude", [grep.call, result]);
-    expect(event.isError).toBe(false);
-    expectNoExit(event);
-    // The same cut result without the mark has the completion shape: the
-    // mark is what keeps it unknown.
-    delete result.tool_result_meta;
-    expect(firstResult("claude", [grep.call, result])).toMatchObject({ exitCode: 0 });
-  });
-
-  test("a rewrite mark drops an Exit code line too, wherever Claude puts the mark", () => {
+  test("a rewritten or screened failure claims nothing, wherever Claude puts the mark", () => {
+    // A rewrite can put any text in a result, an Exit code line included.
     const id = failed.result.message?.content?.[0]?.tool_use_id;
     const marked: ((r: NativeRecord) => void)[] = [
       (r) => {
@@ -371,7 +300,7 @@ describe("claude exit 0 needs the exact completion shape (claude 2.1.334's Bash 
     expect(firstResult("claude", [failed.call, failed.result])).toMatchObject({ exitCode: 1 });
   });
 
-  test("Exit code N reads only for N from 0 to 255", () => {
+  test("Exit code N reads only for N from 1 to 255", () => {
     const withText = (text: string): ToolResultEvent => {
       const result = clone(failed.result);
       const block = result.message?.content?.[0];
@@ -379,9 +308,14 @@ describe("claude exit 0 needs the exact completion shape (claude 2.1.334's Bash 
       block.content = text;
       return firstResult("claude", [failed.call, result]);
     };
+    expect(withText("Exit code 1")).toMatchObject({ exitCode: 1 });
     expect(withText("Exit code 255")).toMatchObject({ exitCode: 255 });
-    expect(withText("Exit code 0")).toMatchObject({ exitCode: 0 });
-    for (const text of [`Exit code ${"9".repeat(400)}`, "Exit code 256", "Exit code -1"])
+    for (const text of [
+      "Exit code 0",
+      "Exit code 256",
+      `Exit code ${"9".repeat(400)}`,
+      "Exit code -1",
+    ])
       expectNoExit(withText(text));
   });
 });
@@ -438,15 +372,7 @@ describe("claude shell call tracking", () => {
 describe("pi, antigravity and opencode never report an exit status", () => {
   /** Every tool-result a harness's captured files give, read file by file. */
   const capturedResults = (harness: HarnessName, files: readonly string[]): ToolResultEvent[] =>
-    files.flatMap((file) =>
-      results(
-        harness,
-        readFileSync(join(FIXTURES, file), "utf8")
-          .split("\n")
-          .filter((line) => line.trim() !== "")
-          .map((line) => JSON.parse(line) as unknown),
-      ),
-    );
+    files.flatMap((file) => results(harness, records(file)));
 
   test("pi bash results (capture: harnesses/pi-tool.ndjson)", () => {
     const events = capturedResults("pi", ["harnesses/pi-tool.ndjson"]);
@@ -475,6 +401,8 @@ describe("pi, antigravity and opencode never report an exit status", () => {
 });
 
 describe("codex, cursor and muse report the exit status their native data carries", () => {
+  const cursorCli = records("cursor-2026.10.12-d47ca18/access-write.ndjson");
+
   test("codex command_execution forwards exit_code (capture: codex-0.172.0)", () => {
     const [event] = results(
       "codex",
@@ -538,13 +466,7 @@ describe("codex, cursor and muse report the exit status their native data carrie
   test("cursor CLI results other than a reported shell exit claim none", () => {
     // Captured completed records (cursor-2026.10.12): a readToolCall, and a
     // shellToolCall with success.exitCode removed.
-    const completed = readFileSync(
-      join(FIXTURES, "cursor-2026.10.12-d47ca18", "access-write.ndjson"),
-      "utf8",
-    )
-      .split("\n")
-      .filter((line) => line.includes('"completed"'))
-      .map((line) => JSON.parse(line) as NativeRecord);
+    const completed = cursorCli.filter((r) => JSON.stringify(r).includes('"completed"'));
     const read = completed.find((r) => JSON.stringify(r).includes('"readToolCall"'));
     const shell = completed.find((r) => JSON.stringify(r).includes('"shellToolCall"'));
     if (read === undefined || shell === undefined) throw new Error("no cursor CLI records");
@@ -558,14 +480,10 @@ describe("codex, cursor and muse report the exit status their native data carrie
   });
 
   test("cursor CLI shellToolCall forwards success.exitCode (capture: cursor-2026.10.12)", () => {
-    const lines = readFileSync(
-      join(FIXTURES, "cursor-2026.10.12-d47ca18", "access-write.ndjson"),
-      "utf8",
-    );
-    const completed = lines
-      .split("\n")
-      .filter((line) => line.includes('"shellToolCall"') && line.includes('"completed"'))
-      .map((line) => JSON.parse(line) as unknown);
+    const completed = cursorCli.filter((r) => {
+      const line = JSON.stringify(r);
+      return line.includes('"shellToolCall"') && line.includes('"completed"');
+    });
     const events = results("cursor", completed);
     expect(events.length).toBeGreaterThan(0);
     for (const event of events) expect(event).toMatchObject({ exitCode: 0 });
