@@ -5,6 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.2](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.1...v0.10.2) (2026-12-03)
+
+
+### Added
+
+* report a shell tool's exit code where the harness states it ([#529](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/529)) ([9eb75be](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/9eb75bec5aa6e6f1d99a9462fc9be039ab877968))
+* **scripts:** check a change for this machine's agent configuration ([#505](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/505)) ([300d727](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/300d727e5145b5418c33d6d24948c5c2fee6e604))
+* **scripts:** let graybox merge routine re-verifications through a pull request ([#506](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/506)) ([76b747b](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/76b747b95a4c044926023e814d15f8a4aa494318))
+* **scripts:** save each re-verification request instead of handing it to graybox ([#512](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/512)) ([4f44b31](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/4f44b31e1adb5a0f4f915bc1265b0c31e2c6655b))
+* **scripts:** upgrade opencode from npm ([#508](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/508)) ([a323a69](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/a323a692dc193850a8f0ec702efabecdc6e8e57b))
+
+
+### Fixed
+
+* **cli:** size hcn check columns to their longest cell ([#501](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/501)) ([ef5b57d](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ef5b57d667aa6e19435a207f40dca72bf24018f3))
+* re-verify antigravity against 1.5.21 ([#513](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/513)) ([c8352f0](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/c8352f06f200a6fe949d0c275179a8e383dc36e1))
+* re-verify claude against 2.1.333 ([b6eb71b](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b6eb71bf418c2bc292f8b5df2acb3c17e6aaed4d))
+* re-verify claude against 2.1.333 ([#518](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/518)) ([b6eb71b](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b6eb71bf418c2bc292f8b5df2acb3c17e6aaed4d))
+* re-verify codex against 0.172.0 ([#515](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/515)) ([38d2905](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/38d290536be83c9a70008d262b42075e50269023))
+* re-verify cursor against @cursor/sdk 1.5.3 ([#514](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/514)) ([a64416e](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/a64416ef48c39940af7e0c4071bf77a7e7417393))
+* re-verify muse against 1.4.25 ([#516](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/516)) ([ab0dac3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ab0dac3d9b811ee5b5ccce96c4e3f1e06a6e62e2))
+* re-verify pi against 1.7.0 ([#517](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/517)) ([ad34da9](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ad34da9d2b01d70e2278d6433108b1a01fb8930f))
+* **scripts:** fail the nightly update on every skipped harness upgrade ([#503](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/503)) ([b478f2a](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b478f2a3d365944421b0ca711987fff173995380))
+* **scripts:** find a quotation split across streamed records ([#510](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/510)) ([e04dd4f](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e04dd4f896f3be3f015d05e5d47bf5a3d9eba489))
+* **scripts:** keep one open graybox request per harness ([#504](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/504)) ([49a5917](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/49a59171bdbb868bad05a89cb988b11760e28169))
+* **scripts:** let a re-verification keep original captures without asking ([#511](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/511)) ([d8d86ed](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/d8d86edee5837f0d54a564876c7d769558b2c257))
+
+
+### Changed
+
+* **fixtures:** redact operator configuration quotes in the pi 1.6.0 thinking ([#507](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/507)) ([4fa43f6](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/4fa43f62422df7e6541d8437def58f861aca4ea2))
+* record the declined post-turn Muse view re-read ([#498](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/498)) ([0aefcd4](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/0aefcd418044714fbdd679a4a97425f38d589fa9))
+* **scripts:** hand harnesses past their anchor to graybox nightly ([#500](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/500)) ([c1cd926](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/c1cd926d7cc1c02c2ddf3da90ee397d7111e57b1))
+
 ## [0.10.1](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.0...v0.10.1) (2026-11-21)
 
 
