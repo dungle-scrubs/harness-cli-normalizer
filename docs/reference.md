@@ -422,7 +422,7 @@ wrote their own `done`.
 ### Tool results and usage
 
 `tool` carries `name`, optional `input`, and optional native `callId`. `tool-result` carries
-optional `name`, `callId`, native `result`, and `isError`. On a Claude subagent line (one whose
+optional `name`, `callId`, native `result`, `isError`, and a shell tool's `exitCode`. On a Claude subagent line (one whose
 native record carries a non-null `parent_tool_use_id`), the `tool`, `tool-result` and `message`
 events hcn emits from it also carry `parentCallId` - the Agent tool call whose subagent produced
 them - so a consumer can route a subagent's own steps (background or inline) to the conversation
@@ -439,6 +439,17 @@ outcome, including a session turn cancelled by a confirmed native interrupt. It 
 individual tools or a workflow's structured status. Inspect
 `tool-result.isError` and the native result contract; hcn does not interpret extension-specific
 statuses or invent a turn failure. An absent error flag means unknown, not success.
+
+A shell tool's `tool-result` also carries `exitCode` when the harness reported that call's exit
+status (ADR 0015). Absent means unknown, never zero, so prove a command succeeded with
+`exitCode === 0`, not with `isError: false`. Claude's `isError: false` also covers a nonzero exit
+it reinterpreted (grep finding nothing) and a command started in the background; neither carries
+`exitCode`. Sources: Claude reads `Exit code N` at the start of a failed Bash result, and exit 0
+from the record's `tool_use_result` with `interrupted: false` and no `returnCodeInterpretation`,
+`backgroundTaskId` or `timedOutAfterMs`; a timeout kill reports the status Claude printed (143).
+Codex forwards a `command_execution` item's `exit_code`; Cursor its shell result's `exitCode`;
+Muse its bash result's `exit_code` when `terminal_status` is `completed`. Pi, Antigravity and
+OpenCode report none.
 
 Native tool-denial reports can also produce `error.denial`, with required `tool` and `reason` strings,
 optional `callId`, and optional `inputSummary`. Claude's final `result.permission_denials` entries

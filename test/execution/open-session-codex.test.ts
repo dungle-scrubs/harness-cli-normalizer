@@ -148,6 +148,7 @@ describe("openSession (codex app-server, fake process)", () => {
       callId: "cmd-1",
       result: item,
       isError: true,
+      exitCode: 1,
     });
     expect(events).toContainEqual({
       kind: "usage",

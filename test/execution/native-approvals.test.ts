@@ -1701,7 +1701,14 @@ test("native approval observations preserve command results, call identity and t
     { kind: "tool", name: "shell", input: "echo fixture", callId: "command-result" },
   ]);
   expect(events.filter((event) => event.kind === "tool-result")).toEqual([
-    { kind: "tool-result", name: "shell", callId: "command-result", result: item, isError: false },
+    {
+      kind: "tool-result",
+      name: "shell",
+      callId: "command-result",
+      result: item,
+      isError: false,
+      exitCode: 0,
+    },
   ]);
   expect(events.filter((event) => event.kind === "usage")).toEqual([
     {

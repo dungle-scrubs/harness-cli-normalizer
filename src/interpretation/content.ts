@@ -2,6 +2,7 @@
  * Arrays of blocks, nested deltas and payload-discriminated records do not fit
  * the flat descriptor match/field spec used by identity decoding.
  */
+import { claudeCode } from "../knowledge/claude-code.js";
 import type {
   CompactionState,
   CompactionTrigger,
@@ -34,6 +35,12 @@ export interface ToolResultEvent {
   readonly callId?: string;
   readonly result?: unknown;
   readonly isError?: boolean;
+  /** A shell tool's exit status, present only when the harness reported
+   * it for this call (ADR 0015). Absent means unknown, never zero: a
+   * completed command whose status the harness did not report, a
+   * background start, a timeout moved to the background and a denial all
+   * leave it absent. */
+  readonly exitCode?: number;
   /** Claude subagent lines, as on `tool`. */
   readonly parentCallId?: string;
 }
@@ -471,6 +478,7 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       ...callIdOf(item.id),
       result: nativeItem,
       ...(isError === undefined ? {} : { isError }),
+      ...(item.type === "command_execution" && exitCode !== undefined ? { exitCode } : {}),
     },
   ];
 };
@@ -648,14 +656,22 @@ const muse = (r: Record<string, unknown>): ContentEvent[] => {
     // Shell tools carry a JSON result with a `command`; file tools carry
     // plain prose. Surface the command when present, else leave input off
     // (the tool name is the signal that matters).
-    let command: unknown;
+    let parsed: Record<string, unknown> | null = null;
     if (typeof payload.text === "string") {
       try {
-        command = (JSON.parse(payload.text) as Record<string, unknown>).command;
+        parsed = asRecord(JSON.parse(payload.text));
       } catch {
         // Plain tool output has no command field.
       }
     }
+    const command = parsed?.command;
+    // The bash tool's JSON result reports `exit_code` beside its
+    // `terminal_status` (ADR 0015). Only `completed` is observed, so only
+    // a completed command's status is reported.
+    const exitCode =
+      name === "bash" && parsed?.terminal_status === "completed"
+        ? numberOr(parsed.exit_code)
+        : undefined;
     const outcome = facts?.outcome;
     const isError =
       outcome === "success"
@@ -674,6 +690,7 @@ const muse = (r: Record<string, unknown>): ContentEvent[] => {
         ...callIdOf(payload.call_id),
         ...(Object.hasOwn(payload, "text") ? { result: payload.text } : {}),
         ...(isError === undefined ? {} : { isError }),
+        ...(exitCode === undefined ? {} : { exitCode }),
       },
     ];
   }
@@ -936,12 +953,18 @@ export interface ClaudeReaderState {
    * (kept through the preceding terminal task_updated). It spans the
    * session, so a job's end after a turn boundary still finds its job. */
   readonly backgroundJobs: readonly KnownJob[];
+  /** Shell tool calls (descriptor canonical `shell`) whose result has not
+   * arrived, by native `tool_use_id`: a result block names only its call,
+   * and only a shell call's result may carry an exit status (ADR 0015).
+   * Bounded drop-oldest; a result whose call was never seen claims none. */
+  readonly shellCalls: readonly string[];
 }
 
 export const freshClaudeReaderState = (): ClaudeReaderState => ({
   reader: "claude",
   turnModels: [],
   backgroundJobs: [],
+  shellCalls: [],
 });
 
 /** Narrowing guards for the two stateful readers; execution holds the
@@ -1135,6 +1158,9 @@ const cursorWithState = (
         ...(outcome.kind === "unknown" || outcome.isError === undefined
           ? {}
           : { isError: outcome.isError }),
+        ...(outcome.kind === "success" && outcome.exitCode !== undefined
+          ? { exitCode: outcome.exitCode }
+          : {}),
       });
     }
     if (outcome.kind === "rejected") events.push(cursorDenialEvent(entry.name, outcome.reason));
@@ -1255,26 +1281,112 @@ const claudeWithState = (
   // droppable progress labels these subtypes carried before.
   const background = claudeBackground(r, state);
   if (background !== null) return background;
-  const events = claude(r);
+  const shell = claudeShellExits(r, claude(r), state.shellCalls);
+  const events = shell.events;
+  const tracked =
+    shell.shellCalls === state.shellCalls ? state : { ...state, shellCalls: shell.shellCalls };
   if (r.type === "assistant" && isMainLoopLine(r)) {
     const model = at(r, "message.model");
     if (
       typeof model === "string" &&
       model !== "" &&
       model !== "<synthetic>" &&
-      !state.turnModels.includes(model)
+      !tracked.turnModels.includes(model)
     )
       return {
         events,
         state: {
-          ...state,
-          turnModels: [...state.turnModels, model],
+          ...tracked,
+          turnModels: [...tracked.turnModels, model],
         },
       };
-  } else if (r.type === "result" && state.turnModels.length > 0) {
-    return { events, state: { ...state, turnModels: [] } };
+  } else if (r.type === "result" && tracked.turnModels.length > 0) {
+    return { events, state: { ...tracked, turnModels: [] } };
   }
-  return { events, state };
+  return { events, state: tracked };
+};
+
+/** Claude's shell tools: the descriptor's builtins whose canonical name is
+ * `shell` (Bash today). */
+const CLAUDE_SHELL_TOOLS: ReadonlySet<string> = new Set(
+  claudeCode.tools.builtins.filter((tool) => tool.canonical === "shell").map((tool) => tool.name),
+);
+
+/** The status Claude prints first on a failed shell result: `Exit code N`,
+ * then the output on later lines. */
+const CLAUDE_EXIT_LINE = /^Exit code (-?\d+)(?:\n|$)/;
+
+/** Present and not null: a key Claude sets only on a result that did not
+ * run to a reported exit. */
+const carries = (record: Record<string, unknown>, key: string): boolean =>
+  record[key] !== undefined && record[key] !== null;
+
+/**
+ * A Claude shell result's exit status (ADR 0015; stream-json captures in
+ * test/fixtures/shell-exit-code). The block carries only `is_error`, and
+ * `is_error: false` does not mean exit 0, so the status is read from two
+ * native facts and nothing else:
+ *
+ * - `is_error: true` with text starting `Exit code N` is exit N. Hook and
+ *   permission denials are errors without that line and claim nothing.
+ * - `is_error: false` is exit 0 only when the record's structured result
+ *   (`tool_use_result`) is an object with `interrupted: false` and none of
+ *   `returnCodeInterpretation` (a nonzero exit Claude reinterpreted, such
+ *   as grep's "No matches found"), `backgroundTaskId` (a background start,
+ *   or a command moved there) or `timedOutAfterMs`. The structured result
+ *   is one per record, so a record carrying several result blocks cannot
+ *   say which it belongs to and claims no exit 0.
+ */
+const claudeExitCode = (
+  r: Record<string, unknown>,
+  event: ToolResultEvent,
+  resultBlocks: number,
+): number | undefined => {
+  if (event.isError === true) {
+    const text = typeof event.result === "string" ? event.result : textOfBlocks(event.result);
+    const line = CLAUDE_EXIT_LINE.exec(text);
+    return line === null ? undefined : Number(line[1]);
+  }
+  if (event.isError !== false || resultBlocks !== 1) return undefined;
+  const structured = asRecord(r.tool_use_result);
+  if (structured === null || structured.interrupted !== false) return undefined;
+  if (
+    carries(structured, "returnCodeInterpretation") ||
+    carries(structured, "backgroundTaskId") ||
+    carries(structured, "timedOutAfterMs")
+  )
+    return undefined;
+  return 0;
+};
+
+/** Tracks the shell calls an assistant record opens and attaches the exit
+ * status to the results a user record settles for them. */
+const claudeShellExits = (
+  r: Record<string, unknown>,
+  events: ContentEvent[],
+  shellCalls: readonly string[],
+): { readonly events: ContentEvent[]; readonly shellCalls: readonly string[] } => {
+  if (r.type === "assistant") {
+    let calls = shellCalls;
+    for (const event of events)
+      if (event.kind === "tool" && event.callId !== undefined && CLAUDE_SHELL_TOOLS.has(event.name))
+        calls = boundedAdd(calls, event.callId);
+    return { events, shellCalls: calls };
+  }
+  if (r.type !== "user") return { events, shellCalls };
+  const resultBlocks = events.filter((event) => event.kind === "tool-result").length;
+  let calls = shellCalls;
+  const settled = events.map((event): ContentEvent => {
+    if (event.kind !== "tool-result" || event.callId === undefined) return event;
+    if (!calls.includes(event.callId)) return event;
+    calls = boundedForget(calls, event.callId);
+    const exitCode = claudeExitCode(r, event, resultBlocks);
+    if (exitCode === undefined) return event;
+    // Before parentCallId, where the wire order of the other fields keeps.
+    const { parentCallId, ...rest } = event;
+    return { ...rest, exitCode, ...(parentCallId === undefined ? {} : { parentCallId }) };
+  });
+  return { events: settled, shellCalls: calls };
 };
 
 /**

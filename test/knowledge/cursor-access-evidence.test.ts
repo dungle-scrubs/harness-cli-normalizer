@@ -43,6 +43,9 @@ for (const [file, name] of [
         callId: native.call_id,
         result: native.tool_call[callName].result,
         isError: false,
+        ...(callName === "shellToolCall"
+          ? { exitCode: native.tool_call[callName].result.success.exitCode }
+          : {}),
       });
     }
     expect(results).toHaveLength(

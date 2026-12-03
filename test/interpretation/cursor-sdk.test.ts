@@ -604,13 +604,14 @@ describe("SDK native tool normalization (repeated running, wrapper results)", ()
         callId: "exit-seven",
         result: shellWrapper(7),
         isError: true,
+        exitCode: 7,
       },
     ]);
     expect(
       step(completed("exit-zero", shellWrapper(0)))
         .filter((event) => event.kind === "tool-result")
-        .map((event) => (event as { isError?: boolean }).isError),
-    ).toEqual([false]);
+        .map((event) => [event.isError, event.exitCode]),
+    ).toEqual([[false, 0]]);
   });
 
   test("an SDK status:error completion - timeout or rejection-looking - is an error result, never a denial", () => {

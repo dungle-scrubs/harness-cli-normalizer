@@ -80,6 +80,9 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   call identifiers and error flags, and report native tokens/costs as scoped
   observations. Clean completion is not a tool-success verdict. See the
   [event contract](docs/reference.md#tool-results-and-usage).
+- **Shell exit codes (ADR 0015)** - built 2026-12-03: a shell tool's
+  `tool-result.exitCode` where Claude, Codex, Cursor or Muse reported it;
+  absent means unknown.
 - **Cursor access (#373)** - built on the native CLI: read selected native
   ask mode, write rendered `--force`. Write was explicitly unconfined; normalized sandbox
   options remained unsupported. The SDK backend (#440) replaced these renders; the probes

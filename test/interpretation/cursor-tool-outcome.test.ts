@@ -33,10 +33,17 @@ describe("cursorToolOutcome (legacy CLI result arm, byte-preserved)", () => {
     expect(cursorToolOutcome({ result: { success: { exitCode: 3 } } }, "shellToolCall")).toEqual({
       kind: "success",
       isError: true,
+      exitCode: 3,
     });
     expect(cursorToolOutcome({ result: { success: { exitCode: 0 } } }, "shellToolCall")).toEqual({
       kind: "success",
       isError: false,
+      exitCode: 0,
+    });
+    // Only the shell tool's exitCode is a command's exit status (ADR 0015).
+    expect(cursorToolOutcome({ result: { success: { exitCode: 3 } } }, "readToolCall")).toEqual({
+      kind: "success",
+      isError: true,
     });
     // The legacy shell special case: success with no exitCode carries no
     // isError claim at all.
@@ -66,10 +73,16 @@ describe("cursorToolOutcome (SDK status/value wrapper arm)", () => {
     expect(cursorToolOutcome({ result: shell(7) }, "shell")).toEqual({
       kind: "success",
       isError: true,
+      exitCode: 7,
     });
     expect(cursorToolOutcome({ result: shell(0) }, "shell")).toEqual({
       kind: "success",
       isError: false,
+      exitCode: 0,
+    });
+    expect(cursorToolOutcome({ result: shell(7) }, "task")).toEqual({
+      kind: "success",
+      isError: true,
     });
     // A task/read-style success value carries no exitCode: not an error.
     expect(

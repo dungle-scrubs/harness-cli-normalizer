@@ -324,6 +324,7 @@ describe("hcn run cursor (built CLI, fake SDK worker)", () => {
             value: { exitCode: 7, signal: "", stdout: "", stderr: "", executionTime: 1 },
           },
           isError: true,
+          exitCode: 7,
         },
       ]);
     } finally {

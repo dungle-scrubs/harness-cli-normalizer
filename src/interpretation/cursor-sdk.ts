@@ -706,6 +706,9 @@ export const cursorSdkContentEvents = (
       callId,
       ...(observationRecord.result === undefined ? {} : { result: observationRecord.result }),
       ...(outcomeIsError === undefined ? {} : { isError: outcomeIsError }),
+      ...(outcome?.kind === "success" && outcome.exitCode !== undefined
+        ? { exitCode: outcome.exitCode }
+        : {}),
     });
     if (outcome?.kind === "rejected") {
       // An explicit rejected payload (the legacy CLI arm) keeps its denial

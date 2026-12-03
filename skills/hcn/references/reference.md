@@ -267,7 +267,7 @@ owns the process and parses the NDJSON itself.
 {"kind":"message","role":..,"text":..}  # complete message
 {"kind":"progress","label":..}
 {"kind":"tool","name":..,"input":?,"callId":?,"parentCallId":?}
-{"kind":"tool-result","name":?,"callId":?,"result":?,"isError":?,"parentCallId":?}
+{"kind":"tool-result","name":?,"callId":?,"result":?,"isError":?,"exitCode":?,"parentCallId":?}
 {"kind":"usage","scope":..,"inputTokens":?,"outputTokens":?,"cacheReadTokens":?,"cacheWriteTokens":?,"reasoningTokens":?,"totalTokens":?,"costUsd":?,"inputIncludesCache":?,"callId":?,"model":?,"models":?}
 {"kind":"compaction","state":..,"trigger":?,"tokensBefore":?,"tokensAfter":?,"durationMs":?,"detail":?}
 {"kind":"background","id":..,"job":"shell|agent","state":"running|completed|failed|stopped","backgrounded":?,"description":?,"callId":?,"agent":?,"detail":?,"toolUses":?,"totalTokens":?,"durationMs":?,"outputFile":?,"summary":?}
@@ -492,6 +492,13 @@ including structured extension details; use native `callId` to associate it
 with `tool`. Names and error flags can be absent. A clean turn can contain
 failed tools; inspect `isError` and the tool's native result contract rather
 than treating `done.cause: clean` as workflow success.
+
+A shell tool's result carries `exitCode` when the harness reported the call's
+exit status: Claude (Bash), Codex (`command_execution`), Cursor (shell) and
+Muse (bash, completed only). Absent means unknown, never zero. Prove a
+command succeeded with `exitCode === 0`: Claude's `isError: false` also
+covers a reinterpreted nonzero exit (grep finding nothing) and a background
+start, and neither carries `exitCode`.
 
 `usage.scope` is `message`, `tool`, `compaction`, `turn`, or `session`.
 Pi reports completed assistant messages (each carrying the message's
