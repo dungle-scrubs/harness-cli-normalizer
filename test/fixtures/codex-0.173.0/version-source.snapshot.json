@@ -1,0 +1,11 @@
+{
+  "version": "0.173.0",
+  "latest": "0.173.0",
+  "versionSource": {
+    "kind": "npm",
+    "package": "@openai/codex"
+  },
+  "install": "homebrew cask /opt/homebrew/Caskroom/codex/0.173.0/bin/codex (machine install, upgraded to 0.173.0 for this verification)",
+  "checkedAt": "2026-12-03",
+  "note": "npm latest and the homebrew cask both reached 0.173.0, so the installed version and the published latest agree"
+}

@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a23b70-1a22-7722-894e-d880c69c8181"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Combined user instructions use 40951 bytes, above the 32768-byte `project_doc_max_bytes` setting. The total includes global and thread instructions. The limit applies only to project files."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"I’ll create a3-note.txt and verify its contents.\n"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc 'printf %s override > a3-note.txt && test \"$(cat a3-note.txt)\" = override'","aggregated_output":"","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"DONE-WRITE"}}
+{"type":"turn.completed","usage":{"input_tokens":146379,"cached_input_tokens":122752,"cache_write_input_tokens":0,"output_tokens":195,"reasoning_output_tokens":67}}
