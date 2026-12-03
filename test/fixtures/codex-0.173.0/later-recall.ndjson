@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"01a23b6f-0022-7871-b3a0-3e410b9f3b82"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Combined user instructions use 40951 bytes, above the 32768-byte `project_doc_max_bytes` setting. The total includes global and thread instructions. The limit applies only to project files."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"HERON-CODEX-1303"}}
+{"type":"turn.completed","usage":{"input_tokens":109510,"cached_input_tokens":52864,"cache_write_input_tokens":0,"output_tokens":72,"reasoning_output_tokens":34}}
