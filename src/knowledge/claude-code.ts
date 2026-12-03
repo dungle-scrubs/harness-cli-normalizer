@@ -1,9 +1,9 @@
 /**
  * The claude-code descriptor: facts about the `claude` CLI as data, verified
- * against claude 2.1.333 (test/fixtures/claude-2.1.333), with prior-anchor
- * evidence in test/fixtures/claude-2.1.330, claude-2.1.329 and
- * test/fixtures/claude-2.1.312, and historical context/decode evidence in
- * test/fixtures/claude-2.1.288, claude-2.1.296 and claude-2.1.304, and the
+ * against claude 2.1.334 (test/fixtures/claude-2.1.334), with prior-anchor
+ * evidence in test/fixtures/claude-2.1.333, claude-2.1.330, claude-2.1.329
+ * and test/fixtures/claude-2.1.312, and historical context/decode evidence
+ * in test/fixtures/claude-2.1.288, claude-2.1.296 and claude-2.1.304, and the
  * 00-chat-substrate spike evidence (A-001, A-002, A-005). No process logic
  * lives here.
  *
@@ -31,7 +31,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   name: "claude",
   transcript: CLAUDE_TRANSCRIPT,
   bin: "claude",
-  verifiedAgainst: "2.1.333",
+  verifiedAgainst: "2.1.334",
   versionSource: { kind: "npm", package: "@anthropic-ai/claude-code" },
   launch: {
     baseFlags: ["-p"],
@@ -225,8 +225,8 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // A failed compaction reports through the status record's
   // `compact_result`. Claude has been observed sending two `compacting`
   // records for one compaction, so a counting consumer counts ends.
-  // Re-probed on 2.1.312, 2.1.329, 2.1.330 and 2.1.333
-  // (test/fixtures/claude-2.1.333): the same sequence, status=compacting,
+  // Re-probed on 2.1.312, 2.1.329, 2.1.330, 2.1.333 and 2.1.334
+  // (test/fixtures/claude-2.1.334): the same sequence, status=compacting,
   // compact_result=success, compact_boundary, then the summary and the
   // answer.
   compactionReporting: {
@@ -271,7 +271,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // re-emitted identity's observedOn from it.
   escalation: {
     supported: true,
-    observedOn: { harness: "claude", model: "sonnet", version: "2.1.333", date: "2026-12-02" },
+    observedOn: { harness: "claude", model: "sonnet", version: "2.1.334", date: "2026-12-03" },
   },
   turnOptions: {
     // CLAUDE_CODE_AUTO_COMPACT_WINDOW takes precedence over this flag.
@@ -420,10 +420,10 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "Grep", defaultEnabled: false, canonical: "grep" },
       { name: "LSP", defaultEnabled: true, canonical: null },
       { name: "ListAgents", defaultEnabled: true, canonical: null },
-      // Absent from the authenticated 2.1.333 init capture (two remote
-      // claude.ai MCP servers connected) where the 2.1.330 anchor listed
-      // all three alongside nine mostly local servers. The anchors' MCP
-      // server sets differ, so version-versus-configuration attribution
+      // Absent from the authenticated 2.1.333 and 2.1.334 init captures
+      // (two remote claude.ai MCP servers connected) where the 2.1.330 anchor
+      // listed all three alongside nine mostly local servers. The anchors'
+      // MCP server sets differ, so version-versus-configuration attribution
       // stays open; defaultEnabled false matches the captured init list.
       { name: "ListMcpResourcesTool", defaultEnabled: false, canonical: null },
       { name: "Monitor", defaultEnabled: true, canonical: null },
@@ -442,13 +442,14 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "TaskOutput", defaultEnabled: false, canonical: null },
       { name: "TaskStop", defaultEnabled: true, canonical: null },
       { name: "ToolSearch", defaultEnabled: true, canonical: null },
-      // Absent from the init tool list on 2.1.329, 2.1.330 and 2.1.333 even
-      // with --setting-sources "" (so operator settings are not the cause),
-      // and CLAUDE_CODE_DISABLE_WEB_FETCH is not set on the capture machine.
+      // Absent from the init tool list on 2.1.329, 2.1.330, 2.1.333 and
+      // 2.1.334 even with --setting-sources "" (so operator settings are not
+      // the cause), and CLAUDE_CODE_DISABLE_WEB_FETCH is not set on the
+      // capture machine.
       // `--tools WebFetch --allowedTools WebFetch` together restored a
       // working fetch (observed 2026-11-21 on 2.1.330); the read access
       // preset names it in --tools.
-      // Claude's changelog from 2.1.312 to 2.1.333 records no default
+      // Claude's changelog from 2.1.312 to 2.1.334 records no default
       // removal, and 2.1.323 notes organization policy can disable WebFetch,
       // so the absence is most likely account or organization policy, not a
       // harness default: an unauthenticated 2.1.333 probe (no policy could
