@@ -47,8 +47,15 @@ const numberOr = (value: unknown): number | undefined =>
  * on the SDK's. Only its exitCode is a command's exit status (ADR 0015). */
 const SHELL_TOOLS: ReadonlySet<string> = new Set(["shellToolCall", "shell"]);
 
+/** A success outcome holds the `exitCode` key only when a shell result
+ * reported its status, so `outcomeExit` can read the key's presence. */
 const shellExit = (toolName: string, exitCode: number | undefined): { exitCode?: number } =>
   SHELL_TOOLS.has(toolName) && exitCode !== undefined ? { exitCode } : {};
+
+/** A settled outcome's exit status as a tool-result field: present only on
+ * a shell success that reported one, for both cursor readers. */
+export const outcomeExit = (outcome: ToolOutcome | null): { exitCode?: number } =>
+  outcome !== null && "exitCode" in outcome ? { exitCode: outcome.exitCode } : {};
 
 /** The settled outcome of a cursor native tool call (rejected / error /
  * success / unknown). `call` carries the record's raw result payload -

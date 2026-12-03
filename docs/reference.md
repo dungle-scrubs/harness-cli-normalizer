@@ -444,9 +444,14 @@ A shell tool's `tool-result` also carries `exitCode` when the harness reported t
 status (ADR 0015). Absent means unknown, never zero, so prove a command succeeded with
 `exitCode === 0`, not with `isError: false`. Claude's `isError: false` also covers a nonzero exit
 it reinterpreted (grep finding nothing) and a command started in the background; neither carries
-`exitCode`. Sources: Claude reads `Exit code N` at the start of a failed Bash result, and exit 0
-from the record's `tool_use_result` with `interrupted: false` and no `returnCodeInterpretation`,
-`backgroundTaskId` or `timedOutAfterMs`; a timeout kill reports the status Claude printed (143).
+`exitCode`. Sources: Claude reads `Exit code N` (0 to 255) at the start of a failed Bash result,
+and exit 0 only when the record's `tool_use_result` is exactly a plain completion: every key one of
+`stdout`, `stderr`, `interrupted`, `isImage`, `noOutputExpected`, `persistedOutputPath` and
+`persistedOutputSize`, with `interrupted: false`. Any other key, such as
+`returnCodeInterpretation`, `backgroundTaskId`, `timedOutAfterMs` or `hiddenRunFailure`, leaves it
+absent, whatever its value. A record whose `tool_result_meta` or result block carries
+`rewritten_by_plugin` or `screened_by_plugin` gets no `exitCode` at all. A timeout kill reports the
+status Claude printed (143).
 Codex forwards a `command_execution` item's `exit_code`; Cursor its shell result's `exitCode`;
 Muse its bash result's `exit_code` when `terminal_status` is `completed`. Pi, Antigravity and
 OpenCode report none.

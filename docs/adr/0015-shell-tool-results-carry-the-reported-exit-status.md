@@ -1,7 +1,10 @@
 # Shell tool results carry the exit status the harness reported
 
 Status: accepted 2026-12-03. The maintainer approved the addition and its
-release in the request.
+release in the request. Revised 2026-12-03 before release, after review:
+Claude's exit 0 comes from an allowlist of the completion shape instead of
+a list of keys that rule it out, a plugin rewrite mark withholds the status,
+and `Exit code N` reads only for N from 0 to 255.
 
 ## The decision
 
@@ -57,9 +60,56 @@ drop-oldest at 128. A result whose call it never saw claims no status.
 
 | Native result | `exitCode` |
 |---|---|
-| `is_error: true`, text starting `Exit code N` | N |
-| `is_error: false`, `tool_use_result` an object with `interrupted: false` and none of `returnCodeInterpretation`, `backgroundTaskId`, `timedOutAfterMs` | 0 |
+| the record carries a plugin rewrite mark (below) | absent |
+| `is_error: true`, text starting `Exit code N`, N from 0 to 255 | N |
+| `is_error: false`, the record's only result block, `tool_use_result` exactly a known completion (below) | 0 |
 | anything else | absent |
+
+**A known completion** is a plain object whose own keys are all in this set,
+with `interrupted` exactly `false`:
+
+- `stdout`, `stderr`, `interrupted`, `isImage`, `noOutputExpected`: the
+  captured exit-0 shape;
+- `persistedOutputPath`, `persistedOutputSize`: where output too large to
+  inline was written, and its size. In claude 2.1.334 the Bash tool sets
+  both from the copy of the command's output file and nothing else, and its
+  output schema describes them as "set when output is too large for
+  inline".
+
+Any other key leaves the status unknown, whatever its value, null
+included. That covers the keys known to mean something else, and every key
+Claude adds later:
+
+- `returnCodeInterpretation`: a nonzero exit Claude reinterpreted, such as
+  grep's "No matches found";
+- `backgroundTaskId` and the other `background*` keys: a background start,
+  or a command moved there;
+- `timedOutAfterMs`: a timeout moved to the background;
+- `hiddenRunFailure`: Claude read a failed test run, build, type check or
+  lint in the printed output of a command whose exit status can be another
+  program's, as after a pipe. The result stays `is_error: false`.
+
+**A plugin rewrite mark** is `rewritten_by_plugin` or `screened_by_plugin`
+present, whatever its value. Claude 2.1.334 puts them in the stream-json
+`user` record's top-level `tool_result_meta`, a list of entries keyed by
+`id` (the `tool_use_id`); its own reader also accepts one object there. A
+rewrite is per message, so every entry carries the mark when the record
+settles several calls. The reader also accepts the mark on a tool_result
+block. Either withholds the status from every result in the record:
+
+- `rewritten_by_plugin`: a plugin's `session.append` hook changed the
+  tool_result. Claude then passes `tool_use_result` through a fixed
+  template: it keeps every boolean, number and null, keeps the string keys
+  the template lists (`backgroundTaskId`, `persistedOutputPath` and
+  others), puts the changed text in `stdout`, empties `stderr`, and drops
+  every other string. `returnCodeInterpretation` and `hiddenRunFailure`
+  are strings it drops, so a grep that exited 1 comes out with exactly the
+  completion shape. The text may be the plugin's, so an `Exit code N`
+  line is not read either.
+- `screened_by_plugin`: a plugin hooked tool results when the message was
+  made, whether or not it changed this one, or the plugins were not all
+  known. Claude cannot say the result is the tool's own, so neither can
+  hcn.
 
 The rows the capture (`test/fixtures/shell-exit-code/`, claude 2.1.334)
 shows:
@@ -83,7 +133,8 @@ shows:
 
 `tool_use_result` is one per record. A record that settles several calls
 cannot say which block it belongs to, so it claims no exit 0 for any of
-them. The `Exit code N` line is per block and still reads.
+them. The `Exit code N` line is per block and still reads, unless the
+record carries a rewrite mark.
 
 The `Exit code N` line is Claude's own text, read only at the start of an
 error block of a known shell call, the one place Claude puts its status.
@@ -97,12 +148,23 @@ Claude reports the number nowhere else on a failed call.
   `isError: false` with no `exitCode`, so a caller can tell "Claude called
   it fine" from "it exited 0".
 - If Claude stops printing `Exit code N` first, the field goes absent on
-  its failures rather than wrong. If Claude adds a new
-  not-really-finished marker to the structured result, the exit-0 rule
-  would read it as exit 0; re-verification against a new Claude version
-  re-runs the capture in `test/fixtures/shell-exit-code/capture.sh`.
+  its failures rather than wrong. If Claude adds a key to the structured
+  result, exit 0 goes absent until a re-verification shows the key says
+  nothing about the status and adds it to the completion set. If Claude
+  adds a rewrite mark under a new name, a rewritten result could read as
+  exit 0 again; re-verification against a new Claude version re-runs the
+  capture in `test/fixtures/shell-exit-code/capture.sh` and checks the
+  marks Claude's output schema lists.
 
 ## Rejected alternatives
+
+- **Ruling exit 0 out by known keys** (the first version of this ADR:
+  `interrupted: false` and none of `returnCodeInterpretation`,
+  `backgroundTaskId`, `timedOutAfterMs`). Rejected in review: Claude
+  2.1.334 already sets keys that list did not know. `hiddenRunFailure`
+  marks a hidden failing run on a non-error result, a plugin rewrite strips
+  `returnCodeInterpretation`, and a key holding null passed. Each read as
+  exit 0.
 
 - **Deriving exit 0 from `is_error: false` alone.** Rejected: it reports a
   reinterpreted grep failure and a background start as exit 0.

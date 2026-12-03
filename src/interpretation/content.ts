@@ -14,7 +14,7 @@ import {
   cursorSdkContentEvents,
   freshCursorSdkReaderState,
 } from "./cursor-sdk.js";
-import { cursorDenialEvent, cursorToolOutcome } from "./cursor-tool-outcome.js";
+import { cursorDenialEvent, cursorToolOutcome, outcomeExit } from "./cursor-tool-outcome.js";
 import { asRecord, readPath as at } from "./shape.js";
 import { type UsageEvent, usageEventsOf } from "./usage.js";
 
@@ -1158,9 +1158,7 @@ const cursorWithState = (
         ...(outcome.kind === "unknown" || outcome.isError === undefined
           ? {}
           : { isError: outcome.isError }),
-        ...(outcome.kind === "success" && outcome.exitCode !== undefined
-          ? { exitCode: outcome.exitCode }
-          : {}),
+        ...outcomeExit(outcome),
       });
     }
     if (outcome.kind === "rejected") events.push(cursorDenialEvent(entry.name, outcome.reason));
@@ -1314,12 +1312,59 @@ const CLAUDE_SHELL_TOOLS: ReadonlySet<string> = new Set(
 
 /** The status Claude prints first on a failed shell result: `Exit code N`,
  * then the output on later lines. */
-const CLAUDE_EXIT_LINE = /^Exit code (-?\d+)(?:\n|$)/;
+const CLAUDE_EXIT_LINE = /^Exit code (\d+)(?:\n|$)/;
 
-/** Present and not null: a key Claude sets only on a result that did not
- * run to a reported exit. */
-const carries = (record: Record<string, unknown>, key: string): boolean =>
-  record[key] !== undefined && record[key] !== null;
+/** An exit status read from `CLAUDE_EXIT_LINE`'s digits: a process reports
+ * 0 through 255. Digits are never negative or fractional, and any number
+ * of them above 255, Infinity included, is out of range. */
+const exitStatus = (digits: string | undefined): number | undefined => {
+  const status = Number(digits);
+  return status <= 255 ? status : undefined;
+};
+
+/** The keys of the Bash structured result (`tool_use_result`) of a command
+ * that ran in the foreground to its end, and that Claude marked no other
+ * way (claude 2.1.334's Bash output schema). `persistedOutputPath` and
+ * `persistedOutputSize` say only where output too large to inline was
+ * written. Any other key, whatever its value, is a shape the reader does
+ * not know as a plain completion. */
+const CLAUDE_COMPLETION_KEYS: ReadonlySet<string> = new Set([
+  "stdout",
+  "stderr",
+  "interrupted",
+  "isImage",
+  "noOutputExpected",
+  "persistedOutputPath",
+  "persistedOutputSize",
+]);
+
+/** The marks claude 2.1.334 puts in a user record's `tool_result_meta`
+ * when a plugin changed the record's tool results, or may have. A rewrite
+ * passes the structured result through a template that drops unlisted
+ * strings, `returnCodeInterpretation` and `hiddenRunFailure` among them. */
+const CLAUDE_REWRITE_MARKS = ["rewritten_by_plugin", "screened_by_plugin"] as const;
+
+/** A plugin rewrite mark anywhere Claude records one: an entry of the
+ * record's `tool_result_meta` (an array, or one object, as Claude itself
+ * reads it) or a tool_result block. Present counts, whatever the value. */
+const claudeRewritten = (r: Record<string, unknown>): boolean =>
+  [r.tool_result_meta, at(r, "message.content")].flat().some((place) => {
+    const marked = asRecord(place);
+    return marked !== null && CLAUDE_REWRITE_MARKS.some((mark) => Object.hasOwn(marked, mark));
+  });
+
+/** `tool_use_result` holds exactly a known completion: an object whose own
+ * keys are all completion keys, with `interrupted` exactly false. An array
+ * never qualifies: its keys are indices, and an empty one has no
+ * `interrupted`. */
+const claudeCompleted = (value: unknown): boolean => {
+  const structured = asRecord(value);
+  return (
+    structured !== null &&
+    Object.keys(structured).every((key) => CLAUDE_COMPLETION_KEYS.has(key)) &&
+    structured.interrupted === false
+  );
+};
 
 /**
  * A Claude shell result's exit status (ADR 0015; stream-json captures in
@@ -1327,36 +1372,33 @@ const carries = (record: Record<string, unknown>, key: string): boolean =>
  * `is_error: false` does not mean exit 0, so the status is read from two
  * native facts and nothing else:
  *
- * - `is_error: true` with text starting `Exit code N` is exit N. Hook and
- *   permission denials are errors without that line and claim nothing.
- * - `is_error: false` is exit 0 only when the record's structured result
- *   (`tool_use_result`) is an object with `interrupted: false` and none of
- *   `returnCodeInterpretation` (a nonzero exit Claude reinterpreted, such
- *   as grep's "No matches found"), `backgroundTaskId` (a background start,
- *   or a command moved there) or `timedOutAfterMs`. The structured result
- *   is one per record, so a record carrying several result blocks cannot
- *   say which it belongs to and claims no exit 0.
+ * - `is_error: true` with text starting `Exit code N`, N from 0 to 255, is
+ *   exit N. Hook and permission denials are errors without that line and
+ *   claim nothing.
+ * - `is_error: false` is exit 0 only when the record's structured result is
+ *   exactly a known completion (`claudeCompleted`). A reinterpreted nonzero
+ *   exit (`returnCodeInterpretation`), a background start, a timeout, a
+ *   pipeline that hid a failing run (`hiddenRunFailure`) and every key not
+ *   yet seen leave it unknown. The structured result is one per record, so
+ *   a record carrying several result blocks claims no exit 0.
+ *
+ * A record a plugin rewrote claims neither: its text and its structured
+ * result are no longer the tool's own.
  */
 const claudeExitCode = (
   r: Record<string, unknown>,
   event: ToolResultEvent,
   resultBlocks: number,
 ): number | undefined => {
+  if (claudeRewritten(r)) return undefined;
   if (event.isError === true) {
     const text = typeof event.result === "string" ? event.result : textOfBlocks(event.result);
     const line = CLAUDE_EXIT_LINE.exec(text);
-    return line === null ? undefined : Number(line[1]);
+    return line === null ? undefined : exitStatus(line[1]);
   }
-  if (event.isError !== false || resultBlocks !== 1) return undefined;
-  const structured = asRecord(r.tool_use_result);
-  if (structured === null || structured.interrupted !== false) return undefined;
-  if (
-    carries(structured, "returnCodeInterpretation") ||
-    carries(structured, "backgroundTaskId") ||
-    carries(structured, "timedOutAfterMs")
-  )
-    return undefined;
-  return 0;
+  return event.isError === false && resultBlocks === 1 && claudeCompleted(r.tool_use_result)
+    ? 0
+    : undefined;
 };
 
 /** Tracks the shell calls an assistant record opens and attaches the exit
@@ -1373,7 +1415,8 @@ const claudeShellExits = (
         calls = boundedAdd(calls, event.callId);
     return { events, shellCalls: calls };
   }
-  if (r.type !== "user") return { events, shellCalls };
+  // Only a user record carries tool_result blocks; any other record has no
+  // tool-result event and passes through unchanged.
   const resultBlocks = events.filter((event) => event.kind === "tool-result").length;
   let calls = shellCalls;
   const settled = events.map((event): ContentEvent => {

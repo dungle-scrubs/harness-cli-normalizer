@@ -497,8 +497,9 @@ A shell tool's result carries `exitCode` when the harness reported the call's
 exit status: Claude (Bash), Codex (`command_execution`), Cursor (shell) and
 Muse (bash, completed only). Absent means unknown, never zero. Prove a
 command succeeded with `exitCode === 0`: Claude's `isError: false` also
-covers a reinterpreted nonzero exit (grep finding nothing) and a background
-start, and neither carries `exitCode`.
+covers a reinterpreted nonzero exit (grep finding nothing), a background
+start, a pipeline that hid a failing test run and a result a plugin
+rewrote, and none of them carries `exitCode`.
 
 `usage.scope` is `message`, `tool`, `compaction`, `turn`, or `session`.
 Pi reports completed assistant messages (each carrying the message's
