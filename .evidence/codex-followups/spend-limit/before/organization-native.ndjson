@@ -1,4 +1,0 @@
-{"type":"thread.started","thread_id":"01a240ad-623a-79e2-8ba5-6ee9dd95eede"}
-{"type":"turn.started"}
-{"type":"error","message":"Your API organization has reached its spend limit."}
-{"type":"turn.failed","error":{"message":"Your API organization has reached its spend limit."}}

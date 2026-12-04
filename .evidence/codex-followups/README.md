@@ -61,8 +61,7 @@ synthetic HTTP 429 responses for API key, project, and organization spend caps.
 No request reached a real provider and no billing settings changed.
 
 Before the fix, each scope produced a task failure. Afterward, both run and
-session modes emit `limit` code `usage-limit`, a `usage-limit` failure, and
-`done` cause `limit`, while preserving the native terminal error. Exec emits
+session modes report failure class `usage-limit` and `done` cause `limit`, while preserving the native terminal error. Exec emits
 only message text; app-server preserves the three `codexErrorInfo` codes.
 See [the probe, captures, and results](spend-limit/README.md).
 

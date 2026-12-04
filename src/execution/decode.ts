@@ -234,25 +234,17 @@ export const decodeParsed = (
   // identity above is descriptor-driven. The stateful entry point
   // threads the opaque per-reader state across the lines of one turn
   // (cursor call ids and query args); the other four readers ignore the
-  // state and pass it through. A limit carries both its observation and
-  // its failure summary; a budget becomes only a failure.
+  // state and pass it through. budget and limit are not HarnessEvent
+  // kinds of their own here: both become failures.
   const withState = contentEventsWithState(h.name, raw, state.readerState);
   state.readerState = withState.state;
   for (const content of withState.events) {
     if (content.kind === "budget") {
       events.push({ kind: "failure", ...failureFromBudget(content.detail) });
     } else if (content.kind === "limit") {
-      state.limitSeen = true;
-      // The detailed failure must arrive first: reducers keep the earliest
-      // equal-priority failure, including its native reset time.
       events.push({
         kind: "failure",
         ...failureFromLimit(content.code, content.detail, content.resetsAt),
-      });
-      events.push({
-        kind: "limit",
-        code: content.code,
-        message: `limit wall detected (${content.code})`,
       });
     } else if (content.kind === "error" && content.provisional === true) {
       // A provisional terminal error (pi stopReason error) is evidence

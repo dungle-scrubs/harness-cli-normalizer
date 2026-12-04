@@ -3,14 +3,12 @@
  * the flat descriptor match/field spec used by identity decoding.
  */
 import { claudeCode } from "../knowledge/claude-code.js";
-import { codexApiSpendLimitMatcher } from "../knowledge/codex.js";
 import type {
   CompactionState,
   CompactionTrigger,
   HarnessName,
   LimitCode,
 } from "../knowledge/descriptor.js";
-import { compileMatcher } from "../knowledge/matchers.js";
 import {
   type CursorSdkReaderState,
   cursorSdkContentEvents,
@@ -446,11 +444,6 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
   }
 };
 
-const CODEX_API_SPEND_LIMIT = compileMatcher(
-  codexApiSpendLimitMatcher.pattern,
-  codexApiSpendLimitMatcher.flags,
-);
-
 const codex = (raw: Record<string, unknown>): ContentEvent[] => {
   // Session mode feeds the same reader JSON-RPC notifications; restate
   // them first so both surfaces share one item vocabulary.
@@ -469,15 +462,13 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       code === "apiKeySpendLimitExceeded" ||
       code === "projectSpendLimitExceeded" ||
       code === "organizationSpendLimitExceeded";
-    const limit =
-      terminal && (spendCode || (code === undefined && CODEX_API_SPEND_LIMIT.test(message)));
     return [
-      ...(limit
+      ...(terminal && spendCode
         ? [
             {
               kind: "limit",
               code: "usage-limit",
-              detail: spendCode ? `codexErrorInfo=${code}` : message,
+              detail: `codexErrorInfo=${code}`,
             } as const,
           ]
         : []),

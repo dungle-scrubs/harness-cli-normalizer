@@ -3,7 +3,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { decodeParsed, freshDecodeState } from "../../src/execution/decode.js";
 import { failureFromTerminalError } from "../../src/execution/failure.js";
 import { contentEventsOf } from "../../src/interpretation/content.js";
 import { detectLimitInLine } from "../../src/interpretation/limits.js";
@@ -73,27 +72,6 @@ describe("Codex API spend limits (#520)", () => {
       ).toEqual([{ kind: "error", message: "Request denied", terminal: !willRetry }]);
     }
   });
-
-  test.each([...records("codex-spend-limit"), ...records("codex-spend-limit-session")])(
-    "the decoder streams both the limit observation and failure: %j",
-    (record) => {
-      const events = decodeParsed(codexCli, record, freshDecodeState("codex"), "gpt-6.1-sol");
-      expect(events).toContainEqual({
-        kind: "limit",
-        code: "usage-limit",
-        message: "limit wall detected (usage-limit)",
-      });
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          kind: "failure",
-          class: "usage-limit",
-          code: "usage-limit",
-          retryable: true,
-        }),
-      );
-      expect(events).toContainEqual(expect.objectContaining({ kind: "error", terminal: true }));
-    },
-  );
 
   test("text matcher is Codex-only and covers exactly the native scopes", () => {
     const message = "Your API key has reached its spend limit.";

@@ -14,8 +14,8 @@
   {
     "label": "api_key-run",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "limits": [],
+    "failures": ["usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": 1,
@@ -35,15 +35,8 @@
   {
     "label": "api_key-session",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": [
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit"
-    ],
+    "limits": [],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": null,
@@ -86,8 +79,8 @@
   {
     "label": "project-run",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "limits": [],
+    "failures": ["usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": 1,
@@ -107,15 +100,8 @@
   {
     "label": "project-session",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": [
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit"
-    ],
+    "limits": [],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": null,
@@ -158,8 +144,8 @@
   {
     "label": "organization-run",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "limits": [],
+    "failures": ["usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": 1,
@@ -179,15 +165,8 @@
   {
     "label": "organization-session",
     "exitCode": 1,
-    "limits": ["usage-limit", "usage-limit"],
-    "failures": [
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit",
-      "usage-limit"
-    ],
+    "limits": [],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit"],
     "done": {
       "kind": "done",
       "exitCode": null,

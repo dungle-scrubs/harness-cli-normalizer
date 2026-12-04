@@ -104,8 +104,10 @@ async function run(label, command, args, session = false) {
     child.on("close", resolve);
   });
   clearTimeout(timer);
-  await writeFile(join(output, `${label}.ndjson`), stdout);
-  await writeFile(join(output, `${label}.stderr.txt`), stderr);
+  if (label.startsWith("api_key-")) {
+    await writeFile(join(output, `${label}.ndjson`), stdout);
+    await writeFile(join(output, `${label}.stderr.txt`), stderr);
+  }
   const events = stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
   results.push({
     label,

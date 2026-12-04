@@ -1,4 +1,4 @@
-{"type":"thread.started","thread_id":"01a240b6-430f-7501-b599-f920bbd7b906"}
+{"type":"thread.started","thread_id":"01a240c1-18d6-7b33-83ea-c87b231460ac"}
 {"type":"turn.started"}
 {"type":"error","message":"Your API key has reached its spend limit."}
 {"type":"turn.failed","error":{"message":"Your API key has reached its spend limit."}}

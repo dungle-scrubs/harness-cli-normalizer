@@ -167,9 +167,8 @@ See the [receipt protocol](reference.md#delivery-and-interruption).
 ## Codex API spend limits
 
 Codex 0.174.0 reports API key, project, and organization spend caps as
-`usage-limit` in both `hcn run codex` and `hcn session codex`. Each emits a
-`limit` observation and failure summary while preserving the native terminal
-error. Exec supplies only the scoped message; app-server supplies distinct
+`usage-limit` in both `hcn run codex` and `hcn session codex`. Each reports
+`done.cause: "limit"` while preserving the native terminal error. Exec supplies only the scoped message; app-server supplies distinct
 `codexErrorInfo` codes. No reset time is inferred. Verification used installed
 Codex against synthetic loopback HTTP 429 responses, accepted as proof by the
 maintainer on 2026-12-04. No real billing cap was reached.
