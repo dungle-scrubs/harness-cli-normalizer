@@ -1,0 +1,218 @@
+[
+  {
+    "label": "api_key-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "api_key-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "api_key-run",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (Your API key has reached its spend limit.) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "api_key-session",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": [
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit"
+    ],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "limit",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=apiKeySpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=apiKeySpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    }
+  },
+  {
+    "label": "project-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "project-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "project-run",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (Your API project has reached its spend limit.) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "project-session",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": [
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit"
+    ],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "limit",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=projectSpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=projectSpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    }
+  },
+  {
+    "label": "organization-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "organization-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "organization-run",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": ["usage-limit", "usage-limit", "usage-limit", "usage-limit", "usage-limit"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (Your API organization has reached its spend limit.) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "organization-session",
+    "exitCode": 1,
+    "limits": ["usage-limit", "usage-limit"],
+    "failures": [
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit",
+      "usage-limit"
+    ],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "limit",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=organizationSpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "limit",
+      "failure": {
+        "class": "usage-limit",
+        "retryable": true,
+        "message": "Usage limit reached (codexErrorInfo=organizationSpendLimitExceeded) - wait for reset or route to another provider",
+        "code": "usage-limit"
+      }
+    }
+  }
+]

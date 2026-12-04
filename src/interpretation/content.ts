@@ -3,12 +3,14 @@
  * the flat descriptor match/field spec used by identity decoding.
  */
 import { claudeCode } from "../knowledge/claude-code.js";
+import { codexApiSpendLimitMatcher } from "../knowledge/codex.js";
 import type {
   CompactionState,
   CompactionTrigger,
   HarnessName,
   LimitCode,
 } from "../knowledge/descriptor.js";
+import { compileMatcher } from "../knowledge/matchers.js";
 import {
   type CursorSdkReaderState,
   cursorSdkContentEvents,
@@ -424,6 +426,7 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
       return {
         type: "error",
         ...(typeof error?.message === "string" ? { message: error.message } : {}),
+        codexErrorInfo: error?.codexErrorInfo,
         // A retriable error does not end the turn; only its final form does.
         willRetry: params.willRetry,
       };
@@ -443,6 +446,11 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
   }
 };
 
+const CODEX_API_SPEND_LIMIT = compileMatcher(
+  codexApiSpendLimitMatcher.pattern,
+  codexApiSpendLimitMatcher.flags,
+);
+
 const codex = (raw: Record<string, unknown>): ContentEvent[] => {
   // Session mode feeds the same reader JSON-RPC notifications; restate
   // them first so both surfaces share one item vocabulary.
@@ -452,12 +460,32 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       : raw;
   if (r.type === "turn.failed" || r.type === "error") {
     const error = r.type === "error" ? r : asRecord(r.error);
+    const message = typeof error?.message === "string" ? error.message : "Codex turn failed";
+    const terminal = r.willRetry !== true;
+    const code = error?.codexErrorInfo;
+    // App-server preserves the native scope code; exec carries only the message.
+    // Both captures live beside codex-spend-limit.ndjson in test/fixtures/harnesses.
+    const spendCode =
+      code === "apiKeySpendLimitExceeded" ||
+      code === "projectSpendLimitExceeded" ||
+      code === "organizationSpendLimitExceeded";
+    const limit =
+      terminal && (spendCode || (code === undefined && CODEX_API_SPEND_LIMIT.test(message)));
     return [
+      ...(limit
+        ? [
+            {
+              kind: "limit",
+              code: "usage-limit",
+              detail: spendCode ? `codexErrorInfo=${code}` : message,
+            } as const,
+          ]
+        : []),
       {
         kind: "error",
-        message: typeof error?.message === "string" ? error.message : "Codex turn failed",
+        message,
         // A retriable app-server error notification does not end the turn.
-        terminal: r.willRetry !== true,
+        terminal,
       },
     ];
   }

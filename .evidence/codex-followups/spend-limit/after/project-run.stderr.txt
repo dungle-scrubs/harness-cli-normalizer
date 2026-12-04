@@ -1,0 +1,12 @@
+provenance: effort = "medium" (profile)
+provenance: sandbox = "workspace-write" (profile)
+provenance: contextWindow = 272000 (profile)
+provenance: discovery = {"tools":true,"instructionFiles":true,"extensions":true,"skills":true} (profile)
+provenance: autonomy = false (profile)
+provenance: write = true (profile)
+provenance: shell = true (profile)
+provenance: memory = false (profile)
+provenance: tools = "all-known" (harness)
+divergence: profile "tools" not expressible on codex; harness default applies
+spawn: codex exec --json --skip-git-repo-check -c model_reasoning_effort="medium" --sandbox workspace-write -c model_context_window=272000 --disable memories [prompt:27ch]
+provenance: questions = none (arg)

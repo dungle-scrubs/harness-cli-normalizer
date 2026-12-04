@@ -1,0 +1,62 @@
+[
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "api_key"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "api_key"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "api_key"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "api_key"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "project"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "project"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "project"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "project"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "organization"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "organization"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "organization"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/responses",
+    "scope": "organization"
+  }
+]

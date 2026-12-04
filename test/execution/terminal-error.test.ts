@@ -24,6 +24,29 @@ const depsFor = (proc: FakeProcess) => {
 };
 
 describe("F-07 terminal error record ends clean", () => {
+  test("a structured limit observation preserves the native reset time on done", async () => {
+    const proc = new FakeProcess();
+    const turn = streamTurn(claudeCode, { prompt: "hi", questions: "none" }, depsFor(proc));
+    proc.emitLine(
+      JSON.stringify({
+        type: "rate_limit_event",
+        rate_limit_info: { status: "rejected", resetsAt: 1_700_000_000 },
+      }),
+    );
+    proc.exit(0);
+    const events = await collect(turn);
+    expect(events).toContainEqual({
+      kind: "limit",
+      code: "rate-limit",
+      message: "limit wall detected (rate-limit)",
+    });
+    expect(events.at(-1)).toMatchObject({
+      kind: "done",
+      cause: "limit",
+      failure: { class: "rate-limit", resetsAt: 1_700_000_000_000 },
+    });
+  });
+
   test("claude result is_error true yields task failure and cause failed", async () => {
     const proc = new FakeProcess();
     const d = depsFor(proc);

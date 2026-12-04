@@ -416,6 +416,12 @@ Detection is armed
 only in `ask` mode - a block emitted under `--questions assume` or
 `--questions none` produces no question event.
 
+Codex API key, project, and organization spend caps emit a `limit` event with
+`code: "usage-limit"` and a `usage-limit` failure in run and session mode.
+The native terminal error still streams. Exec exposes only the scoped message;
+app-server exposes `codexErrorInfo` scope codes. These errors supply no reset time.
+Decoded structured limits emit both the public `limit` observation and failure summary.
+
 Failure classes: rate-limit, usage-limit, quota, auth, budget, task,
 transport (includes provider WebSocket closes with codes 1001, 1006,
 1011, 1012, 1013 and codeless closes; 1000, 1008 and 1009 are not

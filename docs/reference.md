@@ -635,6 +635,13 @@ A pi reply that ends with `stopReason` `stop` or `length` and no answer text (fo
 
 `retryable` is `false` for `task`, `budget`, `rejected`, `native`, `timeout`, `internal` and `true` for the rest. `unavailable` is a provider that cannot serve the requested model or route (model not found, not loaded, not supported); retryable, route elsewhere. `rejected` is non-retryable across the whole model chain because the remedy is different options or a different harness.
 
+Codex API key, project, and organization spend caps emit `limit` with
+`code: "usage-limit"` and a `usage-limit` failure in both run and session
+mode. The native terminal error still streams. Exec exposes only the scoped
+message; app-server exposes `codexErrorInfo` scope codes. These caps carry no
+`resetsAt` unless the native error states a reset time. Decoded structured
+limits also emit the public `limit` observation alongside their failure summary.
+
 `resetsAt` is present when the harness reports a reset time: claude's
 `rate_limit_event`, and a limit wall whose text states one (codex
 `try again at ...`, rendered in the harness's local zone at minute

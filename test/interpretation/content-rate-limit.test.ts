@@ -56,7 +56,7 @@ describe("claude rate_limit_event in the content reader", () => {
     ]);
   });
 
-  test("the stream decoder still yields the same failure event, reset time included", () => {
+  test("the stream decoder yields the limit observation and failure, reset time included", () => {
     const events = decodeParsed(
       claudeCode,
       event("rejected", 1_700_000_000),
@@ -72,6 +72,11 @@ describe("claude rate_limit_event in the content reader", () => {
           "Rate limit hit (rate_limit_event status=rejected) - retry after backoff or route to another provider",
         code: "rate-limit",
         resetsAt: 1_700_000_000_000,
+      },
+      {
+        kind: "limit",
+        code: "rate-limit",
+        message: "limit wall detected (rate-limit)",
       },
     ]);
   });

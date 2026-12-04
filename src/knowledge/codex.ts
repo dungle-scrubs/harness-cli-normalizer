@@ -4,7 +4,13 @@
  * compaction evidence lives in test/fixtures/codex-0.174.0 (0.173.0, 0.172.0,
  * 0.165.0, 0.163.0 and 0.162.1 kept as the prior anchors).
  */
-import { deepFreeze, type HarnessDescriptor, type OptionRender, UUID_SHAPE } from "./descriptor.js";
+import {
+  deepFreeze,
+  type HarnessDescriptor,
+  type LimitMatcher,
+  type OptionRender,
+  UUID_SHAPE,
+} from "./descriptor.js";
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
 import { CODEX_TRANSCRIPT } from "./transcript/codex.js";
 
@@ -14,6 +20,13 @@ export const codexNativeProviderRender: OptionRender = deepFreeze({
   kind: "config-kv",
   flag: "-c",
   key: "model_provider",
+});
+
+// 0.174.0 exec exposes only this message, unlike app-server's codexErrorInfo.
+// Captured against synthetic 429s in test/fixtures/harnesses/codex-spend-limit.ndjson.
+export const codexApiSpendLimitMatcher: LimitMatcher = deepFreeze({
+  code: "usage-limit",
+  pattern: "\\bYour API (?:key|project|organization) has reached its spend limit\\.",
 });
 
 export const codexCli: HarnessDescriptor = deepFreeze({
@@ -108,7 +121,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     authority: "harness-minted",
     announce: { match: { type: "thread.started" }, idField: "thread_id" },
   },
-  limitMatchers: [...SHARED_LIMIT_MATCHERS],
+  limitMatchers: [codexApiSpendLimitMatcher, ...SHARED_LIMIT_MATCHERS],
   authMatchers: [
     { pattern: "run codex login", flags: "i", kind: "not-logged-in" },
     ...SHARED_AUTH_MATCHERS,
