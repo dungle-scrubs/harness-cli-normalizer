@@ -85,18 +85,7 @@ function snapshot(root: string): Record<string, string> {
   return out;
 }
 
-// minimumReleaseAgeExclude is pnpm's own root for exempting pinned packages
-// from the supply-chain minimumReleaseAge policy; it holds exactly the
-// @cursor/sdk 1.5.4 family pinned by the 1.5.4 re-verification, and pnpm
-// adds it automatically when that policy would otherwise refuse the pin
-// (a fresh release needs it; an aged one does not - the 1.4.2 and 1.5.3
-// pins installed without it).
-const workspaceRoots = [
-  "allowBuilds",
-  "minimumReleaseAgeExclude",
-  "overrides",
-  "packageExtensions",
-];
+const workspaceRoots = ["allowBuilds", "overrides", "packageExtensions"];
 const workspaceFix =
   "keep build policy in allowBuilds with lefthook: false; a new root policy needs a deliberate review of this gate";
 
