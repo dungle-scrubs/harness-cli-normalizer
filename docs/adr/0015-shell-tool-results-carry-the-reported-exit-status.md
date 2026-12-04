@@ -7,7 +7,9 @@ completion shape, withheld the status on a plugin rewrite mark, and bounded
 `Exit code N` to 0 through 255. The second, the maintainer's decision
 "native codes only", drops every Claude exit 0: hcn reports `exitCode` only
 where a harness states the status, and for Claude that is a failure's
-`Exit code N`, N from 1 to 255.
+`Exit code N`, N from 1 to 255. A third revision on 2026-12-04 (#530)
+corrects the `tool.call` hook path: it can yield the failure shape too, so
+a hook can put a failure code in the stream with no command having run.
 
 ## The decision
 
@@ -96,7 +98,12 @@ bundle:
 3. **A `tool.call` hook answering in Bash's place.** The `tool.call` hook
    (spec `Lt`) can return `{ result }` instead of letting the tool run.
    That result can hold exactly the completion shape, and review found it
-   carries no rewrite mark.
+   carries no rewrite mark. It can hold the failure shape too (#530, a
+   claude 2.1.334 source reading; no capture exercises it): an answer with
+   `interrupted: true` and stdout starting `Exit code 7` maps to an
+   `is_error: true` block whose text starts `Exit code 7`, again with no
+   rewrite or screen mark. hcn then reports `exitCode: 7` although no
+   command ran.
 4. **Runner re-parse.** A Bash result dispatched through another process
    is re-parsed with the tool's `outputSchemaAcrossProcesses`, `S8i`. It
    picks `stdout`, `stderr`, `interrupted`, `isImage`, `timedOutAfterMs`,
@@ -106,8 +113,19 @@ bundle:
 
 Paths 3 and 4 leave no trace in the record. Claude's output therefore
 cannot prove an exit 0, and hcn reports none. A failure's `Exit code N`
-stays: every path above produces a success shape, none an error carrying
-that line, except a plugin rewrite, which the mark covers.
+was first claimed safe: every path above produces a success shape, none an
+error carrying that line, except a plugin rewrite, which the mark covers.
+#530 corrected that: a `tool.call` hook answer (path 3) can produce the
+error carrying that line with no mark at all. The 2.1.334 capture shows a
+native Bash record's `tool_result_meta` carrying no positive provenance
+mark either: it holds only `permission_decision` (a refusal adds
+`refused_by` and `non_execution_kind`), and nothing in the record says a
+result came from the tool itself. hcn therefore cannot tell a hook's answer
+from the tool's own, and a Claude failure's `exitCode` may be a hook's
+fabrication. The impact is bounded: a wrong failure code, never a false
+success. The reader gains a provenance check only when Claude exposes a
+positive mark; through 2.1.336 it does not, which is why this ADR records
+the limitation instead of the reader checking one.
 
 **A plugin rewrite mark** is `rewritten_by_plugin` or `screened_by_plugin`
 present, whatever its value. Claude 2.1.334 (`qFr`) puts them in the
@@ -163,6 +181,12 @@ reads each block's own line.
   re-verification against a new Claude version re-runs the capture in
   `test/fixtures/shell-exit-code/capture.sh` and checks the marks Claude
   writes.
+- A Claude failure's `exitCode` can also be a `tool.call` hook's fabrication
+  (the corrected path 3). hcn reads it anyway, because the record carries no
+  positive provenance mark to withhold on, and the wrong code is a failure
+  code, never a success. If a re-verification capture shows Claude writing a
+  positive provenance field on Bash results, the reader gains the check and
+  withholds codes on records that lack it.
 - Claude gains an exit 0 only if its output comes to state the status of
   a success natively, as Codex, Cursor and Muse do.
 

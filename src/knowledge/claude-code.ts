@@ -218,8 +218,12 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     forkFlag: "--fork-session",
   },
   // RFC-06: `-c, --continue` continues the most recent conversation
-  // (observed on 2.1.274, 2026-09-17). The fork half renders from the
-  // single contextInspection.forkFlag, always on this path.
+  // (observed on 2.1.274, 2026-09-17). Re-probed on 2.1.336 (2026-12-04):
+  // plain --continue with no session, and after corrupting the probe's own
+  // transcript, ran a fresh turn and exited 0. Subsequent fork and hcn
+  // runs in those same directories passed too, but could resume the fresh
+  // turn, so they do not independently test the missing-session case.
+  // The fork half renders from contextInspection.forkFlag on this path.
   // Claude's system records carry both edges: a `compacting` status opens
   // the pause and the `compact_boundary` record closes it with the counts.
   // A failed compaction reports through the status record's
@@ -422,9 +426,12 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "ListAgents", defaultEnabled: true, canonical: null },
       // Absent from the authenticated 2.1.333, 2.1.334 and 2.1.336 init
       // captures (two remote claude.ai MCP servers connected) where the 2.1.330 anchor
-      // listed all three alongside nine mostly local servers. The anchors'
-      // MCP server sets differ, so version-versus-configuration attribution
-      // stays open; defaultEnabled false matches the captured init list.
+      // listed all three alongside nine mostly local servers. A matched
+      // 2.1.336 pair (2026-12-04), with identical flags, cwd and empty
+      // --mcp-config, lists none of them on either authenticated or
+      // unauthenticated runs. This does not isolate version from MCP server
+      // configuration; that attribution stays open. defaultEnabled false
+      // matches the captured init list.
       { name: "ListMcpResourcesTool", defaultEnabled: false, canonical: null },
       { name: "Monitor", defaultEnabled: true, canonical: null },
       { name: "NotebookEdit", defaultEnabled: true, canonical: null },
@@ -450,11 +457,13 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       // working fetch (observed 2026-11-21 on 2.1.330); the read access
       // preset names it in --tools.
       // Claude's changelog from 2.1.312 to 2.1.336 records no default
-      // removal, and 2.1.323 notes organization policy can disable WebFetch,
-      // so the absence is most likely account or organization policy, not a
-      // harness default: an unauthenticated 2.1.333 probe (no policy could
-      // be fetched) listed WebFetch, while every authenticated capture omits
-      // it. defaultEnabled false matches the captured init list.
+      // removal, and 2.1.323 notes organization policy can disable WebFetch.
+      // A matched 2.1.336 pair (2026-12-04), with identical flags, cwd and
+      // empty --mcp-config, omits WebFetch when authenticated and lists it
+      // with a fresh unauthenticated config. This supports account or
+      // organization gating; changing config directories does not isolate
+      // the exact policy responsible.
+      // defaultEnabled false matches the captured init list.
       { name: "WebFetch", defaultEnabled: false, canonical: "web-fetch" },
       { name: "WebSearch", defaultEnabled: true, canonical: "web-search" },
       { name: "Workflow", defaultEnabled: true, canonical: null },

@@ -79,6 +79,13 @@ const firstResult = (harness: HarnessName, lines: readonly unknown[]): ToolResul
 const structuredOf = (r: NativeRecord): Record<string, unknown> =>
   r.tool_use_result as Record<string, unknown>;
 
+/** The `*ToolCall` entry names of a record's `tool_call` object, read from
+ * the fields directly rather than by searching serialized text (#530). */
+const toolCallNames = (r: NativeRecord): readonly string[] => {
+  const toolCall = r.tool_call;
+  return toolCall !== null && typeof toolCall === "object" ? Object.keys(toolCall) : [];
+};
+
 /** The status each captured command's result states: Claude prints one
  * only on a failure, so the success and the unstated cases are absent. */
 const STATUS_BY_COMMAND: Readonly<Record<string, number | undefined>> = {
@@ -466,9 +473,9 @@ describe("codex, cursor and muse report the exit status their native data carrie
   test("cursor CLI results other than a reported shell exit claim none", () => {
     // Captured completed records (cursor-2026.10.12): a readToolCall, and a
     // shellToolCall with success.exitCode removed.
-    const completed = cursorCli.filter((r) => JSON.stringify(r).includes('"completed"'));
-    const read = completed.find((r) => JSON.stringify(r).includes('"readToolCall"'));
-    const shell = completed.find((r) => JSON.stringify(r).includes('"shellToolCall"'));
+    const completed = cursorCli.filter((r) => r.type === "tool_call" && r.subtype === "completed");
+    const read = completed.find((r) => toolCallNames(r).includes("readToolCall"));
+    const shell = completed.find((r) => toolCallNames(r).includes("shellToolCall"));
     if (read === undefined || shell === undefined) throw new Error("no cursor CLI records");
     expect(firstResult("cursor", [read])).toMatchObject({ isError: false });
     expectNoExit(firstResult("cursor", [read]));
@@ -480,10 +487,12 @@ describe("codex, cursor and muse report the exit status their native data carrie
   });
 
   test("cursor CLI shellToolCall forwards success.exitCode (capture: cursor-2026.10.12)", () => {
-    const completed = cursorCli.filter((r) => {
-      const line = JSON.stringify(r);
-      return line.includes('"shellToolCall"') && line.includes('"completed"');
-    });
+    const completed = cursorCli.filter(
+      (r) =>
+        r.type === "tool_call" &&
+        r.subtype === "completed" &&
+        toolCallNames(r).includes("shellToolCall"),
+    );
     const events = results("cursor", completed);
     expect(events.length).toBeGreaterThan(0);
     for (const event of events) expect(event).toMatchObject({ exitCode: 0 });
