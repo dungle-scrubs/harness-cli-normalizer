@@ -23,7 +23,7 @@ test("Codex retains historical effort contracts and matches the current native l
   expect(validateEffort(codexCli, "max", "gpt-5.5").ok).toBe(false);
   expect(validateEffort(codexCli, "ultra", "gpt-6.1-sol").ok).toBe(false);
   const readCurrent = (file: string): string =>
-    readFileSync(new URL(`../fixtures/codex-0.173.0/${file}`, import.meta.url), "utf8");
+    readFileSync(new URL(`../fixtures/codex-0.174.0/${file}`, import.meta.url), "utf8");
   const roster = JSON.parse(readCurrent("models-all.rpc.ndjson")).result.data;
   const visible = JSON.parse(readCurrent("models.rpc.ndjson")).result.data;
   // The 0.165.0 catalog omitted gpt-5.5 (visible and hidden); the descriptor
@@ -39,9 +39,9 @@ test("Codex retains historical effort contracts and matches the current native l
   ]);
   expect(roster.find((entry: { model: string }) => entry.model === "gpt-5.5")).toBeUndefined();
   // Every curated model except the historical gpt-5.5 is still in the native
-  // catalog - visible or hidden, since the 0.173.0 catalog moved gpt-5.6-sol
-  // and gpt-5.6-terra to hidden while keeping them selectable - and the
-  // curated effort ladder matches the native one.
+  // catalog - visible or hidden, since the 0.173.0 and 0.174.0 catalogs list
+  // gpt-5.6-sol and gpt-5.6-terra as hidden while keeping them selectable -
+  // and the curated effort ladder matches the native one.
   for (const model of codexCli.vocabulary.models.filter((entry) => entry !== "gpt-5.5")) {
     const entry = roster.find((candidate: { model: string }) => candidate.model === model);
     expect(entry, `${model} must be in the native roster`).toBeDefined();
@@ -62,8 +62,9 @@ test("Codex retains historical effort contracts and matches the current native l
   }
   // The 0.171.0 roster added the 6.2 generation and listed gpt-6.1-terra
   // (its second catalog sighting since 0.165.0), so all three are curated
-  // now; the 0.173.0 catalog moves gpt-5.6-sol and gpt-5.6-terra from the
-  // visible list to hidden, and the native catalog is the evidence.
+  // now; the 0.173.0 catalog moved gpt-5.6-sol and gpt-5.6-terra from the
+  // visible list to hidden and the 0.174.0 catalog keeps that split, and
+  // the native catalog is the evidence.
   expect(visible.map((entry: { model: string }) => entry.model)).toEqual([
     "gpt-6.2-sol",
     "gpt-6.2-astra",
@@ -96,7 +97,7 @@ test("Codex retains historical effort contracts and matches the current native l
   });
   const source = JSON.parse(readCurrent("version-source.snapshot.json"));
   expect(source.version).toBe(codexCli.verifiedAgainst);
-  // The homebrew cask and npm latest both reached 0.173.0 by capture time, so
+  // The homebrew cask and npm latest both reached 0.174.0 by capture time, so
   // the installed version and the published latest agree at this anchor.
   expect(source.latest).toBe(codexCli.verifiedAgainst);
   expect(source.versionSource).toEqual(codexCli.versionSource);

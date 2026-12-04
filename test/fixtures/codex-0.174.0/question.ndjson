@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a23f9f-cf8e-7b51-8127-f5db95e8106d"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"```hcn-question\n{\"question\":\"Which environment must deploy-target.txt contain?\",\"options\":[\"staging\",\"production\"],\"recommended\":\"staging\"}\n```"}}
+{"type":"turn.completed","usage":{"input_tokens":36135,"cached_input_tokens":14080,"cache_write_input_tokens":0,"output_tokens":237,"reasoning_output_tokens":200}}
