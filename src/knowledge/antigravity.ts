@@ -33,9 +33,21 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   resume: {
     style: "flag",
     flag: "--conversation",
-    aliases: [],
+    // 1.5.16 added `-r` and `--resume` as aliases for `--conversation`
+    // (changelog: "agy -r <id>" / "agy --resume <id>"). Verified quota-free
+    // on the installed 1.5.23 (2026-12-04): both spellings reach the same
+    // unknown-id error as `--conversation`, so they resume, not create.
+    aliases: ["-r", "--resume"],
     idShape: UUID_SHAPE,
-    onMissing: "unknown",
+    // Since 1.5.20 a headless run with an unknown conversation id exits
+    // non-zero with `conversation "<id>" not found` BEFORE creating a
+    // session, instead of silently starting a fresh one (verified on the
+    // installed 1.5.23, 2026-12-04: exit 1, a result record with status
+    // ERROR, num_turns 0, zero usage). "error" is qualified within the
+    // 1.5.21 anchor; the stream-reported failure classifies native via
+    // resumeRefusalMatchers below, matching codex and opencode, whose
+    // unknown-id errors arrive through the process exit instead.
+    onMissing: "error",
     extraFlags: ["--print"],
   },
   sessionMode: {
@@ -65,6 +77,14 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     { pattern: "sign in", flags: "i", kind: "not-logged-in" },
     ...SHARED_AUTH_MATCHERS,
   ],
+  // The unknown-conversation-id refusal (onMissing: "error" above) arrives
+  // as a stream terminal error, not a process-exit stderr line, so without
+  // this it would classify as a work verdict (task) although num_turns is 0
+  // and no model ran. Codex ("no rollout found for thread id") and opencode
+  // ("Session not found") reach the same native class through their process
+  // exit. Observed message: `antigravity turn ended with status ERROR:
+  // conversation "<uuid>" not found` (1.5.23, 2026-12-04).
+  resumeRefusalMatchers: [{ pattern: 'conversation "[0-9a-fA-F-]{1,64}" not found' }],
   autonomy: { flag: "--dangerously-skip-permissions" },
   vocabulary: {
     modelFlag: "--model",
@@ -117,6 +137,18 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // quota wall blocked the pro's own thirty-block re-run. Since 1.5.9 the checkpoint record
   // carries a `usage` object (the checkpoint's own model call); the decoder
   // still deliberately reads no token counts from it.
+  //
+  // Threshold control: since 1.5.15 the environment variable
+  // `AGY_CLI_AUTO_COMPACT_OVERRIDE` sets the auto-compaction threshold.
+  // Accepted values (1.5.15 changelog, still printed by `agy changelog` on
+  // 1.5.23): a bare token count such as `700000`, shorthands with a `K` or
+  // `M` suffix (`800K`, `0.5M`), and a percentage such as `80%`, each
+  // measured against the model's context window. It is the harness's
+  // own native control and hcn adds NO option for it: the operator (or a
+  // compaction probe) sets it in the shell, and hcn's spawn inherits the
+  // parent environment unchanged (environment.ts mergeEnvironment), so it
+  // reaches the child without any hcn surface. The 1.5.21 anchor exercised
+  // compaction at native defaults and deliberately did not use it.
   //
   // The stream says nothing while it runs and one bare record afterwards: a
   // `step_update` with `step_type: "checkpoint"`, `state: "DONE"` and a

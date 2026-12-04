@@ -109,8 +109,11 @@ Callers that need strict continuation store ids and use `--resume`.
 On cursor, `--resume` takes an SDK conversation id (`agent-<uuid>`);
 a bare UUID names a CLI-chat session and refuses.
 
-On Antigravity, a named unknown conversation ID was observed to start fresh
-and announce a different ID.
+On Antigravity (since CLI 1.5.20), a named unknown conversation ID exits
+with a native `conversation "<id>" not found` error before any session is
+created - no fresh start, no replacement id; the failure class is `native`,
+like codex's and opencode's unknown-id refusals (older CLIs silently started
+a fresh conversation under a new id).
 
 ## Runtime inspection
 
