@@ -235,6 +235,23 @@ no normalized Cursor `--sandbox` and no
 `--tools`/`--exclude-tools` selectors. `hcn inspect cursor --runtime --json --prompt "preview only"`
 prints the exact mapping in its `sdk` block.
 
+Settings: `--setting-sources project,user` (run and session alike) selects
+the ambient Cursor settings scopes the SDK loads. A bare run or session
+keeps the lane's `project,user` default - the user's own Cursor rules
+and global hooks load; `--setting-sources project` opts out of them (the
+SDK loads no user-level hook registrations or user rules under project
+alone). The SDK's AgentSkills service loads the user's skill roots
+regardless of the selection - that service is not governed by
+settingSources. hcn exposes only the two scopes the lane pins; the SDK's
+own team/mdm/plugins/all scopes are not exposed.
+
+Live output: a running shell tool call's output streams as `tool-output`
+events (one per chunk, in order, stdout/stderr split where the SDK reports
+it) between the call's `tool` and `tool-result`. Chunks are lossless, since
+the completed result can truncate output. If the SDK's transport retry commits mid-run, one
+`warning` event names the reconnect attempt; the turn keeps running and a
+recovered reconnect reports nothing further.
+
 Sessions: `send`, `answer`, `interrupt`, and `close` work, with hcn's question
 escalation. A send while a run is active is rejected natively - the SDK allows
 one active run and hcn keeps no queue; there are no explicit queue or steer
@@ -242,11 +259,13 @@ modes. `interrupt` maps to native `Run.cancel`: best effort, and it does not
 undo completed actions. During SDK startup it cancels deferred inputs, reports
 `interrupted`, and creates no turn. The session surface refuses every option
 it cannot express - the permission options (`--access`, `--tools`,
-`--exclude-tools`, `--no-tools`, `--autonomy`), `--skills`,
-`--native-approvals` and `--setting-sources` - exit 2 before the worker
+`--exclude-tools`, `--no-tools`, `--autonomy`), `--skills` and
+`--native-approvals` - exit 2 before the worker
 spawns, with the same refusal shape a harness with no session permission
 dimension gives; a bare Cursor session runs at the SDK's native defaults
-(writable tools, sandbox off). The SDK can raise a native `request` (approval or
+(writable tools, sandbox off), and `--setting-sources project,user` selects
+the SDK's scopes on the open line (`project` alone opts out of the user's own
+Cursor settings). The SDK can raise a native `request` (approval or
 input) that has no reply API; hcn reports it as an error event it cannot
 answer - handle it through native hooks or hcn's question protocol, never by
 adding `--autonomy` on your own.

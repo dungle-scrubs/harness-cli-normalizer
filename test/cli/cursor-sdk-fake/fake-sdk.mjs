@@ -20,6 +20,7 @@
 //         { "step": { "type": "assistantMessage", "message": { "text": "..." } } },
 //         { "delta": { "type": "text-delta", "text": "H" } },
 //         { "stream": { "type": "tool_call", "call_id": "c1", "name": "read", "status": "running", "args": {} } }
+//         { "connection": { "state": "reconnecting", "attempt": 2 } }   // #521
 //       ],
 //       "status": "finished",            // Run.wait settlement
 //       "error": null | { "message": "...", "code": "..." },
@@ -198,6 +199,12 @@ const makeRun = (entry) => {
           streamQueue.push({ record: replayEntry.stream, delivered: resolve });
           for (const waiter of streamWaiters.splice(0)) waiter();
         });
+      } else if (replayEntry.connection !== undefined) {
+        // Issue #521: a scripted SDKConnectionState fired through the
+        // per-send local callback the worker registers.
+        if (callbacks?.local?.onConnectionStateChange !== undefined) {
+          callbacks.local.onConnectionStateChange(replayEntry.connection);
+        }
       }
     }
     replayDone = true;

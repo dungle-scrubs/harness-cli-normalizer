@@ -16,10 +16,12 @@ import {
   cursorSdkAccessRestriction,
   cursorSdkContentEvents,
   cursorSdkErrorKindOf,
+  cursorSdkSettingSources,
   cursorSdkTurnEndOf,
   cursorSdkWireKindOf,
   encodeCursorSdkAbort,
   encodeCursorSdkAbortReceipt,
+  encodeCursorSdkConnection,
   encodeCursorSdkEvent,
   encodeCursorSdkOpen,
   encodeCursorSdkOpened,
@@ -40,7 +42,9 @@ import {
 } from "../../src/interpretation/session-input.js";
 import { successfulTurnEnd } from "../../src/interpretation/turn-completion.js";
 import { usageEventsOf } from "../../src/interpretation/usage.js";
+import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
+import { piCli } from "../../src/knowledge/pi.js";
 
 test("a supported SDK base model retains curated session capabilities", () => {
   expect(capabilitiesOf(cursorCli, "grok-4.7", "headless-session")).toMatchObject({
@@ -190,6 +194,42 @@ describe("worker wire encoders", () => {
     );
   });
 
+  test("open carries the setting-source selection (#521); absent stays absent", () => {
+    expect(encodeCursorSdkOpen({ id: "hcn-identity", settingSources: ["project"] })).toBe(
+      `${JSON.stringify({ hcn: "open", id: "hcn-identity", settingSources: ["project"] })}\n`,
+    );
+    const bare = JSON.parse(encodeCursorSdkOpen({ id: "hcn-identity" })) as Record<string, unknown>;
+    expect(bare.settingSources).toBeUndefined();
+  });
+
+  test("connection records carry the SDK's own state fields and nothing else", () => {
+    expect(
+      encodeCursorSdkConnection({
+        state: "reconnecting",
+        attempt: 2,
+        trigger: { errorClass: "RetriableError" },
+      }),
+    ).toBe(
+      `${JSON.stringify({
+        hcn: "connection",
+        state: "reconnecting",
+        attempt: 2,
+        trigger: { errorClass: "RetriableError" },
+      })}\n`,
+    );
+    expect(encodeCursorSdkConnection({ state: "connected" })).toBe(
+      `${JSON.stringify({ hcn: "connection", state: "connected" })}\n`,
+    );
+    expect(
+      cursorSdkWireKindOf(
+        JSON.parse(encodeCursorSdkConnection({ state: "reconnecting", attempt: 1 })) as Record<
+          string,
+          unknown
+        >,
+      ),
+    ).toBe("connection");
+  });
+
   test("prompt and abort are correlated by id", () => {
     expect(encodeCursorSdkPrompt("hcn-send:1", "hello")).toBe(
       `${JSON.stringify({ hcn: "prompt", id: "hcn-send:1", message: "hello" })}\n`,
@@ -257,6 +297,32 @@ describe("worker wire encoders", () => {
     // Without an effort word the probe carries none.
     const bare = JSON.parse(encodeCursorSdkIdentityProbe({}) ?? "{}") as Record<string, unknown>;
     expect(bare.effort).toBeUndefined();
+  });
+
+  test("the session identity probe forwards the setting-source selection (#521)", () => {
+    expect(encodeCursorSdkIdentityProbe({ settingSources: ["project"] })).toBe(
+      encodeCursorSdkOpen({ id: "hcn-identity", settingSources: ["project"] }),
+    );
+    expect(
+      encodeIdentityProbe(cursorCli, {
+        sessionId: agentId,
+        isResume: true,
+        settingSources: ["user"],
+      }),
+    ).toBe(encodeCursorSdkOpen({ id: "hcn-identity", resume: agentId, settingSources: ["user"] }));
+    const bare = JSON.parse(encodeCursorSdkIdentityProbe({}) ?? "{}") as Record<string, unknown>;
+    expect(bare.settingSources).toBeUndefined();
+  });
+
+  test("cursorSdkSettingSources resolves the descriptor's SDK arm and nothing else (#521)", () => {
+    // The SDK arm: an explicit selection replaces the default wholesale -
+    // `project` alone is the opt-out of the user's own Cursor settings.
+    expect(cursorSdkSettingSources(cursorCli, ["project"])).toEqual(["project"]);
+    expect(cursorSdkSettingSources(cursorCli)).toEqual(["project", "user"]);
+    // A harness without the fact (the argv arm, a null fact) renders
+    // nothing on the wire; its own refusal path already spoke.
+    expect(cursorSdkSettingSources(claudeCode, ["project"])).toBeUndefined();
+    expect(cursorSdkSettingSources(piCli)).toBeUndefined();
   });
 
   test("session input encodes as a correlated prompt and refuses explicit delivery", () => {
@@ -373,6 +439,159 @@ describe("SDK content mapping", () => {
     expect(message.events).toEqual([
       { kind: "message", role: "assistant", text: "HCN_CURSOR_SDK_OK" },
     ]);
+  });
+
+  test("shell-tool-call-delta chunks are tool-output events; malformed shapes decode to nothing (#521)", () => {
+    const stdout = decode(
+      encodeCursorSdkEvent({
+        delta: {
+          type: "shell-tool-call-delta",
+          callId: "call-1",
+          modelCallId: "m1",
+          stream: "stdout",
+          content: "hi\n",
+        },
+      }),
+    );
+    expect(stdout.events).toEqual([
+      { kind: "tool-output", callId: "call-1", stream: "stdout", text: "hi\n" },
+    ]);
+    const stderr = decode(
+      encodeCursorSdkEvent({
+        delta: {
+          type: "shell-tool-call-delta",
+          callId: "call-1",
+          modelCallId: "m1",
+          stream: "stderr",
+          content: "warn\n",
+        },
+      }),
+    );
+    expect(stderr.events).toEqual([
+      { kind: "tool-output", callId: "call-1", stream: "stderr", text: "warn\n" },
+    ]);
+    // The native call id embeds a newline (live 1.5.3 capture) and stays
+    // verbatim so it matches the call's tool_call records.
+    const embedded = decode(
+      encodeCursorSdkEvent({
+        delta: {
+          type: "shell-tool-call-delta",
+          callId: "call-a\nfc-b_0",
+          modelCallId: "m1",
+          stream: "stdout",
+          content: "x",
+        },
+      }),
+    );
+    expect(embedded.events).toEqual([
+      { kind: "tool-output", callId: "call-a\nfc-b_0", stream: "stdout", text: "x" },
+    ]);
+    // Defensive reads: no callId, no content, an unknown stream, and a
+    // foreign stream value all decode to nothing.
+    expect(
+      decode(
+        encodeCursorSdkEvent({
+          delta: { type: "shell-tool-call-delta", modelCallId: "m1", content: "x" },
+        }),
+      ).events,
+    ).toEqual([]);
+    expect(
+      decode(
+        encodeCursorSdkEvent({
+          delta: {
+            type: "shell-tool-call-delta",
+            callId: "call-1",
+            modelCallId: "m1",
+            stream: "stdout",
+            content: "",
+          },
+        }),
+      ).events,
+    ).toEqual([]);
+    expect(
+      decode(
+        encodeCursorSdkEvent({
+          delta: {
+            type: "shell-tool-call-delta",
+            callId: "call-1",
+            modelCallId: "m1",
+            stream: "mixed",
+            content: "x",
+          },
+        }),
+      ).events,
+    ).toEqual([{ kind: "tool-output", callId: "call-1", text: "x" }]);
+    // The chunk decodes through the shared cursor reader too, so the
+    // runner pumps need no new arm of their own.
+    expect(
+      contentEventsWithState(
+        "cursor",
+        JSON.parse(
+          encodeCursorSdkEvent({
+            delta: {
+              type: "shell-tool-call-delta",
+              callId: "c",
+              modelCallId: "m",
+              stream: "stdout",
+              content: "y",
+            },
+          }),
+        ),
+        freshReaderState("cursor"),
+      ).events,
+    ).toEqual([{ kind: "tool-output", callId: "c", stream: "stdout", text: "y" }]);
+  });
+
+  test("a committed connection state is one warning; the recovery and malformed records stay quiet (#521)", () => {
+    const reconnecting = decode(
+      encodeCursorSdkConnection({
+        state: "reconnecting",
+        attempt: 2,
+        trigger: { errorClass: "RetriableError" },
+      }),
+    );
+    expect(reconnecting.events).toEqual([
+      {
+        kind: "warning",
+        message:
+          "cursor SDK transport retry committed; the run is reconnecting attempt 2 after RetriableError",
+      },
+    ]);
+    // A stall-aborted trigger names itself.
+    const stalled = decode(
+      encodeCursorSdkConnection({
+        state: "reconnecting",
+        attempt: 1,
+        trigger: { stallAborted: true },
+      }),
+    );
+    expect(stalled.events).toEqual([
+      {
+        kind: "warning",
+        message:
+          "cursor SDK transport retry committed; the run is reconnecting attempt 1 (stall detector aborted the attempt)",
+      },
+    ]);
+    // The recovery is normal operation: nothing.
+    expect(decode(encodeCursorSdkConnection({ state: "connected" })).events).toEqual([]);
+    // A reconnecting record with no attempt count still warns, without
+    // the count fragment.
+    expect(decode(encodeCursorSdkConnection({ state: "reconnecting" })).events).toEqual([
+      { kind: "warning", message: "cursor SDK transport retry committed; the run is reconnecting" },
+    ]);
+    // Malformed records decode to nothing, the wire's defensive rule.
+    expect(decode('{"hcn":"connection"}').events).toEqual([]);
+    expect(decode('{"hcn":"connection","state":"weird"}').events).toEqual([]);
+    // And the session-record classifier routes it as content.
+    expect(
+      decodeSessionRecord(
+        cursorCli,
+        JSON.parse(encodeCursorSdkConnection({ state: "reconnecting", attempt: 1 })) as Record<
+          string,
+          unknown
+        >,
+      ),
+    ).toEqual({ kind: "content" });
   });
 
   test("#438: task-separated messages never concatenate - each onStep record is its own message", () => {

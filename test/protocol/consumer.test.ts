@@ -70,6 +70,8 @@ const runKindOf = (event: RunEvent): string => {
       return event.name;
     case "tool-result":
       return event.name ?? event.callId ?? "tool-result";
+    case "tool-output":
+      return event.text;
     case "usage":
       return event.scope;
     case "compaction":
@@ -129,6 +131,8 @@ const sessionKindOf = (event: SessionEvent): string => {
       return event.name;
     case "tool-result":
       return event.name ?? event.callId ?? "tool-result";
+    case "tool-output":
+      return event.text;
     case "usage":
       return event.scope;
     case "compaction":

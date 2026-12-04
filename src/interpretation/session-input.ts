@@ -275,13 +275,23 @@ export const encodeIdentityProbe = (
     readonly model?: string;
     readonly effort?: string;
     readonly clientVersion?: string;
+    /** Issue #521: the setting-source selection a cursor-sdk open line
+     * carries; every other input kind ignores it. */
+    readonly settingSources?: readonly string[];
   },
 ): string | null => {
   const mode = h.sessionMode;
   if (mode === null || mode.identityProbe === null) return null;
   if (mode.input.kind === "pi-rpc-prompt")
     return `${JSON.stringify({ id: IDENTITY_PROBE_ID, type: mode.identityProbe.command })}\n`;
-  if (mode.input.kind === "cursor-sdk") return encodeCursorSdkIdentityProbe(opts);
+  if (mode.input.kind === "cursor-sdk")
+    return encodeCursorSdkIdentityProbe({
+      ...(opts?.sessionId !== undefined ? { sessionId: opts.sessionId } : {}),
+      ...(opts?.isResume !== undefined ? { isResume: opts.isResume } : {}),
+      ...(opts?.model !== undefined ? { model: opts.model } : {}),
+      ...(opts?.effort !== undefined ? { effort: opts.effort } : {}),
+      ...(opts?.settingSources !== undefined ? { settingSources: opts.settingSources } : {}),
+    });
   if (mode.input.kind !== "codex-jsonrpc") return null;
   const initialize = `${JSON.stringify({
     jsonrpc: "2.0",
@@ -314,18 +324,22 @@ export const encodeIdentityProbe = (
  * The SDK owns the native toolset and sandbox defaults. The explicit effort word
  * rides alongside the resolved model slug for the same reason it does on
  * a one-shot open: a tier the CLI grammar folds onto the bare slug would
- * otherwise run at the catalog's own default. */
+ * otherwise run at the catalog's own default. Issue #521: the setting-source
+ * selection rides here too - `project` alone is the opt-out of the user's
+ * own Cursor settings. */
 export const encodeCursorSdkIdentityProbe = (opts?: {
   readonly sessionId?: string;
   readonly isResume?: boolean;
   readonly model?: string;
   readonly effort?: string;
+  readonly settingSources?: readonly string[];
 }): string => {
   return encodeCursorSdkOpen({
     id: IDENTITY_PROBE_ID,
     ...(opts?.isResume === true && opts.sessionId !== undefined ? { resume: opts.sessionId } : {}),
     ...(opts?.model !== undefined ? { model: opts.model } : {}),
     ...(opts?.effort !== undefined ? { effort: opts.effort } : {}),
+    ...(opts?.settingSources !== undefined ? { settingSources: opts.settingSources } : {}),
   });
 };
 

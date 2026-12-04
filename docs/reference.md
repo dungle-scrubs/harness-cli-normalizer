@@ -37,7 +37,7 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--sandbox <value>` | `sandbox` | Codex; Antigravity accepts normalized `workspace-write` and renders its boolean `--sandbox` flag |
 | `--context-window <tokens>` | `contextWindow` | Codex, integer 1-272000 (launch default 272000); Claude 100000-1000000 as native `--autocompact` (auto-compact window, no launch default). Session spawns accept explicit flags only |
 | `--provider <value>` | `provider` | pi only |
-| `--setting-sources <list>` | `settingSources` | Claude only: comma list of `user`, `project`, `local` - non-empty, no repeats - selecting which settings scopes the child loads (rendered as Claude's `--setting-sources`). A bare run renders nothing (Claude's own default applies); a session keeps the curated default `project`, and an explicit selection replaces it. Other harnesses refuse before spawn; `--no-extensions` (whose Claude spelling pins the same native flag to `project`) refuses together with it. No config key |
+| `--setting-sources <list>` | `settingSources` | Claude: comma list of `user`, `project`, `local`; cursor: `project`, `user`. Non-empty, no repeats; selects which settings scopes the child loads. Claude renders its native `--setting-sources` (a bare run renders nothing - Claude's own default applies; a session keeps the curated default `project`, and an explicit selection replaces it); cursor rides the SDK worker's open line, where a bare run or session keeps the lane's own `project,user` default and `project` alone opts out of the user's own Cursor settings. Other harnesses refuse before spawn; `--no-extensions` (whose Claude spelling pins the same native flag to `project`) refuses together with it. No config key |
 | `--agent <name>` | `agent` | Select a named agent the harness defines natively - hcn selects among them, never defines them. claude and antigravity (native `--agent`); opencode refuses (its `run --agent` is not rendered yet); pi is **extension-registered** (ADR 0010): its subagent extension provides the flag, hcn verifies with a runtime probe before spawn (`extension-option-unavailable` refusal names the extension when it is absent; one provenance line on a verified pass), and `inspect pi --runtime` answers for the machine; codex, muse, and cursor refuse before spawn. An unknown name is the harness's own native error (antigravity and pi tolerate one and continue with a warning; claude rejects with a typed error); no harness exposes a stable machine roster, so hcn does not validate the name beyond the selector rule. Rendered on session spawn and on resume as well (probed: claude `--resume`, antigravity `--conversation`) |
 | `--tools <a,b>` | `tools` | Canonical names (read, write, edit, shell, grep, glob, list, web-fetch, web-search, subagent, skill); `native:<name>` passes a harness-native or extension tool through. Per-tool allowlist; claude and pi (pi strict `--tools`, claude via an `--allowedTools` grant + `--disallowedTools` deny-complement); opencode refuses (no per-tool list on its command line). A bare name matching a configured toolset expands to it |
 | `--exclude-tools <a,b>` | `excludeTools` | Canonical names (same vocabulary, `native:<name>` passthrough); complement over known tool names; claude and pi; opencode refuses; mutually exclusive with `--tools` |
@@ -358,10 +358,12 @@ and user file-based hooks natively; hcn authors none. The SDK does not expose a
 programmatic approval or hook-reply API. There is no normalized Cursor `--sandbox` support and no
 Cursor `--tools`/`--exclude-tools` selectors. The session surface refuses every option it cannot
 express - the permission options (`--access`, `--tools`, `--exclude-tools`, `--no-tools`,
-`--autonomy`), `--skills`, `--native-approvals` and `--setting-sources` - exit 2 before the worker
+`--autonomy`), `--skills` and `--native-approvals` - exit 2 before the worker
 spawns, with the same refusal shape a harness with no session permission dimension gives; a bare
-Cursor session always runs at the SDK's native defaults. `hcn inspect cursor --runtime --json --prompt "preview only"` reports the exact
-mapping in its `sdk` block (worker argv, SDK id shape, access map); `--argv` previews the worker
+Cursor session always runs at the SDK's native defaults, and `--setting-sources` selects the
+SDK's scopes on the open line (issue #521: `project` alone opts out of the user's own
+Cursor settings). `hcn inspect cursor --runtime --json --prompt "preview only"` reports the exact
+mapping in its `sdk` block (worker argv, SDK id shape, access map, setting-source selection); `--argv` previews the worker
 marker, because model, access, and resume settings ride the worker's stdin, not agent argv.
 See [the Cursor access mapping](cursor-access.md).
 
@@ -419,7 +421,7 @@ hcn, and on `hcn session --json` only after a crash of hcn, since a refused
 or failed session ends on `closed`. A crash can follow turns that already
 wrote their own `done`.
 
-- The normalized event surface is `HarnessEvent` in `src/execution/events.ts`: `identity`, `token`, `message`, `progress`, `tool`, `tool-result`, `usage`, `compaction`, `background`, `limit`, `warning`, `error`, `failure`, `question`, `done` (with `done.failure`; `done.cause` includes `awaiting-input`). Event kinds and failure classes are additive across releases; a consumer ignores a kind or class it does not recognize and still waits for `done`. Additive optional fields (such as `resumeLast: true` on `identity`, or `parentCallId` on a subagent `tool`/`tool-result`/`message`) never break that rule: branch on presence, never on prose.
+- The normalized event surface is `HarnessEvent` in `src/execution/events.ts`: `identity`, `token`, `message`, `progress`, `tool`, `tool-result`, `tool-output`, `usage`, `compaction`, `background`, `limit`, `warning`, `error`, `failure`, `question`, `done` (with `done.failure`; `done.cause` includes `awaiting-input`). Event kinds and failure classes are additive across releases; a consumer ignores a kind or class it does not recognize and still waits for `done`. Additive optional fields (such as `resumeLast: true` on `identity`, or `parentCallId` on a subagent `tool`/`tool-result`/`message`) never break that rule: branch on presence, never on prose.
 - For named resumes on create-on-missing harnesses, a checkable missing id is refused before spawn. A confirmed existing id produces no unknown-id diagnostic. When existence cannot be checked, an early `{kind: "warning", message: string}` advisory asks the caller to verify the id; it establishes no failure and does not change the turn verdict.
 - After a nonzero one-shot process exit, optional `done.completion` preserves turn evidence separately from process failure: `native-terminal` records a successful native delimiter; `message-delivered` records assistant text without confirming turn completion. Neither judges work correctness. Keep delivered output even when `cause`/`failure` reports a process crash. Conflicting turn-failure evidence leaves `message-delivered` when assistant text was observed. `done.exitCode` remains the actual native status, matching `failure.nativeExitCode` for a native failure, while hcn's CLI failure status remains 1. Native diagnostics prefer the first bounded, redacted stderr Error headline over trailing stack frames. Persistent sessions retain their separate completed-turn and later `closed` events.
 - `DROPPABLE_KINDS` (`token`, `progress`) marks events safe to drop when you only need the full messages. `failure` is never droppable, and neither is `compaction` nor `background`.
@@ -428,7 +430,13 @@ wrote their own `done`.
 ### Tool results and usage
 
 `tool` carries `name`, optional `input`, and optional native `callId`. `tool-result` carries
-optional `name`, `callId`, native `result`, `isError`, and a shell tool's `exitCode`. On a Claude subagent line (one whose
+optional `name`, `callId`, native `result`, `isError`, and a shell tool's `exitCode`. `tool-output`
+(issue #521, cursor SDK) is one live partial chunk of a running shell tool call's output: `callId`
+matching the call's own `tool`/`tool-result` events, the SDK's own `stream` (`stdout` or
+`stderr`) where it reported one, and the chunk's `text`. Chunks arrive in stream order between
+the call's `tool` and `tool-result`. Chunks are lossless because a completed result can truncate
+output. Only the cursor SDK emits them today;
+harnesses whose tools report no live output emit none. On a Claude subagent line (one whose
 native record carries a non-null `parent_tool_use_id`), the `tool`, `tool-result` and `message`
 events hcn emits from it also carry `parentCallId` - the Agent tool call whose subagent produced
 them - so a consumer can route a subagent's own steps (background or inline) to the conversation
@@ -923,8 +931,10 @@ refuse with exit 2 rather than open with the full set, and unknown names
 refuse with exit 2 before spawn. The other
 session flags (`--model`, `--session-id`, `--cwd`, `--questions`, `--context-window`,
 `--memory` / `--no-memory`, `--setting-sources`) behave as in the REPL.
-`--setting-sources <list>` (Claude only) selects which settings scopes the
-session child loads, replacing the curated default `project` (see
+`--setting-sources <list>` (claude: `user`, `project`, `local`; cursor: `project`, `user`)
+selects which settings scopes the session child loads, replacing each harness's
+curated default (claude `project`; cursor `project,user`) - on cursor, `project` alone opts
+out of the user's own Cursor settings (see
 [Turn flags](#turn-flags)); other harnesses refuse it with exit 2.
 
 One send, then close (stdin EOF after the send lets the turn finish, then

@@ -251,6 +251,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // one-shot launch with no selection renders nothing, as it always has
   // (claude's own native default applies).
   settingSources: {
+    kind: "argv-flag",
     flag: "--setting-sources",
     values: ["user", "project", "local"],
     defaults: ["project"],

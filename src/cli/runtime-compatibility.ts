@@ -3,7 +3,10 @@ import { mergeEnvironment } from "../execution/environment.js";
 import { executablePath } from "../execution/executable.js";
 import { probeExtensionOption } from "../execution/extension-probe.js";
 import { nodeRunnerDeps, sdkWorkerArgvFor } from "../execution/node-deps.js";
-import { cursorSdkAccessRestriction } from "../interpretation/cursor-sdk.js";
+import {
+  cursorSdkAccessRestriction,
+  cursorSdkSettingSources,
+} from "../interpretation/cursor-sdk.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { TURN_OPTION_KEYS } from "../knowledge/descriptor.js";
 import { installedVersion } from "./check.js";
@@ -29,10 +32,11 @@ export async function runtimeCompatibility(
   > | null;
   /** Issue #440: present when the harness's headless surface is an SDK
    * worker. The worker argv is the spawn adapter's rewrite of the
-   * descriptor's private marker, and `access` is the exact restriction
+   * descriptor's private marker, `access` is the exact restriction
    * mapping the worker's open line carries for each preset - inspect
    * describes it instead of leaving the preset's CLI spelling (which no
-   * longer runs) as the only documented behavior. */
+   * longer runs) as the only documented behavior - and `settingSources`
+   * (issue #521) is the SDK lane's scope selection. */
   readonly sdk?: {
     readonly kind: string;
     readonly version: string | null;
@@ -41,6 +45,16 @@ export async function runtimeCompatibility(
     readonly access: Readonly<
       Record<"bare" | "read" | "write" | "autonomy", ReturnType<typeof cursorSdkAccessRestriction>>
     >;
+    /** Issue #521: present when the descriptor declares the SDK
+     * setting-source fact. `values` is the closed selection the CLI's
+     * --setting-sources accepts; `default` is the effective selection a
+     * bare run carries; `projectOnly` is the opt-out of the user's own
+     * settings. */
+    readonly settingSources?: {
+      readonly values: readonly string[];
+      readonly default: readonly string[] | undefined;
+      readonly projectOnly: readonly string[] | undefined;
+    };
   };
 }> {
   const { cwd = process.cwd(), env: environment } = options;
@@ -117,6 +131,19 @@ export async function runtimeCompatibility(
               write: cursorSdkAccessRestriction({ access: "write" }),
               autonomy: cursorSdkAccessRestriction({ autonomy: true }),
             },
+            // Issue #521: the setting-source scopes the open line can
+            // select, and the effective selection each of bare and opt-out
+            // runs carries - the same facts the CLI's --setting-sources
+            // validates against.
+            ...(harness.settingSources?.kind === "sdk-open-line"
+              ? {
+                  settingSources: {
+                    values: harness.settingSources.values,
+                    default: cursorSdkSettingSources(harness),
+                    projectOnly: cursorSdkSettingSources(harness, ["project"]),
+                  },
+                }
+              : {}),
           },
         }
       : {}),

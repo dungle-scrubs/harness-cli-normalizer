@@ -112,5 +112,6 @@ describe("pi compaction outside the turn markers (#239)", () => {
     // the one event that tells a caller its history was replaced.
     expect(DROPPABLE_KINDS.has("compaction")).toBe(false);
     expect([...DROPPABLE_KINDS].sort()).toEqual(["progress", "token"]);
+    expect(DROPPABLE_KINDS.has("tool-output")).toBe(false);
   });
 });

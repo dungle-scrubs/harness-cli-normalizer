@@ -37,6 +37,16 @@ interface ScriptedSend {
    * does - disposal must survive it. */
   readonly cancelFails?: boolean;
   readonly error?: { readonly message?: string; readonly code?: string };
+  /** #521: an SDKConnectionState fired through the per-send local
+   * callback after the scripted delta and step. */
+  readonly connection?: {
+    readonly state: "connected" | "reconnecting";
+    readonly attempt?: number;
+    readonly trigger?: { readonly errorClass?: string; readonly stallAborted?: boolean };
+  };
+  /** #521: one InteractionUpdate fired through onDelta after the token
+   * delta - a shell-tool-call-delta shape in the tests that need it. */
+  readonly shellDelta?: Record<string, unknown>;
   readonly onSend?: (run: ScriptedRun, emit: (line: string) => void) => void;
 }
 
@@ -154,9 +164,15 @@ const makeWorker = (
         await new Promise((resolve) => setTimeout(resolve, 0));
 
         await callbacks?.onDelta?.({ update: { type: "text-delta", text: "H" } });
+        if (entry.shellDelta !== undefined) {
+          await callbacks?.onDelta?.({ update: entry.shellDelta });
+        }
         await callbacks?.onStep?.({
           step: { type: "assistantMessage", message: { text: "HCN_CURSOR_SDK_OK" } },
         });
+        if (entry.connection !== undefined) {
+          callbacks?.local?.onConnectionStateChange?.(entry.connection);
+        }
         if (entry.holdOpen !== true) {
           releaseWait({
             status: entry.status ?? "finished",
@@ -229,6 +245,69 @@ describe("cursor-sdk worker", () => {
     ]);
     expect(records.at(-1)).toMatchObject({ hcn: "turn-end", status: "finished" });
     await worker.dispose();
+  });
+
+  test("a shell-tool-call-delta forwards verbatim beside the token delta (#521)", async () => {
+    const shellDelta = {
+      type: "shell-tool-call-delta",
+      callId: "call-1",
+      modelCallId: "m1",
+      stream: "stdout",
+      content: "hi\n",
+    };
+    const { worker, written } = makeWorker([{ status: "finished", shellDelta }]);
+    await worker.open({ id: "hcn-identity" });
+    worker.prompt("hcn-send:1", "hi");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const events = lines(written).filter((record) => record.hcn === "event");
+    expect(events).toContainEqual({ hcn: "event", delta: shellDelta });
+    expect(events).toContainEqual({ hcn: "event", delta: { type: "text-delta", text: "H" } });
+    await worker.dispose();
+  });
+
+  test("a committed connection state forwards as a wire record, in stream order (#521)", async () => {
+    const { worker, written } = makeWorker([
+      {
+        status: "finished",
+        connection: {
+          state: "reconnecting",
+          attempt: 2,
+          trigger: { errorClass: "RetriableError", stallAborted: true },
+        },
+      },
+    ]);
+    await worker.open({ id: "hcn-identity" });
+    worker.prompt("hcn-send:1", "hi");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const records = lines(written);
+    // The connection record lands after the forwarded observations and
+    // before the terminal record - the SDK fires it mid-run.
+    const index = records.findIndex((record) => record.hcn === "connection");
+    expect(index).toBeGreaterThan(-1);
+    expect(records[index]).toEqual({
+      hcn: "connection",
+      state: "reconnecting",
+      attempt: 2,
+      trigger: { errorClass: "RetriableError", stallAborted: true },
+    });
+    expect(records.findIndex((record) => record.hcn === "turn-end")).toBeGreaterThan(index);
+    await worker.dispose();
+  });
+
+  test("an open-line setting-source selection reaches AgentOptions, and none keeps the lane default (#521)", async () => {
+    const explicit = makeWorker([{ status: "finished" }]);
+    await explicit.worker.open({ id: "hcn-identity", settingSources: ["project"] });
+    const options = (explicit.seen[0] as { options?: { local?: Record<string, unknown> } }).options
+      ?.local;
+    expect(options?.settingSources).toEqual(["project"]);
+    await explicit.worker.dispose();
+
+    const bare = makeWorker([{ status: "finished" }]);
+    await bare.worker.open({ id: "hcn-identity" });
+    const bareOptions = (bare.seen[0] as { options?: { local?: Record<string, unknown> } }).options
+      ?.local;
+    expect(bareOptions?.settingSources).toEqual(["project", "user"]);
+    await bare.worker.dispose();
   });
 
   test("closing an active worker cancels its run before disposing the SDK agent", async () => {

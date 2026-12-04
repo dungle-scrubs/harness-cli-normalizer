@@ -100,6 +100,12 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   write and bare autonomy run unconfined. Bare runs and sessions use the SDK's
   native defaults, without hcn tool restrictions. SDK authentication is separate
   from the native CLI login.
+- **Cursor SDK observations and settings (#521)** - built: live shell tool
+  output streams as lossless `tool-output` chunks. A committed native SDK
+  retry emits a reconnect warning without changing retry or timeout policy.
+  `--setting-sources project` selects project settings on run and session,
+  suppressing user hook registrations. The SDK still discovers user skills
+  regardless of this setting. Per-model-call step events remain excluded.
 - **Claude read access (#411)** - built: `--access read` renders a closed
   inventory (`--tools Read,Grep,Glob,WebFetch,WebSearch`) plus
   `--permission-mode dontAsk` and an explicit `--disallowedTools mcp__*`
