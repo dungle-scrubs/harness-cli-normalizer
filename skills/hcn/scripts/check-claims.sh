@@ -309,13 +309,14 @@ case "$help_session" in
     ;;
 esac
 
-# The setting-sources selection is additive (issue #457).
+# Settings scopes on Claude and the Cursor SDK (issues #457 and #521).
 case "$help_run" in
   *"--setting-sources"*)
     require "hcn run --help (setting sources)" "$help_run" \
-      "Claude only" "user, project, local" "no repeats" "No config key"
+      "Claude:" "user, project, local" "cursor: project, user" \
+      "no repeats" "alone opts out" "No config key"
     require "hcn session --help (setting sources)" "$help_session" \
-      "replacing the" "default project"
+      "claude: project; cursor: project,user" "project alone opts out"
     ;;
   *)
     if [ "${CHECK_CLAIMS_REQUIRE_SESSION_CONTROLS:-0}" = 1 ]; then
