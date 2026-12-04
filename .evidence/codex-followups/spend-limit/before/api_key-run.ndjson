@@ -1,0 +1,5 @@
+{"kind":"identity","sessionId":"01a240ad-5f4a-7041-817d-dc379c0f7ec4","authority":"harness-minted","capabilities":{"vision":true,"images":true,"streaming":"message","session":true,"source":"curated","confidence":"medium","escalation":{"supported":true,"source":"runtime-verified","confidence":"high","observedOn":{"harness":"codex","model":"gpt-6-astra","version":"0.174.0","date":"2026-12-04"}},"compactionReporting":null,"namedAgents":false,"sessionControls":{"deliveryModes":["steer"],"interrupt":{"supported":false},"approvals":{"supported":false},"stopBackground":{"supported":false}}}}
+{"kind":"error","message":"Your API key has reached its spend limit.","terminal":true}
+{"kind":"failure","class":"task","retryable":false,"message":"Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route"}
+{"kind":"error","message":"Your API key has reached its spend limit.","terminal":true}
+{"kind":"done","exitCode":1,"cause":"failed","failure":{"class":"task","retryable":false,"message":"Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route"},"escalation":{"mode":"none","detection":"none"}}

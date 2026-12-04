@@ -424,6 +424,7 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
       return {
         type: "error",
         ...(typeof error?.message === "string" ? { message: error.message } : {}),
+        codexErrorInfo: error?.codexErrorInfo,
         // A retriable error does not end the turn; only its final form does.
         willRetry: params.willRetry,
       };
@@ -452,12 +453,30 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       : raw;
   if (r.type === "turn.failed" || r.type === "error") {
     const error = r.type === "error" ? r : asRecord(r.error);
+    const message = typeof error?.message === "string" ? error.message : "Codex turn failed";
+    const terminal = r.willRetry !== true;
+    const code = error?.codexErrorInfo;
+    // App-server preserves the native scope code; exec carries only the message.
+    // Both captures live beside codex-spend-limit.ndjson in test/fixtures/harnesses.
+    const spendCode =
+      code === "apiKeySpendLimitExceeded" ||
+      code === "projectSpendLimitExceeded" ||
+      code === "organizationSpendLimitExceeded";
     return [
+      ...(terminal && spendCode
+        ? [
+            {
+              kind: "limit",
+              code: "usage-limit",
+              detail: `codexErrorInfo=${code}`,
+            } as const,
+          ]
+        : []),
       {
         kind: "error",
-        message: typeof error?.message === "string" ? error.message : "Codex turn failed",
+        message,
         // A retriable app-server error notification does not end the turn.
-        terminal: r.willRetry !== true,
+        terminal,
       },
     ];
   }

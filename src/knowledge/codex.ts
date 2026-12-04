@@ -108,7 +108,15 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     authority: "harness-minted",
     announce: { match: { type: "thread.started" }, idField: "thread_id" },
   },
-  limitMatchers: [...SHARED_LIMIT_MATCHERS],
+  limitMatchers: [
+    // Native 0.174.0 exec wording from synthetic 429 captures.
+    // test/fixtures/harnesses/codex-spend-limit.ndjson
+    {
+      code: "usage-limit",
+      pattern: "\\bYour API (?:key|project|organization) has reached its spend limit\\.",
+    },
+    ...SHARED_LIMIT_MATCHERS,
+  ],
   authMatchers: [
     { pattern: "run codex login", flags: "i", kind: "not-logged-in" },
     ...SHARED_AUTH_MATCHERS,

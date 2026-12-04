@@ -53,20 +53,17 @@ That command re-reads the existing probe session and requires its native file
 to remain on the capture machine. It starts no model turn. The JSON captures
 preserve the observation if the native session is later removed.
 
-## API spend limit remains open
+## API spend limit classification
 
-No real API spend wall was produced. Exhausting paid allowance is unsafe,
-and the existing ChatGPT login does not supply a disposable API project with
-a known exhausted cap. A mock response would not satisfy the ticket's live
-probe requirement, so no matcher was added.
+The maintainer accepted a loopback stand-in as proof on 2026-12-04. Installed
+Codex 0.174.0 was probed with a fresh temporary home and dummy key against
+synthetic HTTP 429 responses for API key, project, and organization spend caps.
+No request reached a real provider and no billing settings changed.
 
-[Upstream #62329](https://github.com/openai/codex/pull/62329) and the
-[0.174.0 error implementation](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/protocol/src/error.rs)
-report `Your API key/project/organization has reached its spend limit.`
-Each scope has its own native error code. Hcn's current matchers do not cover
-that wording. Needed evidence: a real Codex invocation against an already
-capped disposable API account, the native stdout/stderr and exit status, and
-the resulting hcn failure/done events. No billing settings were changed.
+Before the fix, each scope produced a task failure. Afterward, both run and
+session modes report failure class `usage-limit` and `done` cause `limit`, while preserving the native terminal error. Exec emits
+only message text; app-server preserves the three `codexErrorInfo` codes.
+See [the probe, captures, and results](spend-limit/README.md).
 
 ## 0.173.0 candidates
 

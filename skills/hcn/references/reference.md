@@ -416,6 +416,11 @@ Detection is armed
 only in `ask` mode - a block emitted under `--questions assume` or
 `--questions none` produces no question event.
 
+Codex API key, project, and organization spend caps report failure class
+`usage-limit` and `done.cause: "limit"` in run and session mode.
+The native terminal error still streams. Exec exposes only the scoped message;
+app-server exposes `codexErrorInfo` scope codes. These errors supply no reset time.
+
 Failure classes: rate-limit, usage-limit, quota, auth, budget, task,
 transport (includes provider WebSocket closes with codes 1001, 1006,
 1011, 1012, 1013 and codeless closes; 1000, 1008 and 1009 are not

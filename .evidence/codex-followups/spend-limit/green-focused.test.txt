@@ -1,0 +1,8 @@
+
+ RUN  v5.1.1 /Users/kevin/.local/share/worktrees/harness-cli-normalizer/t3-07063c3b-457fe1a28c71986a
+
+
+ Test Files  4 passed (4)
+      Tests  55 passed (55)
+   Start at  18:11:23
+   Duration  890ms (tests 84%, transform 9%, import 5%, setup 2%, worker 1%)
