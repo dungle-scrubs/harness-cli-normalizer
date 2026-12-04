@@ -427,12 +427,13 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "ListAgents", defaultEnabled: true, canonical: null },
       // Absent from the authenticated 2.1.333, 2.1.334 and 2.1.336 init
       // captures (two remote claude.ai MCP servers connected) where the 2.1.330 anchor
-      // listed all three alongside nine mostly local servers. A matched
-      // 2.1.336 pair (2026-12-04), with identical flags, cwd and empty
-      // --mcp-config, lists none of them on either authenticated or
-      // unauthenticated runs. This does not isolate version from MCP server
-      // configuration; that attribution stays open. defaultEnabled false
-      // matches the captured init list.
+      // listed all three alongside nine mostly local servers. They follow the
+      // MCP server set, not the version: a controlled 2.1.336 pair
+      // (2026-12-04, .evidence/claude-followups), identical flags and cwd,
+      // lists none of them with an empty --mcp-config and all three with one
+      // stdio server that declares the resources capability (and the skills
+      // extension with directoryRead). defaultEnabled false matches a run
+      // with no such server.
       { name: "ListMcpResourcesTool", defaultEnabled: false, canonical: null },
       { name: "Monitor", defaultEnabled: true, canonical: null },
       { name: "NotebookEdit", defaultEnabled: true, canonical: null },
