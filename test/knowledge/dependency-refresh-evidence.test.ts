@@ -180,8 +180,15 @@ const freshQuestionCaptures: {
     directory: "claude-2.1.334",
     version: "2.1.334",
     date: "2026-12-03",
-    current: true,
+    current: false,
     latest: "2.1.335",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.336",
+    version: "2.1.336",
+    date: "2026-12-04",
+    current: true,
   },
 ];
 
@@ -274,6 +281,12 @@ test.each([
     harness: claudeCode,
     directory: "claude-2.1.334",
     version: "2.1.334",
+    marker: "HERON-CLAUDE-442",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.336",
+    version: "2.1.336",
     marker: "HERON-CLAUDE-442",
   },
 ])(
@@ -390,6 +403,14 @@ test.each([
     window: 1000000,
     limit: 967000,
     resumedTotalTokens: 12872,
+  },
+  {
+    directory: "claude-2.1.336",
+    totalTokens: 3117,
+    hashes: true,
+    window: 1000000,
+    limit: 967000,
+    resumedTotalTokens: 12837,
   },
 ])(
   "$directory native accounting preserves the used count and input limit",
@@ -594,6 +615,7 @@ test.each([
   ["claude-2.1.330", stagedAccountingPrompt442],
   ["claude-2.1.333", stagedAccountingPrompt442],
   ["claude-2.1.334", stagedAccountingPrompt442],
+  ["claude-2.1.336", stagedAccountingPrompt442],
 ])(
   "%s accounting proofs stage the exact prompt without assistant execution",
   (directory, stagedPrompt) => {

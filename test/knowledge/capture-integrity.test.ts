@@ -188,9 +188,12 @@ describe("only operator configuration is redacted", () => {
           ).toEqual([]);
         // Each covered generation must keep every bundled skill its own
         // CLI version lists: 2.1.329 and 2.1.330 add four to the 2.1.312 set,
-        // and 2.1.333 adds claude-approvals to those (2.1.334 lists it too).
+        // and 2.1.333 adds claude-approvals to those (2.1.334 and 2.1.336
+        // list it too).
         const nativeSkills =
-          file.startsWith("claude-2.1.333/") || file.startsWith("claude-2.1.334/")
+          file.startsWith("claude-2.1.333/") ||
+          file.startsWith("claude-2.1.334/") ||
+          file.startsWith("claude-2.1.336/")
             ? NATIVE_CLAUDE_SKILLS_2_1_333
             : file.startsWith("claude-2.1.329/") || file.startsWith("claude-2.1.330/")
               ? NATIVE_CLAUDE_SKILLS_2_1_325
