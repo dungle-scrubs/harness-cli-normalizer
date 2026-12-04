@@ -109,6 +109,12 @@ Callers that need strict continuation store ids and use `--resume`.
 On cursor, `--resume` takes an SDK conversation id (`agent-<uuid>`);
 a bare UUID names a CLI-chat session and refuses.
 
+For Pi runs, native passthrough `-- --agent-dir <dir>` selects the profile
+for both the named-resume guard and resume-last store diagnostic, ahead of
+`PI_CODING_AGENT_DIR`. A nonempty `PI_CODING_AGENT_SESSION_DIR` still selects
+a flat session store. Relative flag paths resolve from the spawn cwd.
+Transcript commands select the profile through the environment.
+
 On Antigravity (since CLI 1.5.20), a named unknown conversation ID exits
 with a native `conversation "<id>" not found` error before any session is
 created - no fresh start, no replacement id; the failure class is `native`,

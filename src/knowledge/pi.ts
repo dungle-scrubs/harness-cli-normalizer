@@ -175,7 +175,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
     // order (docs/configuration.md, docs/sessions.md, verified on 0.87.1):
     // PI_CODING_AGENT_SESSION_DIR files FLAT, with no per-cwd slug;
     // otherwise <agent dir>/sessions/<slug>, where the agent dir is
-    // PI_CODING_AGENT_DIR, else ~/.pi/agent. The slug is the cwd
+    // --agent-dir (1.7.0), PI_CODING_AGENT_DIR, else ~/.pi/agent. The slug is the cwd
     // dash-flattened and dash-wrapped, dots preserved
     // (--Users-kevin-dev-x--). The --session-dir flag and the sessionDir
     // setting also move the store; hcn sees neither. Re-exercised live on
@@ -185,7 +185,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
     cwdSlug: "pi-dash-wrapped",
     rootEnv: [
       { name: "PI_CODING_AGENT_SESSION_DIR", suffix: "" },
-      { name: "PI_CODING_AGENT_DIR", suffix: "sessions/{cwdSlug}" },
+      { flag: "--agent-dir", name: "PI_CODING_AGENT_DIR", suffix: "sessions/{cwdSlug}" },
     ],
     defaultRoot: "{home}/.pi/agent/sessions/{cwdSlug}",
   },
