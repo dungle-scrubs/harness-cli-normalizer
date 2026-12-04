@@ -315,10 +315,10 @@ case "$help_run" in
     require "hcn run --help (setting sources)" "$help_run" \
       "Claude:" "user, project, local" "cursor: project, user" \
       "no repeats" "project alone registers no user-level hooks" \
-      "User skills still load" "User-level rule" "exclusion is unverified" "No config key"
+      "User skills still load" "loaded under neither scope" "account-level User Rules are untested" "No config key"
     require "hcn session --help (setting sources)" "$help_session" \
       "claude: project; cursor: project,user" "project alone registers no user-level hooks" \
-      "User skills still load" "User-level rule" "exclusion is unverified"
+      "User skills still load" "loaded under neither scope" "account-level User Rules are untested"
     ;;
   *)
     if [ "${CHECK_CLAIMS_REQUIRE_SESSION_CONTROLS:-0}" = 1 ]; then

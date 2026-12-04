@@ -650,7 +650,8 @@ const cursorSdkConnectionWarning = (record: Record<string, unknown>): ContentEve
  * explicit selection (validated upstream by the argv builders, against
  * the fact's own values) replaces the fact's curated default
  * wholesale, exactly as claude's argv flag does. `project` alone registers
- * no user-level hooks; skills still load and rule exclusion is unverified.
+ * no user-level hooks; skills still load. A ~/.cursor/rules file loaded
+ * under neither scope; account-level User Rules are untested.
  * A harness with no fact, or
  * the native argv arm, renders nothing on the wire - its own refusal
  * path already spoke. */

@@ -48,12 +48,12 @@ busy in the native store. hcn never forces a takeover of that conversation.
 
 The normalized `--sandbox` option still refuses on Cursor, and `--tools` and
 `--exclude-tools` have no Cursor selectors. The SDK loads project and user
-settings sources (rules and hooks from `.cursor/` and `~/.cursor/`); hooks are
-file-based only, and hcn authors none. `--setting-sources` (issue #521)
+settings sources (rules and hooks from `.cursor/`, hooks from `~/.cursor/`);
+hooks are file-based only, and hcn authors none. `--setting-sources` (issue #521)
 selects the scopes on run and session alike. A bare run or session keeps
 the `project,user` default. With `project` alone, no user-level hooks
-register. User skills still load. User-level rule exclusion is unverified;
-the rule-service log lines are identical in both captures.
+register. User skills still load. A rule file in `~/.cursor/rules` loaded under
+neither scope; account-level User Rules are untested.
 
 SDK 1.0.38 exposes built-in tool rejections and execution errors in the same
 error shape. hcn preserves the raw result and `tool-result.isError`; it does

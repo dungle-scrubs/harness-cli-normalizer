@@ -174,9 +174,10 @@ Options:
                             (claude renders its --setting-sources flag,
                             cursor rides the SDK open line). On cursor,
                             project alone registers no user-level hooks.
-                            User skills still load. User-level rule
-                            exclusion is unverified. A bare run keeps
-                            each harness's default. Other harnesses refuse it;
+                            User skills still load. A rule file in
+                            ~/.cursor/rules loaded under neither scope;
+                            account-level User Rules are untested. A bare
+                            run keeps each harness's default. Other harnesses refuse it;
                             --no-extensions (claude; pins the same flag
                             to project) refuses together with it.
                             No config key
@@ -399,9 +400,10 @@ ${DENIAL_COUNT_HELP}
                             host standing in for an interactive user
                             usually wants the user's scopes included. On
                             cursor, project alone registers no user-level hooks.
-                            User skills still load. User-level rule
-                            exclusion is unverified. Other harnesses
-                            refuse it (exit 2)
+                            User skills still load. A rule file in
+                            ~/.cursor/rules loaded under neither scope;
+                            account-level User Rules are untested.
+                            Other harnesses refuse it (exit 2)
   --memory                  Use native memory settings for the session spawn;
                             remove hcn's memory-off override
   --no-memory               Disable persistent memory (DEFAULT; claude

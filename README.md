@@ -86,7 +86,8 @@ On claude, `--setting-sources <list>` (`user`, `project`, `local`) picks which s
 child loads; runs pass nothing by default and sessions pin `project`. On cursor,
 `--setting-sources` selects the SDK's scopes (`project`, `user`); the default is `project,user`.
 With `project` alone, no user-level hooks register. User skills still load.
-User-level rule exclusion is unverified.
+A rule file in `~/.cursor/rules` loaded under neither scope;
+account-level User Rules are untested.
 For example, `--model haiku` on codex exits 2 and lists the codex models. The stderr lines show where
 each setting came from (`provenance:`), what the harness cannot express (`divergence:`), and the
 command hcn ran (`spawn:`). The prompt is longer than what you typed because hcn adds a preamble

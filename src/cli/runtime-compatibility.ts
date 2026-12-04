@@ -49,7 +49,8 @@ export async function runtimeCompatibility(
      * setting-source fact. `values` is the closed selection the CLI's
      * --setting-sources accepts; `default` is the effective selection a
      * bare run carries; `projectOnly` registers no user-level hooks. User
-     * skills still load; user-level rule exclusion is unverified. */
+     * skills still load. A ~/.cursor/rules file loaded under neither
+     * scope; account-level User Rules are untested. */
     readonly settingSources?: {
       readonly values: readonly string[];
       readonly default: readonly string[] | undefined;
