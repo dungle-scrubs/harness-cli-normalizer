@@ -291,6 +291,10 @@ export type UnavailableMatcher = PhraseMatcher;
 /** Workspace-trust refusal phrasings (cursor): same bounds as the limit
  * matchers, compiled by the same compiler. */
 export type TrustMatcher = PhraseMatcher;
+/** Session-id refusal phrasings: the harness refused the caller's resume
+ * id before any work ran (antigravity's stream-reported `conversation
+ * "<id>" not found`). Same bounds and compiler as the limit matchers. */
+export type ResumeRefusalMatcher = PhraseMatcher;
 
 /** The turn-option vocabulary is closed for the same reason `LimitCode` is:
  * a descriptor must not invent an option a consumer has no field for. Every
@@ -722,6 +726,15 @@ export interface HarnessDescriptor {
    * that refuses untrusted workspaces. Absent on harnesses with no such
    * gate. Compiled under the same bounds as every other matcher. */
   readonly trustMatchers?: ReadonlyArray<TrustMatcher>;
+  /** Session-id refusal phrasings: the harness rejected the caller's
+   * resume id before any work ran. A terminal error that matches here
+   * classifies `native` (the same condition codex and opencode report
+   * through their process exit), never the work-verdict `task` that a
+   * status-ERROR result would otherwise produce. Absent on harnesses
+   * whose refusal is opaque or arrives on stderr (claude, codex,
+   * opencode) and on create-on-missing harnesses hcn guards pre-spawn
+   * (pi, muse). */
+  readonly resumeRefusalMatchers?: ReadonlyArray<ResumeRefusalMatcher>;
   /** The "run unattended without stops" flag, or null when the harness has
    * no such mode. */
   readonly autonomy: { readonly flag: string } | null;

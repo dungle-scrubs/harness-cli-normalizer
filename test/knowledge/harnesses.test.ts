@@ -259,7 +259,11 @@ describe("resume-of-missing behavior", () => {
     expect(codexCli.resume.onMissing).toBe("error");
     expect(piCli.resume.onMissing).toBe("create");
     expect(museCode.resume.onMissing).toBe("create");
-    expect(antigravityCli.resume.onMissing).toBe("unknown");
+    // Since antigravity 1.5.20 an unknown conversation id exits non-zero
+    // with `conversation "<id>" not found` before creating a session
+    // (observed on the installed 1.5.23, 2026-12-04, within the 1.5.21
+    // anchor); "unknown" was the pre-1.5.20 honest answer.
+    expect(antigravityCli.resume.onMissing).toBe("error");
   });
 });
 

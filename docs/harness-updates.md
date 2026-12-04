@@ -61,6 +61,14 @@ they do not prove full-capacity behavior or lossless recall. Compaction failure
 and oversized incoming content must preserve the native failure. Context
 declarations are curated capabilities, not observations of the user's settings.
 
+Antigravity's threshold override is the native env var
+`AGY_CLI_AUTO_COMPACT_OVERRIDE` (since 1.5.15): a token count, a `K`/`M`
+shorthand, or a percentage of the model's context window. Set it in the
+shell running `hcn run antigravity` - the spawn inherits the parent
+environment, so no hcn flag is needed and none exists. A probe that sets it
+must record the value it used, and a capture that used it does not establish
+the native default threshold (the 1.5.21 anchor exercised native defaults).
+
 Completion requires passing applicable probes, an explanation for each skip,
 and captured evidence consumed by regression tests. A skipped required probe is
 not a verified capability. Failed verification keeps the previous evidence
