@@ -210,7 +210,10 @@ describe("only operator configuration is redacted", () => {
         return;
       }
 
-      if (file.endsWith("/installed-compactions.snapshot.json") && file.startsWith("pi-")) {
+      if (
+        file.startsWith("pi-") &&
+        /\/installed-compactions(?:-rpc)?\.snapshot\.json$/.test(file)
+      ) {
         for (const entry of found)
           expect(
             PI_INSTALLED_LABELS.has(entry.label),

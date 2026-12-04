@@ -144,9 +144,9 @@ describe("observed model provenance (pi)", () => {
     // the identity event and never this static field.
     expect(piCli.escalation.observedOn).toEqual({
       harness: "pi",
-      model: "zai/glm-5.3",
-      version: "1.7.0",
-      date: "2026-12-02",
+      model: "openai-codex/gpt-6-sol",
+      version: "1.8.0",
+      date: "2026-12-04",
     });
     // The static probe record above is untouched by design: the decoder
     // fills the re-emitted identity's observedOn from the stream

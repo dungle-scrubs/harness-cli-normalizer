@@ -3344,6 +3344,296 @@
       "source": null
     },
     {
+      "file": "pi-1.8.0/fresh.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "seven/01",
+      "transform": "excerpt:pi",
+      "sha256": "e42f815b30214cf540c297cb2e8981ec4c5173c58c51cfdf004802bd35861259",
+      "bytes": 950,
+      "source": {
+        "sha256": "704bd87a3c95f7d3869e58e568dd7954edeb330aa509d971bcce58e7bcb6f586",
+        "bytes": 328247,
+        "lines": 17
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "session",
+          "sourceSha256": "5619adbe939b669aa9b9f18a8c6123080b6d03512e1280f54107049afbe4cedc",
+          "sha256": "5619adbe939b669aa9b9f18a8c6123080b6d03512e1280f54107049afbe4cedc"
+        },
+        {
+          "sourceLine": 13,
+          "type": "message_end/assistant",
+          "sourceSha256": "48afcf57c03f180f8538d2288b33ca496c128b6202e66ea6268c373c7dc0d772",
+          "sha256": "48afcf57c03f180f8538d2288b33ca496c128b6202e66ea6268c373c7dc0d772"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/question.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "questions/01",
+      "transform": "excerpt:pi-last-assistant",
+      "sha256": "572c99d1a49985f773e9732e120eebedea9756716f2ef756aad3528501b7b961",
+      "bytes": 5990,
+      "source": {
+        "sha256": "458a022ca9d6639afdb7863d8d65d276465e4f30e35897e6daccfe6e475dddb5",
+        "bytes": 354106,
+        "lines": 54
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "session",
+          "sourceSha256": "157b9c3a2ffa853121fb04d4f6c1d05299761ee55e8392f93ad9369af9ffa28a",
+          "sha256": "157b9c3a2ffa853121fb04d4f6c1d05299761ee55e8392f93ad9369af9ffa28a"
+        },
+        {
+          "sourceLine": 50,
+          "type": "message_end/assistant",
+          "sourceSha256": "70a3200227074b2fdb2818cfebfc1c2b978461bf74ec55ca8a1f113e8d190419",
+          "sha256": "70a3200227074b2fdb2818cfebfc1c2b978461bf74ec55ca8a1f113e8d190419"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/compaction.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "json/r260000-k50/turn-02",
+      "transform": "excerpt:pi-compaction",
+      "sha256": "de6b09f98f0f7b3adc1fce54b4660893369db4a905c43fb974125dee75fd29ba",
+      "bytes": 2032,
+      "source": {
+        "sha256": "43cc78b9321797a0246077ca6318a2fea044746735ca1175030810cda84fd02c",
+        "bytes": 7463,
+        "lines": 21
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "session",
+          "sourceSha256": "03433b7520f3b4b4fb2166699430ec846210fea8c421b88b4c9f5474f7bcf9cc",
+          "sha256": "03433b7520f3b4b4fb2166699430ec846210fea8c421b88b4c9f5474f7bcf9cc"
+        },
+        {
+          "sourceLine": 16,
+          "type": "message_end/assistant",
+          "sourceSha256": "7a98e880fb3258695f68f611b89f80c074272da238f9d3d765e1a6e58f189490",
+          "sha256": "7a98e880fb3258695f68f611b89f80c074272da238f9d3d765e1a6e58f189490"
+        },
+        {
+          "sourceLine": 19,
+          "type": "compaction_start",
+          "sourceSha256": "fbc97ead6e2d742dd4da0d83c29e7697bb0c5772c8d96184145448e75c98803a",
+          "sha256": "fbc97ead6e2d742dd4da0d83c29e7697bb0c5772c8d96184145448e75c98803a"
+        },
+        {
+          "sourceLine": 20,
+          "type": "compaction_end",
+          "sourceSha256": "ab2f76412642b3e111fa954315f63667ed0a69c88fbb4f27593fa8cb2f01fab7",
+          "sha256": "ab2f76412642b3e111fa954315f63667ed0a69c88fbb4f27593fa8cb2f01fab7"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/later-recall.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "json/r260000-k50/later-recall",
+      "transform": "excerpt:pi",
+      "sha256": "1cabe475c49122f6bd9525ee9c517a9dc5a4253b26d0d3c08bae8a163f66ee45",
+      "bytes": 957,
+      "source": {
+        "sha256": "e204a4e5ba172117a51e1abcc2a3600ebf2e42c50dcdb76beb9ebf4f7a837210",
+        "bytes": 6269,
+        "lines": 19
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "session",
+          "sourceSha256": "03433b7520f3b4b4fb2166699430ec846210fea8c421b88b4c9f5474f7bcf9cc",
+          "sha256": "03433b7520f3b4b4fb2166699430ec846210fea8c421b88b4c9f5474f7bcf9cc"
+        },
+        {
+          "sourceLine": 16,
+          "type": "message_end/assistant",
+          "sourceSha256": "676141e58d0cac31a985b2a18aafc4f7f5d61d31a7e77f810ce13fb10ee6f028",
+          "sha256": "676141e58d0cac31a985b2a18aafc4f7f5d61d31a7e77f810ce13fb10ee6f028"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/compaction-rpc.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "rpc/rpc-stream",
+      "transform": "excerpt:pi-compaction-rpc",
+      "sha256": "a730cb9cb33ed92c2816c80ba649eafa7cae0efdd9904fbe8906061d9aa34bcc",
+      "bytes": 3263,
+      "source": {
+        "sha256": "b7a7b0b866428fdf48b41c6f0cce0085ba53e04c8cbfda5d6b1f51a7f9a94f52",
+        "bytes": 536511,
+        "lines": 56
+      },
+      "records": [
+        {
+          "sourceLine": 13,
+          "type": "message_end/assistant",
+          "sourceSha256": "8a8acea47c36fca638c969941ce2a1a031e34255d3abc4f9919e4d0906abece8",
+          "sha256": "8a8acea47c36fca638c969941ce2a1a031e34255d3abc4f9919e4d0906abece8"
+        },
+        {
+          "sourceLine": 32,
+          "type": "message_end/assistant",
+          "sourceSha256": "35d343e854ce33fdba272688b76382e6f2da7283e4f26457d7234e5cef2cfde4",
+          "sha256": "35d343e854ce33fdba272688b76382e6f2da7283e4f26457d7234e5cef2cfde4"
+        },
+        {
+          "sourceLine": 35,
+          "type": "compaction_start",
+          "sourceSha256": "fbc97ead6e2d742dd4da0d83c29e7697bb0c5772c8d96184145448e75c98803a",
+          "sha256": "fbc97ead6e2d742dd4da0d83c29e7697bb0c5772c8d96184145448e75c98803a"
+        },
+        {
+          "sourceLine": 36,
+          "type": "compaction_end",
+          "sourceSha256": "cab88c014dd8fe5d988ce86486c8a61aa40fb680aaf6e9591a2d3895a5bfc0b5",
+          "sha256": "cab88c014dd8fe5d988ce86486c8a61aa40fb680aaf6e9591a2d3895a5bfc0b5"
+        },
+        {
+          "sourceLine": 53,
+          "type": "message_end/assistant",
+          "sourceSha256": "da0074e7da47a6ee5eb1f8a89cb5c1e58d457176c2326141fbd35feb6074eef1",
+          "sha256": "da0074e7da47a6ee5eb1f8a89cb5c1e58d457176c2326141fbd35feb6074eef1"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/later-recall-rpc.ndjson",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "rpc/later-recall",
+      "transform": "excerpt:pi",
+      "sha256": "48c4ac94e3329f5d6ef48f282b27ea70498dba28a42dc289d4d7a370ca3f6685",
+      "bytes": 925,
+      "source": {
+        "sha256": "2898074e6d6054abf10060f666fb9f3c6d39d44cade39b8576afa800a7583502",
+        "bytes": 6090,
+        "lines": 19
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "session",
+          "sourceSha256": "1fc7d00b753fb7325754fb7ce9c68c3b000f3ea81e2e8194cc92a726b307de40",
+          "sha256": "1fc7d00b753fb7325754fb7ce9c68c3b000f3ea81e2e8194cc92a726b307de40"
+        },
+        {
+          "sourceLine": 16,
+          "type": "message_end/assistant",
+          "sourceSha256": "d365b9fdece93200d490d12ab7591a56895a65d39c01e39683eede6897fa1571",
+          "sha256": "d365b9fdece93200d490d12ab7591a56895a65d39c01e39683eede6897fa1571"
+        }
+      ]
+    },
+    {
+      "file": "pi-1.8.0/installed-compactions.snapshot.json",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "json/installed-compactions",
+      "transform": "snapshot",
+      "sha256": "0dba434242888b3e0b6a30a2267cfa9b5673b73df90d920d7c49622df4162bc5",
+      "bytes": 7420,
+      "source": {
+        "sha256": "a0b177cf17b098a53a9c748c06da0b664622633d07e13fe93397b8100d95c75b",
+        "bytes": 8725,
+        "lines": 165
+      },
+      "redactions": {
+        "sections.docs": {
+          "markers": 1,
+          "entries": 1
+        }
+      }
+    },
+    {
+      "file": "pi-1.8.0/installed-compactions-rpc.snapshot.json",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "rpc/installed-compactions",
+      "transform": "snapshot",
+      "sha256": "f5f3f84f1aedcdd4ee5a45c410cab567aa40ec90ff89e2fc4801fef9838f95a8",
+      "bytes": 7361,
+      "source": {
+        "sha256": "8f446a7a6174482309f603797e0ad8e4762b0d9669b9d5f40c293c8547100499",
+        "bytes": 8666,
+        "lines": 165
+      },
+      "redactions": {
+        "sections.docs": {
+          "markers": 1,
+          "entries": 1
+        }
+      }
+    },
+    {
+      "file": "pi-1.8.0/seven.snapshot.json",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "seven",
+      "transform": "snapshot",
+      "sha256": "00f13dd6694a8f328a38d29a014c762e641764730c993e95200d83a1855965ee",
+      "bytes": 827,
+      "source": {
+        "sha256": "25591188f704fdaa5ca6d6e81551d524fb73d11243a00d87fbbef403ad43aee6",
+        "bytes": 826,
+        "lines": 35
+      }
+    },
+    {
+      "file": "pi-1.8.0/questions.snapshot.json",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "questions",
+      "transform": "snapshot",
+      "sha256": "1b426cf66bf74d237e1dd2ce4e7874be399bec1737690cde8cef36c5a04aea09",
+      "bytes": 482,
+      "source": {
+        "sha256": "f9aa9538de94cdbd949a9699f8a2d6747f980eb535ad5921f112ce4f516d327f",
+        "bytes": 481,
+        "lines": 23
+      }
+    },
+    {
+      "file": "pi-1.8.0/version-source.snapshot.json",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "version-source",
+      "transform": "snapshot",
+      "sha256": "035c0501906f19c33b73ab6f99b57bb6692287ecc802162b79b6748cc2cc6199",
+      "bytes": 264,
+      "source": {
+        "sha256": "035c0501906f19c33b73ab6f99b57bb6692287ecc802162b79b6748cc2cc6199",
+        "bytes": 264,
+        "lines": 10
+      }
+    },
+    {
+      "file": "pi-1.8.0/version.txt",
+      "harness": "pi",
+      "version": "1.8.0",
+      "scenario": "anchor",
+      "transform": "version-anchor",
+      "sha256": "3eb1ef94b5890ca727158b106142685c8733b0ace5bcb4cf3f0ac14f9f0643f4",
+      "bytes": 6,
+      "source": null
+    },
+    {
       "file": "claude-2.1.329/fresh.ndjson",
       "harness": "claude",
       "version": "2.1.329",
