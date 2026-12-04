@@ -304,6 +304,21 @@ const claude = (r: Record<string, unknown>): ContentEvent[] => {
         });
       }
     }
+    // #519: claude 2.1.333+ marks the 429 for a user's reached spend limit
+    // with error.details.error_code spend_limit_reached (release note), and
+    // the failed result record surfaces that code as api_error_code (probe
+    // evidence 2026-12-04, claude 2.1.336 against a mock 429 carrying the
+    // documented field; capture test/fixtures/harnesses/claude-spend-limit.ndjson).
+    // A spend cap resets on a schedule its admin controls, so it is a usage
+    // wall, not a rate limit: the terminal error below still streams, and
+    // the failure reducer prefers this limit over it.
+    if (r.api_error_code === "spend_limit_reached") {
+      events.push({
+        kind: "limit",
+        code: "usage-limit",
+        detail: "api_error_code=spend_limit_reached",
+      });
+    }
     if (r.is_error === true) {
       // The native turn verdict is independent of its denial observations.
       // Keep the harness's text for auth and other native failure classification.
