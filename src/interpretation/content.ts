@@ -45,6 +45,16 @@ export interface ToolResultEvent {
   readonly parentCallId?: string;
 }
 
+/** Live output from a running tool call, in native stream order. Lossless:
+ * a completed tool result may truncate output. `callId` matches the call's
+ * tool/result records; `stream` is present only when the harness reports it. */
+export interface ToolOutputEvent {
+  readonly kind: "tool-output";
+  readonly callId: string;
+  readonly stream?: "stdout" | "stderr";
+  readonly text: string;
+}
+
 /** Background jobs (claude `task_*` system records, 2026-11-09 evidence).
  * Closed unions a consumer branches on, like CompactionState: only a
  * shell and an agent exist, and only four states, because those are the
@@ -114,6 +124,7 @@ const callIdOf = (id: unknown): { readonly callId?: string } =>
 export type ContentEvent =
   | ToolEvent
   | ToolResultEvent
+  | ToolOutputEvent
   | UsageEvent
   | BackgroundEvent
   | { readonly kind: "token"; readonly text: string }
@@ -124,6 +135,11 @@ export type ContentEvent =
       readonly parentCallId?: string;
     }
   | { readonly kind: "progress"; readonly label: string }
+  /** An advisory observation the harness itself reported mid-run: no
+   * failure has been established (issue #521, the cursor SDK's committed
+   * transport retry). Passes through `decode.ts` unchanged, so this
+   * shape matches the HarnessEvent arm. */
+  | { readonly kind: "warning"; readonly message: string }
   /** ADR 0009: the harness compacted its own context. Passes through
    * `decode.ts` unchanged, so this shape matches the HarnessEvent arm. */
   | {

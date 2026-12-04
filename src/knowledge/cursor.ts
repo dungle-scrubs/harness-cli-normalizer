@@ -733,8 +733,24 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   },
   // A positional prompt plus open stdin emits `result` then never exits,
   // so stdin is closed at spawn (notes 07).
-  // No setting-source selection flag (issue #457 is claude-only).
-  settingSources: null,
+  // Issue #521: the SDK-backed setting-source selection. No native CLI flag
+  // exists (the CLI grammar above is parse-only legacy), so the selection
+  // rides the worker's private open line as AgentOptions.settingSources -
+  // the same `--setting-sources` CLI surface claude exposes, validated in
+  // the same place. Values are the two scopes the worker pins on the SDK
+  // lane; the SDK's own team/mdm/plugins/all scopes stay unexposed - no
+  // current caller asked for them. `defaults` is the worker's pinned
+  // selection, project plus user, so a bare run keeps loading exactly what
+  // it loaded before the fact existed. Verified live on 1.5.3 (worker
+  // driven per open-line selection): `project` alone registers no
+  // user-level hooks (0 vs 7 [hooks] lines with the user source on).
+  // User skills still load. User-level rule exclusion is unverified:
+  // the rule-service log lines are identical in both captures.
+  settingSources: {
+    kind: "sdk-open-line",
+    values: ["project", "user"],
+    defaults: ["project", "user"],
+  },
   stdin: "close-required",
   presence: {
     headlessMarkers: ["-p"],

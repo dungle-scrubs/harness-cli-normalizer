@@ -1,0 +1,63 @@
+{
+  "captures": [
+    {
+      "file": "shell-stream-project.ndjson",
+      "stderr": "shell-stream-project.stderr.txt",
+      "scenario": "issue #521 live-shell-output + hook registration suppression, project scope",
+      "prompt": "for i in 1 2 3; do echo \"fixture-line-$i\"; sleep 1; done (run as the only shell command, report nothing else)",
+      "turnOptions": {
+        "questions": "none",
+        "settingSources": ["project"]
+      },
+      "workerStdinOpenLine": {
+        "hcn": "open",
+        "id": "hcn-identity",
+        "settingSources": ["project"]
+      },
+      "date": "2026-12-04",
+      "sdkVersion": "1.5.3",
+      "facts": {
+        "wireKinds": [
+          "opened",
+          "receipt",
+          "event(tool_call running)",
+          "event(shell-tool-call-delta)",
+          "event(shell-tool-call-delta)",
+          "event(shell-tool-call-delta)",
+          "event(shell-tool-call-delta)",
+          "event(tool_call completed)",
+          "event(text-delta x4)",
+          "event(assistant)",
+          "event(usage)",
+          "turn-end(finished)"
+        ],
+        "shellDeltas": 4,
+        "userHookRegistrations": 0,
+        "note": "One stderr chunk (the shell quoting warnings) arrives before the stdout chunks; each is a separate delta record carrying callId, modelCallId, stream and content. The [hooks] section is entirely absent from stderr: no user-level hooks registered (0 registrations, versus 7 in the default capture). User skills still load. User-level rule exclusion is unverified: the rule-service log lines are identical in both captures."
+      }
+    },
+    {
+      "file": "shell-stream-default.ndjson",
+      "stderr": "shell-stream-default.stderr.txt",
+      "scenario": "issue #521 settings default contrast, same shell command",
+      "prompt": "identical to the project capture",
+      "turnOptions": {
+        "questions": "none"
+      },
+      "workerStdinOpenLine": {
+        "hcn": "open",
+        "id": "hcn-identity",
+        "settingSources": ["project", "user"]
+      },
+      "date": "2026-12-04",
+      "sdkVersion": "1.5.3",
+      "facts": {
+        "wireKinds": "identical shape to the project capture (same scenario, same delta forwarding)",
+        "userHookRegistrations": 7,
+        "note": "No explicit setting-source selection: the worker's pinned project+user default applies, and the operator's own global hook registrations load (7 [hooks] lines, each redacted to an original-length marker). LocalCursorRules and AgentSkills log lines are identical across both captures - the AgentSkills service is not governed by settingSources, so the user's skill roots load under project alone too."
+      }
+    }
+  ],
+  "method": "Each capture is the raw worker wire (stdout) and worker stderr of one live hcn turn driven through the built runner (streamTurn, nodeRunnerDeps, SDK default model) in a disposable temp workspace. The open-line stdin bytes are not captured (the runner owns stdin); the selection is stated here and its effect is the stderr difference. Only the operator-configuration class was redacted: registered hook event names and ruleCount/skillCount values, each replaced by a length-preserving marker naming the field. Synthetic prompt, command and output text is kept byte for byte.",
+  "connectionStates": "No connection state change fired in either capture: the runs were healthy, and the SDK documents that a healthy run stays quiet. The reconnect path itself is exercised by the unit suites through the scripted SDK (worker, turn, session, built CLI)."
+}

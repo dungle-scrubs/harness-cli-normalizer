@@ -849,20 +849,35 @@ export interface HarnessDescriptor {
         readonly headless: false;
       }
     | null;
-  /** Which settings scopes the child loads, where the harness has a flag
-   * for it (claude's `--setting-sources`; verified 2.1.319 that a
-   * user-level permissions.allow applies only under a selection that
-   * includes `user`). Null when the harness has no such flag, and a call
-   * passing one refuses. `defaults` is the selection hcn renders when the
-   * caller picks none - the curated session default (claude: `project`,
-   * which isolates the child from user-level hooks, D-025); a one-shot
-   * launch with no explicit selection renders nothing, exactly as before
-   * this fact existed. Issue #457. */
-  readonly settingSources: {
-    readonly flag: string;
-    readonly values: readonly string[];
-    readonly defaults: readonly string[];
-  } | null;
+  /** Which settings scopes the child loads (issue #457, and #521 for the
+   * SDK arm). The argv arm is claude's `--setting-sources` (verified
+   * 2.1.319 that a user-level permissions.allow applies only under a
+   * selection that includes `user`); the sdk-open-line arm is the cursor
+   * SDK backend, where no native CLI flag exists - the selection rides
+   * the worker's private open line (AgentOptions.settingSources),
+   * validated against the same one `--setting-sources` CLI surface. Null
+   * when the harness has neither, and a call passing one refuses.
+   * `values` is the closed selection the flag accepts (non-empty, no
+   * repeats, validated in one place); `defaults` is the selection hcn
+   * applies when the caller picks none - claude's curated session
+   * default `project` (D-025: isolates the child from user-level hooks)
+   * renders on the session argv while a one-shot launch with no explicit
+   * selection renders nothing, exactly as before the fact existed; the
+   * SDK arm's default is the worker's pinned project+user, the lane's
+   * own behavior, and the open line carries the effective selection. */
+  readonly settingSources:
+    | {
+        readonly kind: "argv-flag";
+        readonly flag: string;
+        readonly values: readonly string[];
+        readonly defaults: readonly string[];
+      }
+    | {
+        readonly kind: "sdk-open-line";
+        readonly values: readonly string[];
+        readonly defaults: readonly string[];
+      }
+    | null;
   /** Whether backgrounded headless calls must have stdin closed (pi hangs
    * without `< /dev/null`). */
   readonly stdin: StdinPolicy;

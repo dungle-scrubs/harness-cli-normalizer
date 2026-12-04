@@ -58,6 +58,10 @@ describe("openSession cursor-sdk (fake worker process)", () => {
         hcn: "open",
         id: "hcn-identity",
         model: "grok-4.7-high",
+        // #521: the open line carries the effective setting-source
+        // selection - the descriptor's project+user default when the
+        // caller picked none.
+        settingSources: ["project", "user"],
       }),
     );
     proc.emitLine(opened());
@@ -91,6 +95,87 @@ describe("openSession cursor-sdk (fake worker process)", () => {
       authority: "harness-minted",
     });
     expect(events[3]).toMatchObject({ kind: "done", cause: "clean" });
+    await handle.close();
+  });
+
+  test("a shell chunk streams as tool-output and a reconnect record surfaces as a warning inside the turn (#521)", async () => {
+    const proc = new FakeProcess();
+    const deps = makeDeps(proc);
+    const handle = openSession(cursorCli, { sessionId: callerSessionId }, deps);
+    proc.emitLine(opened());
+    handle.send({ id: "one", text: "run it" });
+    proc.emitLine(receipt("1"));
+    proc.emitLine(
+      event({
+        type: "tool_call",
+        call_id: "call-1",
+        name: "shell",
+        status: "running",
+        args: { command: "echo hi" },
+      }),
+    );
+    proc.emitLine(
+      JSON.stringify({
+        hcn: "event",
+        delta: {
+          type: "shell-tool-call-delta",
+          callId: "call-1",
+          modelCallId: "m1",
+          stream: "stdout",
+          content: "hi\n",
+        },
+      }),
+    );
+    proc.emitLine(JSON.stringify({ hcn: "connection", state: "reconnecting", attempt: 1 }));
+    proc.emitLine(
+      event({
+        type: "tool_call",
+        call_id: "call-1",
+        name: "shell",
+        status: "completed",
+        args: { command: "echo hi" },
+        result: { status: "success", value: { exitCode: 0, stdout: "hi\n", stderr: "" } },
+      }),
+    );
+    proc.emitLine(turnEnd("finished"));
+    const turns = handle.turns[Symbol.asyncIterator]();
+    const turn = (await turns.next()).value;
+    expect(turn).toBeDefined();
+    if (turn === undefined) return;
+    const events = await drainTurn(turn);
+    expect(events.map((e) => e.kind)).toEqual([
+      "identity",
+      "tool",
+      "tool-output",
+      "warning",
+      "tool-result",
+      "done",
+    ]);
+    const warning = events[3];
+    expect(warning).toMatchObject({
+      kind: "warning",
+      message: expect.stringContaining("reconnecting"),
+    });
+    expect(events.at(-1)).toMatchObject({ kind: "done", cause: "clean" });
+    await handle.close();
+  });
+
+  test("an explicit setting-source selection rides the session open line (#521)", async () => {
+    const proc = new FakeProcess();
+    const deps = makeDeps(proc);
+    const handle = openSession(
+      cursorCli,
+      { sessionId: callerSessionId, settingSources: ["project"] },
+      deps,
+    );
+    expect(proc.stdinLines[0]).toBe(
+      JSON.stringify({
+        hcn: "open",
+        id: "hcn-identity",
+        settingSources: ["project"],
+      }),
+    );
+    proc.emitLine(opened());
     await handle.close();
   });
 
