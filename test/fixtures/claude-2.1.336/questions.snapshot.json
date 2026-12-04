@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-04T04:59:23.795Z",
+  "results": {
+    "claude": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "claude",
+        "model": "sonnet",
+        "version": "2.1.336",
+        "date": "2026-12-04"
+      },
+      "detail": "question \"Which environment should deplo\""
+    }
+  },
+  "observations": {
+    "claude": {
+      "harness": "claude",
+      "model": "sonnet",
+      "version": "2.1.336",
+      "date": "2026-12-04"
+    }
+  }
+}
