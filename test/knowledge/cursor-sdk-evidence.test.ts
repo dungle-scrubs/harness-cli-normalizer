@@ -4,11 +4,11 @@ import { expect, test } from "vitest";
 import { contentEventsWithState, freshReaderState } from "../../src/interpretation/content.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 
-const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.3");
+const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.4");
 const json = (name: string) => JSON.parse(readFileSync(join(root, name), "utf8"));
 
 test("the SDK descriptor anchor has passing native capability tripwires", () => {
-  expect(cursorCli.verifiedAgainst).toBe("1.5.3");
+  expect(cursorCli.verifiedAgainst).toBe("1.5.4");
   expect(cursorCli.versionSource).toEqual({ kind: "npm", package: "@cursor/sdk" });
   const seven = Object.values(json("seven.snapshot.json").results.cursor);
   expect(seven).toHaveLength(7);
@@ -85,7 +85,7 @@ test("a separate SDK worker resumes the compacted agent and recalls the marker e
     return output.events;
   });
   const messages = events.flatMap((event) => (event.kind === "message" ? [event.text] : []));
-  expect(messages).toEqual(["LANTERN-1153"]);
+  expect(messages).toEqual(["LANTERN-1154"]);
   expect(recall.at(-1)).toEqual({ hcn: "turn-end", status: "finished" });
 });
 

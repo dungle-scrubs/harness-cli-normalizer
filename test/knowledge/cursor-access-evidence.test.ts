@@ -96,7 +96,7 @@ test("the Cursor SDK roadmap records the native access default", () => {
 });
 
 test("historical CLI access evidence remains separate from the SDK anchor", () => {
-  expect(cursorCli.verifiedAgainst).toBe("1.5.3");
+  expect(cursorCli.verifiedAgainst).toBe("1.5.4");
   expect(evidence.find((row: { name: string }) => row.name === "read").version).toBe(
     "2026.10.01-e373342",
   );

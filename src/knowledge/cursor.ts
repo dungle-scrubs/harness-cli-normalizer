@@ -41,13 +41,13 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   name: "cursor",
   transcript: CURSOR_TRANSCRIPT,
   bin: "agent",
-  verifiedAgainst: "1.5.3",
+  verifiedAgainst: "1.5.4",
   versionSource: { kind: "npm", package: "@cursor/sdk" },
   // Headless SDK qualification: all seven scenarios and question escalation
-  // passed on 1.5.3 (2026-12-02; captures in test/fixtures/cursor-sdk-1.5.3,
-  // the 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The native
-  // CLI grammar and historical transcript/model corpus below remain facts
-  // captured on agent 2026.10.01-e373342.
+  // passed on 1.5.4 (2026-12-04; captures in test/fixtures/cursor-sdk-1.5.4,
+  // the 1.5.3, 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The
+  // native CLI grammar and historical transcript/model corpus below remain
+  // facts captured on agent 2026.10.01-e373342.
   launch: {
     // Every headless probe runs `-p` (print mode, with write and shell).
     baseFlags: ["-p"],
@@ -711,7 +711,11 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // again on the SDK 1.5.3 backend with the same fifteen-turn ladder
   // (input tokens peaking at ~1.01M once and ~730k three times, each time
   // dropping back to ~330k) plus cross-process LANTERN-1153 recall
-  // (test/fixtures/cursor-sdk-1.5.3).
+  // (test/fixtures/cursor-sdk-1.5.3), and
+  // again on the SDK 1.5.4 backend with the same fifteen-turn ladder
+  // (input tokens peaking at ~1.01M twice and ~730k twice, each time
+  // dropping back to ~330k) plus cross-process LANTERN-1154 recall
+  // (test/fixtures/cursor-sdk-1.5.4).
   // The stream itself
   // carries no compaction record - the print-mode emitter has no such code
   // path - so this is a curated fact, not a decoded signal. result.usage token
@@ -772,14 +776,14 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
     session: true,
   },
   // The SDK question and suite snapshot are retained alongside its
-  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.3.
+  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.4.
   escalation: {
     supported: true,
     observedOn: {
       harness: "cursor",
       model: "grok-4.7-high",
-      version: "1.5.3",
-      date: "2026-12-02",
+      version: "1.5.4",
+      date: "2026-12-04",
     },
   },
   turnOptions: {
