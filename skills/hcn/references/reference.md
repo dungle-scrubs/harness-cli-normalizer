@@ -511,7 +511,10 @@ command succeeded with `exitCode === 0`. Claude never reports 0. Its
 nothing), a background start, a pipeline that hid a failing test run, a
 result a plugin rewrote and a hook's answer in the command's place, so no
 Claude success carries `exitCode`. A Claude result a plugin rewrote or
-screened carries none either.
+screened carries none either. A `tool.call` hook answer can also forge the
+failure line, so a Claude failure's `exitCode` can be the hook's rather
+than a command's (no provenance mark separates them); the wrong code is a
+failure code, never a false success.
 
 `usage.scope` is `message`, `tool`, `compaction`, `turn`, or `session`.
 Pi reports completed assistant messages (each carrying the message's

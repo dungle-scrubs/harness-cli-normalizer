@@ -1344,6 +1344,12 @@ const claudeRewritten = (r: Record<string, unknown>): boolean =>
  * exit N. Hook and permission denials are errors without that line and
  * claim nothing. Nothing Claude emits proves an exit 0, so a result that is
  * not such a failure claims no status.
+ *
+ * A `tool.call` hook answer can carry the line with no command having run,
+ * with no rewrite mark to tell it apart (#530): claude's records carry no
+ * positive provenance mark for a Bash result (`tool_result_meta` holds
+ * only `permission_decision`), so the reader cannot check one. The cost of
+ * reading the line anyway is a wrong failure code, never a false success.
  */
 const claudeFailureStatus = (event: ToolResultEvent): number | undefined => {
   if (event.isError !== true) return undefined;
@@ -1368,13 +1374,17 @@ const claudeShellExits = (
     return { events, shellCalls: calls };
   }
   // Only a user record carries tool_result blocks; any other record has no
-  // tool-result event and passes through unchanged.
-  const rewritten = claudeRewritten(r);
+  // tool-result event and passes through unchanged. The rewrite mark is
+  // read lazily, once, on the first tracked shell result the record settles
+  // (#530): most records settle none, and the flattening the mark check
+  // does is pure waste for them.
+  let rewritten: boolean | undefined;
   let calls = shellCalls;
   const settled = events.map((event): ContentEvent => {
     if (event.kind !== "tool-result" || event.callId === undefined) return event;
     if (!calls.includes(event.callId)) return event;
     calls = boundedForget(calls, event.callId);
+    if (rewritten === undefined) rewritten = claudeRewritten(r);
     const exitCode = rewritten ? undefined : claudeFailureStatus(event);
     if (exitCode === undefined) return event;
     // Before parentCallId, where the wire order of the other fields keeps.

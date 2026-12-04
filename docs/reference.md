@@ -457,7 +457,9 @@ A Claude result never carries `exitCode: 0`, because its output cannot prove a c
 A nonzero exit it reinterpreted (grep finding nothing), a pipeline that hid a failing run, a plugin
 rewrite and a hook answering in the command's place can all look like a clean success. A Claude record
 whose `tool_result_meta` or result block carries `rewritten_by_plugin` or `screened_by_plugin`
-gets no `exitCode` at all.
+gets no `exitCode` at all. A `tool.call` hook answer can also forge the failure line, so a Claude
+failure's `exitCode` can be the hook's rather than a command's; claude records no provenance mark
+that could tell them apart, and the wrong code is a failure code, never a false success.
 
 Native tool-denial reports can also produce `error.denial`, with required `tool` and `reason` strings,
 optional `callId`, and optional `inputSummary`. Claude's final `result.permission_denials` entries
