@@ -4,11 +4,14 @@ import { expect, test } from "vitest";
 import { contentEventsWithState, freshReaderState } from "../../src/interpretation/content.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 
-const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.3");
-const json = (name: string) => JSON.parse(readFileSync(join(root, name), "utf8"));
+const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.4");
+// The #521 shell-stream and setting-source captures were taken on SDK 1.5.3
+// and stay with that anchor; they were not re-captured for the 1.5.4 bump.
+const followupRoot = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.3");
+const json = (name: string, dir = root) => JSON.parse(readFileSync(join(dir, name), "utf8"));
 
 test("the SDK descriptor anchor has passing native capability tripwires", () => {
-  expect(cursorCli.verifiedAgainst).toBe("1.5.3");
+  expect(cursorCli.verifiedAgainst).toBe("1.5.4");
   expect(cursorCli.versionSource).toEqual({ kind: "npm", package: "@cursor/sdk" });
   const seven = Object.values(json("seven.snapshot.json").results.cursor);
   expect(seven).toHaveLength(7);
@@ -39,8 +42,8 @@ test("the captured SDK shell call retains its invocation and result exactly once
   );
 });
 
-const records = (name: string): Record<string, unknown>[] =>
-  readFileSync(join(root, name), "utf8")
+const records = (name: string, dir = root): Record<string, unknown>[] =>
+  readFileSync(join(dir, name), "utf8")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -85,14 +88,14 @@ test("a separate SDK worker resumes the compacted agent and recalls the marker e
     return output.events;
   });
   const messages = events.flatMap((event) => (event.kind === "message" ? [event.text] : []));
-  expect(messages).toEqual(["LANTERN-1153"]);
+  expect(messages).toEqual(["LANTERN-1154"]);
   expect(recall.at(-1)).toEqual({ hcn: "turn-end", status: "finished" });
 });
 
 test("the #521 shell-stream captures carry live tool output chunks, decoded in order", () => {
   for (const name of ["shell-stream-project.ndjson", "shell-stream-default.ndjson"]) {
     let state = freshReaderState("cursor");
-    const events = records(name).flatMap((record) => {
+    const events = records(name, followupRoot).flatMap((record) => {
       const output = contentEventsWithState("cursor", record, state);
       state = output.state;
       return output.events;
@@ -124,7 +127,7 @@ test("the #521 shell-stream captures carry live tool output chunks, decoded in o
 });
 
 test("the #521 setting-source contrast pair shows no user hook registrations under project", () => {
-  const stderrOf = (name: string) => readFileSync(join(root, name), "utf8");
+  const stderrOf = (name: string) => readFileSync(join(followupRoot, name), "utf8");
   const linesOf = (text: string) => text.split("\n").filter((line) => line.includes("[hooks]"));
   // The default capture loads the operator's global hook registrations
   // (redacted markers, one per registration); the project capture loads
@@ -140,7 +143,7 @@ test("the #521 setting-source contrast pair shows no user hook registrations und
     expect(stderrOf(name)).toContain("AgentSkillsCursorRulesService load completed");
   }
   // The provenance record states the same facts as the captures.
-  const provenance = json("followups.provenance.json");
+  const provenance = json("followups.provenance.json", followupRoot);
   expect(provenance.captures[0].facts.userHookRegistrations).toBe(0);
   expect(provenance.captures[1].facts.userHookRegistrations).toBe(7);
 });
