@@ -1,6 +1,6 @@
 /**
  * The pi descriptor: facts about the `pi` CLI as data, verified against
- * pi 1.7.0 (test/fixtures/pi-1.7.0; pi-1.6.0, pi-1.4.0, pi-1.3.0 and
+ * pi 1.8.0 (test/fixtures/pi-1.8.0; pi-1.7.0, pi-1.6.0, pi-1.4.0, pi-1.3.0 and
  * pi-1.1.0 kept as the prior anchors).
  * Descriptor groundwork only (D-003). The load-bearing scars:
  * pi reads stdin even in -p mode (a backgrounded call without `< /dev/null`
@@ -16,7 +16,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
   name: "pi",
   transcript: PI_TRANSCRIPT,
   bin: "pi",
-  verifiedAgainst: "1.7.0",
+  verifiedAgainst: "1.8.0",
   versionSource: { kind: "npm", package: "@earendil-works/pi-coding-agent" },
   launch: {
     // -p --mode json: bare -p prints plain text; --mode json emits the
@@ -250,6 +250,16 @@ export const piCli: HarnessDescriptor = deepFreeze({
   // point walk reached keepRecentTokens only inside the one giant user
   // message and prepareCompaction found nothing to summarize. Model
   // variance, not a pi change (test/fixtures/pi-1.7.0/VERIFICATION.md).
+  // 1.8.0 re-probe: reproduced in both modes on hosted
+  // openai-codex/gpt-6-sol (test/fixtures/pi-1.8.0/VERIFICATION.md).
+  // For its 272K context window, reserveTokens 260000 and keepRecentTokens
+  // 50 triggered automatic replacement: JSON 51871 -> 1561 tokens, RPC
+  // 51853 -> 1551. Both installed summaries retained HERON-PI-1204 and
+  // separate later processes recalled it exactly. The qualifying compaction
+  // probes disabled extension, instruction-file and skill discovery so the
+  // captures contain no operator configuration; both live smoke suites used
+  // the native discovery defaults. Lowered thresholds do not establish
+  // full-capacity behavior or lossless recall. No failure was forced.
   // Three forcing configurations: project .pi/settings.json with
   // reserveTokens 950k and 5M (plus keepRecentTokens 500 and --approve)
   // both fired threshold compaction inside one hcn-shaped resume turn
@@ -310,9 +320,9 @@ export const piCli: HarnessDescriptor = deepFreeze({
     supported: true,
     observedOn: {
       harness: "pi",
-      model: "zai/glm-5.3",
-      version: "1.7.0",
-      date: "2026-12-02",
+      model: "openai-codex/gpt-6-sol",
+      version: "1.8.0",
+      date: "2026-12-04",
     },
   },
   turnOptions: {
