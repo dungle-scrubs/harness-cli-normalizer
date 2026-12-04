@@ -169,6 +169,14 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   Transcript and interactive commands continue to use the native environment
   variable; older hcn callers sharing the user config need upgrading first.
 
+- **Pi 1.7.0 follow-ups (#524), checked on 1.8.0** - run guards and
+  resume-last diagnostics honor native `--agent-dir` passthrough. Dialog
+  labels remain blocked upstream: Pi's RPC select/input records omit
+  `blockedKind`, including when the extension supplies it. Program resume
+  stays native, as recorded below. A hosted codemode probe found no eligible
+  authenticated image model, so image generation remains unverified and no
+  image API was added. See the [probe findings](.evidence/pi-follow-ups/findings.md).
+
 ## Provider configurations
 
 - **OpenCode Go through Pi** - verify and document the subscription as a Pi
@@ -259,6 +267,15 @@ re-verification.
 ADR 0008 closed the supervising list in `CONTEXT.md`. A supervising candidate
 declined under that rule is recorded here with its date and reason, so the next
 session that thinks of it reads the answer instead of judging it from scratch.
+
+### Register Pi terminal resume commands in hcn
+
+Declined 2026-12-04 while checking #524 on Pi 1.8.0. A live PTY probe
+observed Pi register an OSC 7577 command with its session, profile and
+restriction flags, then clear it on exit. Terminal trust and relaunch policy
+belongs to the caller across processes. An hcn registrar would duplicate Pi's
+native mechanism and widen frozen supervision. See the
+[probe findings](.evidence/pi-follow-ups/findings.md).
 
 ### Probe the public output channel for a vanished consumer
 

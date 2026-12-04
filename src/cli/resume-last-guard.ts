@@ -32,6 +32,7 @@ export interface ResumeLastNoticeInputs {
   readonly cwd: string;
   /** Home for root expansion; defaults to the env, else the process home. */
   readonly home?: string;
+  readonly argv?: readonly string[];
 }
 
 /** The store root for the scope: descriptor data first, the shared
@@ -47,9 +48,10 @@ export const resumeLastStoreRoot = (
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly cwd: string;
     readonly home: string;
+    readonly argv?: readonly string[];
   },
 ): string =>
-  resolveStoreRoot(h, { env: opts.env, cwd: opts.cwd, home: opts.home }) ??
+  resolveStoreRoot(h, opts) ??
   transcriptStoreRoot(h.name, {
     env: opts.env,
     cwd: opts.cwd,
@@ -124,7 +126,7 @@ export const resumeLastNoticesFor = (
 ): ResumeLastNotices => {
   const home = opts.home ?? opts.env.HOME ?? opts.env.USERPROFILE ?? homedir();
   const cwd = resumeLastScopeCwd(opts.cwd);
-  const root = resumeLastStoreRoot(h, { env: opts.env, cwd, home });
+  const root = resumeLastStoreRoot(h, { ...opts, cwd, home });
   const messages: string[] = [
     resumeLastWarning(h, cwd),
     `hcn: --resume-last store root ${root} for scope ${cwd}`,

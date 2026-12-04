@@ -779,7 +779,12 @@ export interface HarnessDescriptor {
      * carry `{cwdSlug}` when the harness files per-cwd under that root
      * but not under another (pi). Absent on harnesses whose root is a
      * fixed home path. */
-    readonly rootEnv?: ReadonlyArray<{ readonly name: string; readonly suffix: string }>;
+    readonly rootEnv?: ReadonlyArray<{
+      /** Native directory option overriding this environment entry. */
+      readonly flag?: string;
+      readonly name: string;
+      readonly suffix: string;
+    }>;
     /** Fallback root when no `rootEnv` entry is set, with `{home}` and
      * `{cwdSlug}` expanded. */
     readonly defaultRoot?: string;

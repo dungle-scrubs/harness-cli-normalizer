@@ -54,6 +54,36 @@ describe("RFC-06 Phase 3: store-root and scope-dir resolution", () => {
     );
   });
 
+  test("Pi native --agent-dir outranks its environment entry, retaining session override precedence", () => {
+    const opts = {
+      argv: ["pi", "--agent-dir", "/first", "--agent-dir", "relative profile"],
+      cwd,
+      env: { PI_CODING_AGENT_DIR: "/ignored" },
+      home,
+    };
+    expect(resumeLastStoreRoot(piCli, opts)).toBe(
+      "/tmp/ws-main/relative profile/sessions/--tmp-ws-main--",
+    );
+    expect(
+      resumeLastStoreRoot(piCli, {
+        ...opts,
+        env: { ...opts.env, PI_CODING_AGENT_SESSION_DIR: "/flat" },
+      }),
+    ).toBe("/flat");
+    expect(
+      resumeLastStoreRoot(piCli, {
+        ...opts,
+        argv: ["pi", "--", "--agent-dir", "/literal-prompt"],
+      }),
+    ).toBe("/ignored/sessions/--tmp-ws-main--");
+    expect(
+      resumeLastStoreRoot(piCli, {
+        ...opts,
+        argv: ["pi", "--agent-dir", "~/profile"],
+      }),
+    ).toBe("/tmp/fake-home/profile/sessions/--tmp-ws-main--");
+  });
+
   test("Pi flat session overrides keep reads and listings inside the selected directory", () => {
     const opts = {
       env: { PI_CODING_AGENT_SESSION_DIR: "/flat", PI_CODING_AGENT_DIR: "/ignored" },

@@ -1,0 +1,3 @@
+{"type":"extension_ui_request","id":"d67a11e4-7ec3-4788-8057-45ce54c12733","method":"select","title":"Permission probe","options":["Allow","Block"],"timeout":1000}
+{"type":"extension_ui_request","id":"1e3f561a-ade5-4f52-a522-856ce1bbce8a","method":"input","title":"Login probe","placeholder":"value","timeout":1000}
+{"type":"extension_ui_request","id":"7e9a7afc-e4c8-4018-ae3b-7bd9ebd7c919","method":"select","title":"Question probe","options":["A","B"],"timeout":1000}

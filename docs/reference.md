@@ -110,6 +110,12 @@ session (another run's session, including a killed, failed, or unrelated
 run's). On claude the announced id is the fork id, never the source id.
 Callers that need strict continuation store ids and use `--resume`.
 
+For Pi runs, native passthrough `-- --agent-dir <dir>` also selects the
+profile used by the named-resume guard and resume-last store diagnostic.
+It overrides `PI_CODING_AGENT_DIR`; a nonempty `PI_CODING_AGENT_SESSION_DIR`
+still takes precedence for session storage. Relative flag paths resolve from
+the spawn cwd. Transcript commands select the profile through the environment.
+
 ## Defaults, config, provenance
 
 Every launch resolves through one precedence chain:
