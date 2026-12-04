@@ -8,10 +8,9 @@
  * CLAUDE_CONFIG_DIR and a dummy key against a loopback mock that answered
  * every /v1/messages with the documented 429 body, 2026-12-04; the excerpt
  * in test/fixtures/harnesses/claude-spend-limit.ndjson is that capture's
- * init, api_retry, synthetic assistant and result records, byte-identical
- * (the init is the fresh-config one: bundled skills and builtin plugins
- * only, no operator configuration). The
- * mock's message text is synthetic; the classification reads only the
+ * api_retry, synthetic assistant and result records, byte-identical;
+ * init and hook records are omitted because they can carry operator
+ * configuration. The mock's message text is synthetic; classification reads only the
  * documented api_error_code field, never the prose, because the real
  * gateway's message text has not been observed.
  */

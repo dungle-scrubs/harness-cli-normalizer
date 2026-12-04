@@ -468,11 +468,14 @@ describe("harness fixture replay (F-20)", () => {
     identities?: number;
   }> = [
     { file: "claude.ndjson", harness: "claude", exitCode: 0, nonError: true },
-    // #519: mock-429 capture (a loopback mock answering with the documented
-    // spend-limit body; fresh empty CLAUDE_CONFIG_DIR). The turn failed at
-    // the API, so the replay carries one identity and no content; the
-    // dedicated interpretation test asserts the usage-limit classification.
-    { file: "claude-spend-limit.ndjson", harness: "claude", exitCode: 1, nonError: false },
+    // #519: mock-429 excerpt omits init and hooks, so it has no identity.
+    {
+      file: "claude-spend-limit.ndjson",
+      harness: "claude",
+      exitCode: 1,
+      nonError: false,
+      identities: 0,
+    },
     { file: "codex.ndjson", harness: "codex", exitCode: 0, nonError: true },
     { file: "codex-tool.ndjson", harness: "codex", exitCode: 0, nonError: true },
     { file: "codex-filetool.ndjson", harness: "codex", exitCode: 0, nonError: true },
