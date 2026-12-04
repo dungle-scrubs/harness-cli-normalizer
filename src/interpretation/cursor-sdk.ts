@@ -649,8 +649,9 @@ const cursorSdkConnectionWarning = (record: Record<string, unknown>): ContentEve
  * carries. The descriptor's `sdk-open-line` fact owns the render: an
  * explicit selection (validated upstream by the argv builders, against
  * the fact's own values) replaces the fact's curated default
- * wholesale, exactly as claude's argv flag does; `project` alone is the
- * opt-out of the user's own Cursor settings. A harness with no fact, or
+ * wholesale, exactly as claude's argv flag does. `project` alone registers
+ * no user-level hooks; skills still load and rule exclusion is unverified.
+ * A harness with no fact, or
  * the native argv arm, renders nothing on the wire - its own refusal
  * path already spoke. */
 export const cursorSdkSettingSources = (

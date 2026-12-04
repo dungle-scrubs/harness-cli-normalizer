@@ -236,14 +236,11 @@ no normalized Cursor `--sandbox` and no
 prints the exact mapping in its `sdk` block.
 
 Settings: `--setting-sources project,user` (run and session alike) selects
-the ambient Cursor settings scopes the SDK loads. A bare run or session
-keeps the lane's `project,user` default - the user's own Cursor rules
-and global hooks load; `--setting-sources project` opts out of them (the
-SDK loads no user-level hook registrations or user rules under project
-alone). The SDK's AgentSkills service loads the user's skill roots
-regardless of the selection - that service is not governed by
-settingSources. hcn exposes only the two scopes the lane pins; the SDK's
-own team/mdm/plugins/all scopes are not exposed.
+the SDK's scope selection. A bare run or session keeps `project,user`.
+With `project` alone, no user-level hooks register. User skills still load.
+User-level rule exclusion is unverified; the rule-service log lines are
+identical in both captures. hcn exposes only `project` and `user`; the SDK's
+team/mdm/plugins/all scopes are not exposed.
 
 Live output: a running shell tool call's output streams as `tool-output`
 events (one per chunk, in order, stdout/stderr split where the SDK reports
@@ -264,8 +261,8 @@ it cannot express - the permission options (`--access`, `--tools`,
 spawns, with the same refusal shape a harness with no session permission
 dimension gives; a bare Cursor session runs at the SDK's native defaults
 (writable tools, sandbox off), and `--setting-sources project,user` selects
-the SDK's scopes on the open line (`project` alone opts out of the user's own
-Cursor settings). The SDK can raise a native `request` (approval or
+the SDK's scopes on the open line. With `project` alone, no user-level hooks
+register. User skills still load. User-level rule exclusion is unverified. The SDK can raise a native `request` (approval or
 input) that has no reply API; hcn reports it as an error event it cannot
 answer - handle it through native hooks or hcn's question protocol, never by
 adding `--autonomy` on your own.

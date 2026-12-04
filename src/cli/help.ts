@@ -172,10 +172,11 @@ Options:
                             cursor: project, user. Non-empty, no repeats;
                             selects which settings scopes the child loads
                             (claude renders its --setting-sources flag,
-                            cursor rides the SDK open line - project
-                            alone opts out of the user's own Cursor
-                            settings). A bare run keeps each harness's
-                            own default. Other harnesses refuse it;
+                            cursor rides the SDK open line). On cursor,
+                            project alone registers no user-level hooks.
+                            User skills still load. User-level rule
+                            exclusion is unverified. A bare run keeps
+                            each harness's default. Other harnesses refuse it;
                             --no-extensions (claude; pins the same flag
                             to project) refuses together with it.
                             No config key
@@ -397,8 +398,9 @@ ${DENIAL_COUNT_HELP}
                             (claude: project; cursor: project,user). A
                             host standing in for an interactive user
                             usually wants the user's scopes included. On
-                            cursor, project alone opts out of the
-                            user's own Cursor settings. Other harnesses
+                            cursor, project alone registers no user-level hooks.
+                            User skills still load. User-level rule
+                            exclusion is unverified. Other harnesses
                             refuse it (exit 2)
   --memory                  Use native memory settings for the session spawn;
                             remove hcn's memory-off override

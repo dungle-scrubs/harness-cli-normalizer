@@ -145,7 +145,7 @@ describe("hcn run cursor (built CLI, fake SDK worker)", () => {
     }
   });
 
-  test("--setting-sources selects the SDK's scopes: project alone opts out of the user's own settings (#521)", async () => {
+  test("--setting-sources forwards Cursor scopes; project alone suppresses user hooks (#521)", async () => {
     for (const [args, expected] of [
       [["--setting-sources", "project"], ["project"]],
       [

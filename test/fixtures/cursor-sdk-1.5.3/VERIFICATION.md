@@ -47,8 +47,10 @@ in the descriptor remain anchored to agent 2026.10.01-e373342.
   and completed tool_call records; the project capture ran with
   `--setting-sources project` and its stderr holds no [hooks] registrations,
   while the default capture holds seven (the operator's global hook
-  registrations, redacted) - the opt-out, observed through the SDK's own
-  logging. Operator configuration is the only redaction, as above.
+  registrations, redacted). This verifies hook registration only. User skills
+  still load. User-level rule exclusion is unverified because the rule-service
+  log lines are identical in both captures. Operator configuration is the only
+  redaction, as above.
 
 ## What this anchor does not establish
 

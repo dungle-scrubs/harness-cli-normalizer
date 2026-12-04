@@ -316,7 +316,8 @@ describe("worker wire encoders", () => {
 
   test("cursorSdkSettingSources resolves the descriptor's SDK arm and nothing else (#521)", () => {
     // The SDK arm: an explicit selection replaces the default wholesale -
-    // `project` alone is the opt-out of the user's own Cursor settings.
+    // `project` alone registers no user-level hooks. This test proves
+    // option forwarding, not user-rule or skill exclusion.
     expect(cursorSdkSettingSources(cursorCli, ["project"])).toEqual(["project"]);
     expect(cursorSdkSettingSources(cursorCli)).toEqual(["project", "user"]);
     // A harness without the fact (the argv arm, a null fact) renders

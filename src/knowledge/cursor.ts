@@ -742,12 +742,10 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // current caller asked for them. `defaults` is the worker's pinned
   // selection, project plus user, so a bare run keeps loading exactly what
   // it loaded before the fact existed. Verified live on 1.5.3 (worker
-  // driven per open-line selection): `project` alone loads no user-level
-  // hook registrations (0 vs 7 [hooks] log lines with the user source on)
-  // and no user-level Cursor rules; the SDK's own AgentSkills service
-  // still loads the user's skill roots whatever the selection - that
-  // service is not governed by settingSources, and hcn forwards the
-  // selection exactly as the SDK takes it.
+  // driven per open-line selection): `project` alone registers no
+  // user-level hooks (0 vs 7 [hooks] lines with the user source on).
+  // User skills still load. User-level rule exclusion is unverified:
+  // the rule-service log lines are identical in both captures.
   settingSources: {
     kind: "sdk-open-line",
     values: ["project", "user"],

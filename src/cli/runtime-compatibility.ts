@@ -48,8 +48,8 @@ export async function runtimeCompatibility(
     /** Issue #521: present when the descriptor declares the SDK
      * setting-source fact. `values` is the closed selection the CLI's
      * --setting-sources accepts; `default` is the effective selection a
-     * bare run carries; `projectOnly` is the opt-out of the user's own
-     * settings. */
+     * bare run carries; `projectOnly` registers no user-level hooks. User
+     * skills still load; user-level rule exclusion is unverified. */
     readonly settingSources?: {
       readonly values: readonly string[];
       readonly default: readonly string[] | undefined;
@@ -132,7 +132,7 @@ export async function runtimeCompatibility(
               autonomy: cursorSdkAccessRestriction({ autonomy: true }),
             },
             // Issue #521: the setting-source scopes the open line can
-            // select, and the effective selection each of bare and opt-out
+            // select, and the effective selection each of bare and project-only
             // runs carries - the same facts the CLI's --setting-sources
             // validates against.
             ...(harness.settingSources?.kind === "sdk-open-line"

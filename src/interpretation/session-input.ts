@@ -325,8 +325,8 @@ export const encodeIdentityProbe = (
  * rides alongside the resolved model slug for the same reason it does on
  * a one-shot open: a tier the CLI grammar folds onto the bare slug would
  * otherwise run at the catalog's own default. Issue #521: the setting-source
- * selection rides here too - `project` alone is the opt-out of the user's
- * own Cursor settings. */
+ * selection rides here too. `project` alone registers no user-level hooks;
+ * skills still load and user-level rule exclusion is unverified. */
 export const encodeCursorSdkIdentityProbe = (opts?: {
   readonly sessionId?: string;
   readonly isResume?: boolean;

@@ -314,9 +314,11 @@ case "$help_run" in
   *"--setting-sources"*)
     require "hcn run --help (setting sources)" "$help_run" \
       "Claude:" "user, project, local" "cursor: project, user" \
-      "no repeats" "alone opts out" "No config key"
+      "no repeats" "project alone registers no user-level hooks" \
+      "User skills still load" "User-level rule" "exclusion is unverified" "No config key"
     require "hcn session --help (setting sources)" "$help_session" \
-      "claude: project; cursor: project,user" "project alone opts out"
+      "claude: project; cursor: project,user" "project alone registers no user-level hooks" \
+      "User skills still load" "User-level rule" "exclusion is unverified"
     ;;
   *)
     if [ "${CHECK_CLAIMS_REQUIRE_SESSION_CONTROLS:-0}" = 1 ]; then

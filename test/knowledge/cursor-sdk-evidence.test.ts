@@ -123,7 +123,7 @@ test("the #521 shell-stream captures carry live tool output chunks, decoded in o
   }
 });
 
-test("the #521 setting-source contrast pair shows the opt-out in the SDK's own logging", () => {
+test("the #521 setting-source contrast pair shows no user hook registrations under project", () => {
   const stderrOf = (name: string) => readFileSync(join(root, name), "utf8");
   const linesOf = (text: string) => text.split("\n").filter((line) => line.includes("[hooks]"));
   // The default capture loads the operator's global hook registrations
