@@ -49,7 +49,7 @@ npm install -g @dungle-scrubs/harness-cli-normalizer
 ```console
 $ hcn ls
 claude@2.1.336 (npm:@anthropic-ai/claude-code)
-codex@0.173.0 (npm:@openai/codex)
+codex@0.174.0 (npm:@openai/codex)
 pi@1.8.0 (npm:@earendil-works/pi-coding-agent)
 muse@1.4.25 (installed:muse)
 cursor@1.5.3 (npm:@cursor/sdk)
