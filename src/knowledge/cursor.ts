@@ -744,8 +744,9 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // it loaded before the fact existed. Verified live on 1.5.3 (worker
   // driven per open-line selection): `project` alone registers no
   // user-level hooks (0 vs 7 [hooks] lines with the user source on).
-  // User skills still load. User-level rule exclusion is unverified:
-  // the rule-service log lines are identical in both captures.
+  // User skills still load. A rule file in ~/.cursor/rules loaded under
+  // neither scope while a workspace rule loaded under both (2026-12-04,
+  // .evidence/cursor-user-rules); account-level User Rules are untested.
   settingSources: {
     kind: "sdk-open-line",
     values: ["project", "user"],

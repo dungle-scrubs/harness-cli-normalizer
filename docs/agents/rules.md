@@ -16,7 +16,7 @@
 
 | Rule | Enforcement | Proof |
 | --- | --- | --- |
-| Cursor `--setting-sources project` claims cover verified user-hook suppression only. User skills still load; exclusion of user-level rules is unverified. | `test/skill/cursor-settings-contract.test.ts` checks the README, help, reference docs, skill notes and descriptor for these qualifications and rejects the reviewed broad exclusion claims. `check-claims.sh` checks the same limits in built help. | The contract test rejects the broad settings and rule-exclusion statements from PR #546 beside otherwise correct caveats. The committed contrast captures show zero versus seven hook registrations, but identical rule-service logs. |
+| Cursor `--setting-sources project` claims cover verified user-hook suppression only. User skills still load; a `~/.cursor/rules` file loaded under neither scope, and account-level User Rules are untested. | `test/skill/cursor-settings-contract.test.ts` checks the README, help, reference docs, skill notes and descriptor for these qualifications and rejects the reviewed broad exclusion claims. `check-claims.sh` checks the same limits in built help. | The contract test rejects the broad settings and rule-exclusion statements from PR #546 beside otherwise correct caveats. The committed contrast captures show zero versus seven hook registrations; `.evidence/cursor-user-rules` records the rule-file canary. |
 
 ## Placement boundary
 

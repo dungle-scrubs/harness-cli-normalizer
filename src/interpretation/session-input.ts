@@ -326,7 +326,8 @@ export const encodeIdentityProbe = (
  * a one-shot open: a tier the CLI grammar folds onto the bare slug would
  * otherwise run at the catalog's own default. Issue #521: the setting-source
  * selection rides here too. `project` alone registers no user-level hooks;
- * skills still load and user-level rule exclusion is unverified. */
+ * skills still load. A ~/.cursor/rules file loaded under neither scope;
+ * account-level User Rules are untested. */
 export const encodeCursorSdkIdentityProbe = (opts?: {
   readonly sessionId?: string;
   readonly isResume?: boolean;

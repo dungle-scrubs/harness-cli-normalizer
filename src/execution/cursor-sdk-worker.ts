@@ -121,8 +121,9 @@ export interface CursorSdkOpenRequest {
   readonly sandbox?: boolean;
   /** Issue #521: the ambient-settings scopes the agent loads. Absent
    * keeps the SDK-lane default below (project plus user); `project`
-   * alone registers no user-level hooks. Skills still load; user-level
-   * rule exclusion is unverified. */
+   * alone registers no user-level hooks. Skills still load. A
+   * ~/.cursor/rules file loaded under neither scope; account-level
+   * User Rules are untested. */
   readonly settingSources?: readonly string[];
 }
 
