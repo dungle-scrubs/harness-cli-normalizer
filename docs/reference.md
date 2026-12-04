@@ -1651,10 +1651,16 @@ reviewer replaces older authority with unknown. A settings update without its
 required reviewer also yields unknown. The fingerprint includes this facet.
 
 Recorded permissions are observations, not a promise that headless resume can
-preserve them. In Codex 0.154.0, a disposable native probe changed `on-request`
-to `never` during `exec resume`, with the read-only sandbox unchanged. The
-verified settings flag below restores model, effort and provider only. It does
-not restore the recorded approval policy or native permission profile.
+preserve them. Codex 0.174.0 inherits saved approval policy and reviewer during
+`exec resume` unless explicitly overridden (upstream #63515). A live probe
+preserved `on-request` with reviewer `user`, while the saved effort changed from
+`high` to `xhigh`. The model-settings restoration below is still needed.
+See [the probe evidence](../.evidence/codex-followups/README.md).
+Codex exec warns when a human reviewer is required and rejects requests that
+need interactive approval. The verified settings flag restores model, effort
+and provider only; it does not restore the recorded approval policy or native
+permission profile. The native-approvals channel remains the supported way to
+forward interactive decisions.
 
 The fingerprint identifies this read, including file identity and metadata. Use
 it to require the same source when resuming:

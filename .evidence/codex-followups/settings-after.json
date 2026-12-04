@@ -1,0 +1,29 @@
+{
+  "sessionId": "01a23fc3-f0c0-7b00-8de0-4aa6d4ee1d67",
+  "settings": [
+    {
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "approval_policy": "on-request",
+      "approvals_reviewer": "user",
+      "sandbox_policy": {
+        "type": "workspace-write",
+        "network_access": true,
+        "exclude_tmpdir_env_var": false,
+        "exclude_slash_tmp": false
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "approval_policy": "on-request",
+      "approvals_reviewer": "user",
+      "sandbox_policy": {
+        "type": "workspace-write",
+        "network_access": true,
+        "exclude_tmpdir_env_var": false,
+        "exclude_slash_tmp": false
+      }
+    }
+  ]
+}
