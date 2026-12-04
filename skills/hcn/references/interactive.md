@@ -88,8 +88,12 @@ and unsupported harnesses refuse. In builds listing Pi, use the same command
 with `pi` to restore its saved model, effort and provider. The same flag works
 with inspect --argv or --runtime.
 This flag restores model settings only; it does not restore recorded approval or
-permission policies. Codex exec can change a recorded `on-request` approval
-policy to `never`. Preserve the caller's native authority and hold any automatic
+permission policies. Codex 0.174.0 inherits the saved approval policy and reviewer
+on resume unless explicitly overridden. Exec warns when a human reviewer is
+required and rejects requests that need interactive approval. Saved effort can
+still change on a bare resume, so the model-settings restoration remains needed.
+Use the [native-approvals channel](native-approvals.md) to forward interactive
+decisions. Preserve the caller's native authority and hold any automatic
 continuation whose permissions have not been independently verified.
 
 `native-settings-changed` means the source fingerprint no longer matches;
