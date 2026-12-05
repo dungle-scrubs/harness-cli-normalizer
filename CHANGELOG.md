@@ -5,6 +5,48 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.3](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.2...v0.10.3) (2026-12-05)
+
+
+### Added
+
+* stream Cursor shell output and expose native settings scopes ([#546](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/546)) ([b129cf0](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b129cf099b1578d6302c5a2fa8acc7cee1e7bbe7))
+
+
+### Fixed
+
+* antigravity unknown resume id classifies native; nightly job reads agy changelog ([#541](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/541)) ([8c7811b](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/8c7811b0da15cd751fdd6853221044943205d205))
+* **ci:** approve the release pull request's own runs ([#536](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/536)) ([895bb86](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/895bb867ee50de9510f3969ce7b1892495c23f78))
+* classify Claude spend limits and correct shell hook provenance ([#545](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/545)) ([b74996c](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b74996c7558e51904967b9d99bb9d0432489d973))
+* classify Codex API spend caps as usage limits ([#550](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/550)) ([e065c4f](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e065c4fdb2119aa169189624bbbc3fdf4cdf5197))
+* honor pi agent directory in resume lookup ([#543](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/543)) ([a7761d4](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/a7761d422bc6191edb5dc473c0ee8025312a441a))
+* re-verify claude against 2.1.334 ([602c2f3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/602c2f3d9b81936e727f893e70dd72120b050383))
+* re-verify claude against 2.1.334 ([#531](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/531)) ([602c2f3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/602c2f3d9b81936e727f893e70dd72120b050383))
+* re-verify claude against 2.1.336 ([d70c8d3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/d70c8d3d7645a01f97f448ccd3d12471d90f7454))
+* re-verify claude against 2.1.336 ([#539](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/539)) ([d70c8d3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/d70c8d3d7645a01f97f448ccd3d12471d90f7454))
+* re-verify codex against 0.173.0 ([ea2b390](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ea2b390f9f56dc77534ad5b075a068cb8e2b1224))
+* re-verify codex against 0.173.0 ([#533](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/533)) ([ea2b390](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ea2b390f9f56dc77534ad5b075a068cb8e2b1224))
+* re-verify codex against 0.174.0 ([91a3a34](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/91a3a347fb874b4117c1876d2a750725d1843b7b))
+* re-verify codex against 0.174.0 ([#544](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/544)) ([91a3a34](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/91a3a347fb874b4117c1876d2a750725d1843b7b))
+* re-verify cursor against @cursor/sdk 1.5.4 ([#542](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/542)) ([2c12a13](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/2c12a1386840fb4066d157aaca7d82a60d380f43))
+* re-verify pi against 1.8.0 ([#540](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/540)) ([e43674e](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e43674e34062bc8bd90ce3713109ebf0f821ff85))
+* **scripts:** read .claude/rules and the gemini and opencode subfolders in the leak check ([#537](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/537)) ([2e5ca3e](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/2e5ca3e26ecdd3a3ca6c1093868737e174379d92))
+
+
+### Changed
+
+* attribute Claude's MCP-resource tools to the MCP server set ([#548](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/548)) ([37be8c6](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/37be8c639a3b41271e50ac0797a0dc6560ef4c91))
+* **deps-dev:** bump @biomejs/biome from 2.6.8 to 2.6.9 ([#527](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/527)) ([6881bf5](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/6881bf53938b78a6125579846b29d87657ed07d0))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.11 ([#526](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/526)) ([c23536b](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/c23536ba2d5fe4e9f1eade95aacea811dc74c0e4))
+* **deps-dev:** bump lefthook from 2.2.2 to 2.2.4 ([#525](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/525)) ([5021aea](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/5021aea9f041648da5ce6efe05148560c02c0ddc))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 ([#528](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/528)) ([0cfcfd7](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/0cfcfd77842f287db5718dfc4025dcaf77f61b17))
+* **deps:** override zod to 4.6.7 for a memory exhaustion advisory ([#538](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/538)) ([99050bb](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/99050bb9dbdaf56f0c265ed22917df0f5e93ee11))
+* list the rechecks that wait on Claude, Pi and Muse ([#551](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/551)) ([7e81be4](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/7e81be4b4ef9bca76ee6a0fa5c0bd61952e6b8cb))
+* move public macOS snapshot builds to hosted runners ([#534](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/534)) ([98b6534](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/98b6534cd91b9dfb713aab58107945fa525d65b5))
+* retain Codex settings restoration after 0.174.0 probes ([#547](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/547)) ([c1bebc6](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/c1bebc663348ac11b6c1c0ad71616754ffc9c5b6))
+* run the runner-policy guard on release pull requests ([#535](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/535)) ([3c3b675](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/3c3b675e5c2e232bb42f68efcb2e62b1dc10150d))
+* state that a user-level Cursor rule file does not load ([#549](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/549)) ([cd557fc](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/cd557fcb6984dc32a988e4925bb1085d55b58d22))
+
 ## [0.10.2](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.1...v0.10.2) (2026-12-03)
 
 
