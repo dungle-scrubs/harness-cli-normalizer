@@ -1,0 +1,173 @@
+[
+  {
+    "label": "api_key-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "api_key-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "api_key-run",
+    "exitCode": 1,
+    "limits": [],
+    "failures": ["task"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "failed",
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "api_key-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": ["task", "task"],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "crash",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "clean"
+    }
+  },
+  {
+    "label": "project-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "project-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "project-run",
+    "exitCode": 1,
+    "limits": [],
+    "failures": ["task"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "failed",
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API project has reached its spend limit.) - surface to caller, do not auto-route"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "project-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": ["task", "task"],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "crash",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API project has reached its spend limit.) - surface to caller, do not auto-route"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "clean"
+    }
+  },
+  {
+    "label": "organization-native-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "organization-native",
+    "exitCode": 1,
+    "limits": [],
+    "failures": []
+  },
+  {
+    "label": "organization-run",
+    "exitCode": 1,
+    "limits": [],
+    "failures": ["task"],
+    "done": {
+      "kind": "done",
+      "exitCode": 1,
+      "cause": "failed",
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API organization has reached its spend limit.) - surface to caller, do not auto-route"
+      },
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      }
+    }
+  },
+  {
+    "label": "organization-session",
+    "exitCode": 0,
+    "limits": [],
+    "failures": ["task", "task"],
+    "done": {
+      "kind": "done",
+      "exitCode": null,
+      "cause": "crash",
+      "escalation": {
+        "mode": "none",
+        "detection": "none"
+      },
+      "failure": {
+        "class": "task",
+        "retryable": false,
+        "message": "Task failed (Your API organization has reached its spend limit.) - surface to caller, do not auto-route"
+      }
+    },
+    "closed": {
+      "kind": "closed",
+      "exitCode": 0,
+      "cause": "clean"
+    }
+  }
+]

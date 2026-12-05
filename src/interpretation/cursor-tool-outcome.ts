@@ -35,13 +35,27 @@ export const cursorDenialEvent = (tool: string, reason: string): ContentEvent =>
 });
 
 export type ToolOutcome =
-  | { readonly kind: "success"; readonly isError?: boolean }
+  | { readonly kind: "success"; readonly isError?: boolean; readonly exitCode?: number }
   | { readonly kind: "error"; readonly isError: true }
   | { readonly kind: "unknown" }
   | { readonly kind: "rejected"; readonly reason: string; readonly isError: true };
 
 const numberOr = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
+/** Cursor's shell tool: `shellToolCall` on the legacy CLI stream, `shell`
+ * on the SDK's. Only its exitCode is a command's exit status (ADR 0015). */
+const SHELL_TOOLS: ReadonlySet<string> = new Set(["shellToolCall", "shell"]);
+
+/** A success outcome holds the `exitCode` key only when a shell result
+ * reported its status, so `outcomeExit` can read the key's presence. */
+const shellExit = (toolName: string, exitCode: number | undefined): { exitCode?: number } =>
+  SHELL_TOOLS.has(toolName) && exitCode !== undefined ? { exitCode } : {};
+
+/** A settled outcome's exit status as a tool-result field: present only on
+ * a shell success that reported one, for both cursor readers. */
+export const outcomeExit = (outcome: ToolOutcome | null): { exitCode?: number } =>
+  outcome !== null && "exitCode" in outcome ? { exitCode: outcome.exitCode } : {};
 
 /** The settled outcome of a cursor native tool call (rejected / error /
  * success / unknown). `call` carries the record's raw result payload -
@@ -63,7 +77,11 @@ export const cursorToolOutcome = (
   if (Object.hasOwn(result, "success")) {
     const exitCode = numberOr(readPath(result, "success.exitCode"));
     if (toolName === "shellToolCall" && exitCode === undefined) return { kind: "success" };
-    return { kind: "success", isError: exitCode !== undefined && exitCode !== 0 };
+    return {
+      kind: "success",
+      isError: exitCode !== undefined && exitCode !== 0,
+      ...shellExit(toolName, exitCode),
+    };
   }
   // The SDK wrapper: status success covers native shell success AND
   // failure, so a nonzero exitCode is the only failure signal; status
@@ -73,7 +91,11 @@ export const cursorToolOutcome = (
   // never a denial classified from its message prose.
   if (result.status === "success") {
     const exitCode = numberOr(readPath(result, "value.exitCode"));
-    return { kind: "success", isError: exitCode !== undefined && exitCode !== 0 };
+    return {
+      kind: "success",
+      isError: exitCode !== undefined && exitCode !== 0,
+      ...shellExit(toolName, exitCode),
+    };
   }
   if (result.status === "error") return { kind: "error", isError: true };
   return { kind: "unknown" };

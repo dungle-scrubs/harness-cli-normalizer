@@ -49,7 +49,7 @@ export const defaultDescriptors = (): DescriptorSet => SHARED_DESCRIPTORS;
  * the spawn boundary event without re-deriving it. */
 export const matcherOverridesOf = new WeakMap<
   HarnessDescriptor,
-  { limit: number; auth: number; trust: number }
+  { limit: number; auth: number; trust: number; resumeRefusal: number }
 >();
 
 export class OverrideRefusalError extends Error {
@@ -193,8 +193,11 @@ const validateMatchers = (desc: HarnessDescriptor, path: string, harness: string
   const authMatchers = (desc as unknown as { authMatchers: readonly unknown[] }).authMatchers;
   // RFC-05: trust matchers compile under the same bounds as every other
   // wall, so a crafted override cannot widen trust detection into a
-  // backtracking hazard. Harnesses without the field skip it.
+  // backtracking hazard. Harnesses without the field skip it. The resume
+  // refusal matchers follow the same rule for the same reason.
   const trustMatchers = (desc as unknown as { trustMatchers?: readonly unknown[] }).trustMatchers;
+  const resumeRefusalMatchers = (desc as unknown as { resumeRefusalMatchers?: readonly unknown[] })
+    .resumeRefusalMatchers;
   if (trustMatchers !== undefined) {
     if (!Array.isArray(trustMatchers)) {
       throw new OverrideRefusalError(path, `trust matcher section must be an array`, harness);
@@ -213,6 +216,32 @@ const validateMatchers = (desc: HarnessDescriptor, path: string, harness: string
       const obj = m as Record<string, unknown>;
       if (typeof obj.pattern !== "string") {
         throw new OverrideRefusalError(path, `trust matcher must have pattern`, harness);
+      }
+      validateMatcherPattern(obj.pattern, obj.flags as string | undefined, path, harness);
+    }
+  }
+  if (resumeRefusalMatchers !== undefined) {
+    if (!Array.isArray(resumeRefusalMatchers)) {
+      throw new OverrideRefusalError(
+        path,
+        `resume refusal matcher section must be an array`,
+        harness,
+      );
+    }
+    if (resumeRefusalMatchers.length > MAX_MATCHERS_PER_KIND) {
+      throw new OverrideRefusalError(
+        path,
+        `more than ${MAX_MATCHERS_PER_KIND} resume refusal matchers`,
+        harness,
+      );
+    }
+    for (const m of resumeRefusalMatchers) {
+      if (!isPlain(m as unknown as Record<string, unknown>)) {
+        throw new OverrideRefusalError(path, `resume refusal matcher must be an object`, harness);
+      }
+      const obj = m as Record<string, unknown>;
+      if (typeof obj.pattern !== "string") {
+        throw new OverrideRefusalError(path, `resume refusal matcher must have pattern`, harness);
       }
       validateMatcherPattern(obj.pattern, obj.flags as string | undefined, path, harness);
     }
@@ -305,11 +334,20 @@ export const parseOverrides = (jsonText: string, path: string): DescriptorSet =>
     const trustChanged =
       (nextTrust === undefined) !== (baseTrust === undefined) ||
       JSON.stringify(nextTrust ?? []) !== JSON.stringify(baseTrust ?? []);
-    if (limitChanged || authChanged || trustChanged) {
+    const nextResumeRefusal = (next as unknown as { resumeRefusalMatchers?: readonly unknown[] })
+      .resumeRefusalMatchers;
+    const baseResumeRefusal = (
+      defaultsForHarness as unknown as { resumeRefusalMatchers?: readonly unknown[] }
+    ).resumeRefusalMatchers;
+    const resumeRefusalChanged =
+      (nextResumeRefusal === undefined) !== (baseResumeRefusal === undefined) ||
+      JSON.stringify(nextResumeRefusal ?? []) !== JSON.stringify(baseResumeRefusal ?? []);
+    if (limitChanged || authChanged || trustChanged || resumeRefusalChanged) {
       matcherOverridesOf.set(next, {
         limit: (next.limitMatchers as unknown as ReadonlyArray<unknown>).length,
         auth: (next.authMatchers as unknown as ReadonlyArray<unknown>).length,
         trust: nextTrust === undefined ? 0 : nextTrust.length,
+        resumeRefusal: nextResumeRefusal === undefined ? 0 : nextResumeRefusal.length,
       });
     }
     merged[name as HarnessName] = next;

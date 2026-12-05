@@ -69,6 +69,24 @@ describe("Antigravity descriptor", () => {
     });
   });
 
+  test("records the 1.5.16 resume aliases and the 1.5.20 error-on-unknown contract", () => {
+    // `-r` and `--resume` do the same as `--conversation` (1.5.16
+    // changelog; both verified quota-free on the installed 1.5.23 by the
+    // identical unknown-id error).
+    expect(antigravityCli.resume.aliases).toEqual(["-r", "--resume"]);
+    for (const flag of ["-r", "--resume"]) {
+      expect(parseResumeCommand([antigravityCli], `agy ${flag} ${id}`)).toEqual({
+        harness: "antigravity",
+        sessionId: id,
+        autonomy: false,
+      });
+    }
+    // Since 1.5.20 an unknown id errors instead of silently creating a
+    // fresh conversation, so the create-on-missing store guard does not
+    // apply and the harness's own refusal is the signal.
+    expect(antigravityCli.resume.onMissing).toBe("error");
+  });
+
   test("closes one-shot stdin so missing authentication cannot wait for OAuth input", () => {
     expect(antigravityCli.stdin).toBe("close-required");
   });

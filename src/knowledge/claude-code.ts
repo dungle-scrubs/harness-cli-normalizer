@@ -1,9 +1,9 @@
 /**
  * The claude-code descriptor: facts about the `claude` CLI as data, verified
- * against claude 2.1.333 (test/fixtures/claude-2.1.333), with prior-anchor
- * evidence in test/fixtures/claude-2.1.330, claude-2.1.329 and
- * test/fixtures/claude-2.1.312, and historical context/decode evidence in
- * test/fixtures/claude-2.1.288, claude-2.1.296 and claude-2.1.304, and the
+ * against claude 2.1.336 (test/fixtures/claude-2.1.336), with prior-anchor
+ * evidence in test/fixtures/claude-2.1.334, claude-2.1.333, claude-2.1.330,
+ * claude-2.1.329 and test/fixtures/claude-2.1.312, and historical context/decode evidence
+ * in test/fixtures/claude-2.1.288, claude-2.1.296 and claude-2.1.304, and the
  * 00-chat-substrate spike evidence (A-001, A-002, A-005). No process logic
  * lives here.
  *
@@ -31,7 +31,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   name: "claude",
   transcript: CLAUDE_TRANSCRIPT,
   bin: "claude",
-  verifiedAgainst: "2.1.333",
+  verifiedAgainst: "2.1.336",
   versionSource: { kind: "npm", package: "@anthropic-ai/claude-code" },
   launch: {
     baseFlags: ["-p"],
@@ -218,15 +218,19 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     forkFlag: "--fork-session",
   },
   // RFC-06: `-c, --continue` continues the most recent conversation
-  // (observed on 2.1.274, 2026-09-17). The fork half renders from the
-  // single contextInspection.forkFlag, always on this path.
+  // (observed on 2.1.274, 2026-09-17). Re-probed on 2.1.336 (2026-12-04):
+  // plain --continue with no session, and after corrupting the probe's own
+  // transcript, ran a fresh turn and exited 0. Subsequent fork and hcn
+  // runs in those same directories passed too, but could resume the fresh
+  // turn, so they do not independently test the missing-session case.
+  // The fork half renders from contextInspection.forkFlag on this path.
   // Claude's system records carry both edges: a `compacting` status opens
   // the pause and the `compact_boundary` record closes it with the counts.
   // A failed compaction reports through the status record's
   // `compact_result`. Claude has been observed sending two `compacting`
   // records for one compaction, so a counting consumer counts ends.
-  // Re-probed on 2.1.312, 2.1.329, 2.1.330 and 2.1.333
-  // (test/fixtures/claude-2.1.333): the same sequence, status=compacting,
+  // Re-probed on 2.1.312, 2.1.329, 2.1.330, 2.1.333, 2.1.334 and 2.1.336
+  // (test/fixtures/claude-2.1.336): the same sequence, status=compacting,
   // compact_result=success, compact_boundary, then the summary and the
   // answer.
   compactionReporting: {
@@ -247,6 +251,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // one-shot launch with no selection renders nothing, as it always has
   // (claude's own native default applies).
   settingSources: {
+    kind: "argv-flag",
     flag: "--setting-sources",
     values: ["user", "project", "local"],
     defaults: ["project"],
@@ -271,7 +276,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // re-emitted identity's observedOn from it.
   escalation: {
     supported: true,
-    observedOn: { harness: "claude", model: "sonnet", version: "2.1.333", date: "2026-12-02" },
+    observedOn: { harness: "claude", model: "sonnet", version: "2.1.336", date: "2026-12-04" },
   },
   turnOptions: {
     // CLAUDE_CODE_AUTO_COMPACT_WINDOW takes precedence over this flag.
@@ -420,11 +425,15 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "Grep", defaultEnabled: false, canonical: "grep" },
       { name: "LSP", defaultEnabled: true, canonical: null },
       { name: "ListAgents", defaultEnabled: true, canonical: null },
-      // Absent from the authenticated 2.1.333 init capture (two remote
-      // claude.ai MCP servers connected) where the 2.1.330 anchor listed
-      // all three alongside nine mostly local servers. The anchors' MCP
-      // server sets differ, so version-versus-configuration attribution
-      // stays open; defaultEnabled false matches the captured init list.
+      // Absent from the authenticated 2.1.333, 2.1.334 and 2.1.336 init
+      // captures (two remote claude.ai MCP servers connected) where the 2.1.330 anchor
+      // listed all three alongside nine mostly local servers. They follow the
+      // MCP server set, not the version: a controlled 2.1.336 pair
+      // (2026-12-04, .evidence/claude-followups), identical flags and cwd,
+      // lists none of them with an empty --mcp-config and all three with one
+      // stdio server that declares the resources capability (and the skills
+      // extension with directoryRead). defaultEnabled false matches a run
+      // with no such server.
       { name: "ListMcpResourcesTool", defaultEnabled: false, canonical: null },
       { name: "Monitor", defaultEnabled: true, canonical: null },
       { name: "NotebookEdit", defaultEnabled: true, canonical: null },
@@ -442,18 +451,21 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "TaskOutput", defaultEnabled: false, canonical: null },
       { name: "TaskStop", defaultEnabled: true, canonical: null },
       { name: "ToolSearch", defaultEnabled: true, canonical: null },
-      // Absent from the init tool list on 2.1.329, 2.1.330 and 2.1.333 even
-      // with --setting-sources "" (so operator settings are not the cause),
-      // and CLAUDE_CODE_DISABLE_WEB_FETCH is not set on the capture machine.
+      // Absent from the init tool list on 2.1.329, 2.1.330, 2.1.333,
+      // 2.1.334 and 2.1.336 even with --setting-sources "" (so operator settings are not
+      // the cause), and CLAUDE_CODE_DISABLE_WEB_FETCH is not set on the
+      // capture machine.
       // `--tools WebFetch --allowedTools WebFetch` together restored a
       // working fetch (observed 2026-11-21 on 2.1.330); the read access
       // preset names it in --tools.
-      // Claude's changelog from 2.1.312 to 2.1.333 records no default
-      // removal, and 2.1.323 notes organization policy can disable WebFetch,
-      // so the absence is most likely account or organization policy, not a
-      // harness default: an unauthenticated 2.1.333 probe (no policy could
-      // be fetched) listed WebFetch, while every authenticated capture omits
-      // it. defaultEnabled false matches the captured init list.
+      // Claude's changelog from 2.1.312 to 2.1.336 records no default
+      // removal, and 2.1.323 notes organization policy can disable WebFetch.
+      // A matched 2.1.336 pair (2026-12-04), with identical flags, cwd and
+      // empty --mcp-config, omits WebFetch when authenticated and lists it
+      // with a fresh unauthenticated config. This supports account or
+      // organization gating; changing config directories does not isolate
+      // the exact policy responsible.
+      // defaultEnabled false matches the captured init list.
       { name: "WebFetch", defaultEnabled: false, canonical: "web-fetch" },
       { name: "WebSearch", defaultEnabled: true, canonical: "web-search" },
       { name: "Workflow", defaultEnabled: true, canonical: null },

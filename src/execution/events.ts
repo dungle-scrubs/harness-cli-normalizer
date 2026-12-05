@@ -20,6 +20,7 @@ import type {
   BackgroundEvent,
   ToolDenial,
   ToolEvent,
+  ToolOutputEvent,
   ToolResultEvent,
 } from "../interpretation/content.js";
 import type { QuestionMode } from "../interpretation/question.js";
@@ -54,6 +55,7 @@ export type HarnessEvent =
   | NativeApprovalEvent
   | ToolEvent
   | ToolResultEvent
+  | ToolOutputEvent
   | UsageEvent
   | BackgroundEvent
   | {

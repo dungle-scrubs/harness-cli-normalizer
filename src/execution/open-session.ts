@@ -29,6 +29,7 @@ import {
   type SessionControlsCapability,
   sessionControlsOf,
 } from "../interpretation/capabilities.js";
+import { cursorSdkSettingSources } from "../interpretation/cursor-sdk.js";
 import { overflowIsEcho } from "../interpretation/overflow.js";
 import { composeEscalatedPrompt, type QuestionMode } from "../interpretation/question.js";
 import {
@@ -1340,6 +1341,10 @@ export const openSession = (
       model: sessionModel,
       effort: opts.effort,
       clientVersion: opts.clientVersion,
+      // Issue #521: the SDK open line carries the effective selection
+      // (explicit or the descriptor's project+user default), the same
+      // resolution a one-shot turn's open line applies.
+      ...(h.sdk != null ? { settingSources: cursorSdkSettingSources(h, opts.settingSources) } : {}),
     });
     if (probe !== null) {
       try {

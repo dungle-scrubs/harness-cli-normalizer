@@ -145,6 +145,145 @@ describe("hcn run cursor (built CLI, fake SDK worker)", () => {
     }
   });
 
+  test("--setting-sources forwards Cursor scopes; project alone suppresses user hooks (#521)", async () => {
+    for (const [args, expected] of [
+      [["--setting-sources", "project"], ["project"]],
+      [
+        ["--setting-sources", "user,project"],
+        ["user", "project"],
+      ],
+      [[], ["project", "user"]],
+    ] as const) {
+      const run = await runCliWithFakeSdk({
+        script: { agentId, sends: [sendOf({ status: "finished" })] },
+        args: ["run", "cursor", "--json", "--questions", "none", ...args, "--prompt", "fixture"],
+      });
+      try {
+        expect(run.status, `${args.join(" ")}: ${run.stderr}`).toBe(0);
+        const options = (run.calls[0] as { options?: Record<string, unknown> }).options;
+        expect((options?.local as Record<string, unknown> | undefined)?.settingSources).toEqual([
+          ...expected,
+        ]);
+      } finally {
+        run.cleanup();
+      }
+    }
+  });
+
+  test("live shell output streams as tool-output events; the completed call still reports once (#521)", async () => {
+    const run = await runCliWithFakeSdk({
+      script: {
+        agentId,
+        sends: [
+          sendOf({
+            status: "finished",
+            events: [
+              {
+                stream: {
+                  type: "tool_call",
+                  call_id: "call-1",
+                  name: "shell",
+                  status: "running",
+                  args: { command: "echo hi" },
+                },
+              },
+              {
+                delta: {
+                  type: "shell-tool-call-delta",
+                  callId: "call-1",
+                  modelCallId: "m1",
+                  stream: "stdout",
+                  content: "hi\n",
+                },
+              },
+              {
+                delta: {
+                  type: "shell-tool-call-delta",
+                  callId: "call-1",
+                  modelCallId: "m1",
+                  stream: "stderr",
+                  content: "",
+                },
+              },
+              {
+                stream: {
+                  type: "tool_call",
+                  call_id: "call-1",
+                  name: "shell",
+                  status: "completed",
+                  args: { command: "echo hi" },
+                  result: { status: "success", value: { exitCode: 0, stdout: "hi\n", stderr: "" } },
+                },
+              },
+            ],
+          }),
+        ],
+      },
+      args: ["run", "cursor", "--json", "--questions", "none", "--prompt", "fixture"],
+    });
+    try {
+      expect(run.status, run.stderr).toBe(0);
+      const events = ndjsonOf(run.stdout);
+      // One tool, one tool-result (the completed record), and one live
+      // output chunk per non-empty delta: the empty stderr chunk emits
+      // nothing, the stdout chunk streams in order before the result.
+      const tools = events.filter((event) => event.kind === "tool");
+      const results = events.filter((event) => event.kind === "tool-result");
+      const outputs = events.filter((event) => event.kind === "tool-output");
+      expect(tools).toHaveLength(1);
+      expect(results).toHaveLength(1);
+      expect(outputs).toEqual([
+        { kind: "tool-output", callId: "call-1", stream: "stdout", text: "hi\n" },
+      ]);
+      const kinds = events.map((event) => event.kind);
+      expect(kinds.indexOf("tool-output")).toBeLessThan(kinds.indexOf("tool-result"));
+    } finally {
+      run.cleanup();
+    }
+  });
+
+  test("a committed SDK reconnect surfaces one warning; the recovery stays quiet (#521)", async () => {
+    const run = await runCliWithFakeSdk({
+      script: {
+        agentId,
+        sends: [
+          sendOf({
+            status: "finished",
+            events: [
+              {
+                connection: {
+                  state: "reconnecting",
+                  attempt: 2,
+                  trigger: { errorClass: "RetriableError" },
+                },
+              },
+              { connection: { state: "connected" } },
+            ],
+          }),
+        ],
+      },
+      args: ["run", "cursor", "--json", "--questions", "none", "--prompt", "fixture"],
+    });
+    try {
+      expect(run.status, run.stderr).toBe(0);
+      const events = ndjsonOf(run.stdout);
+      const warnings = events.filter((event) => event.kind === "warning");
+      expect(warnings).toEqual([
+        {
+          kind: "warning",
+          message: expect.stringContaining("reconnecting"),
+        },
+      ]);
+      expect(String(warnings[0]?.message)).toContain("attempt 2");
+      expect(String(warnings[0]?.message)).toContain("RetriableError");
+      // The recovery record is normal operation: no second warning, no
+      // failure, and the turn still ends clean.
+      expect(events.at(-1)).toMatchObject({ kind: "done", cause: "clean" });
+    } finally {
+      run.cleanup();
+    }
+  });
+
   test("explicit --access read keeps the allowlist and the task/mcp deny, even with --autonomy", async () => {
     const run = await runCliWithFakeSdk({
       script: { agentId, sends: [sendOf({ status: "finished" })] },
@@ -324,6 +463,7 @@ describe("hcn run cursor (built CLI, fake SDK worker)", () => {
             value: { exitCode: 7, signal: "", stdout: "", stderr: "", executionTime: 1 },
           },
           isError: true,
+          exitCode: 7,
         },
       ]);
     } finally {
@@ -913,6 +1053,36 @@ describe("hcn session cursor (built CLI, fake SDK worker)", () => {
     }
   });
 
+  test("a session with --setting-sources carries the scopes on the open line (#521)", async () => {
+    const run = await runCliWithFakeSdk({
+      script: {
+        agentId,
+        sends: [
+          sendOf({
+            status: "finished",
+            events: [{ step: { type: "assistantMessage", message: { text: "ok" } } }],
+          }),
+        ],
+      },
+      args: [...sessionArgs, "--setting-sources", "project"],
+      input: [
+        { text: command({ op: "send", id: "one", text: "hello" }) },
+        { text: command({ op: "close" }), waitFor: "ok" },
+      ],
+    });
+    try {
+      expect(run.status, run.stderr).toBe(0);
+      const create = run.calls[0] as {
+        phase?: string;
+        options?: { local?: { settingSources?: unknown } };
+      };
+      expect(create.phase).toBe("create");
+      expect(create.options?.local?.settingSources).toEqual(["project"]);
+    } finally {
+      run.cleanup();
+    }
+  });
+
   test("resume from another process rides the open line; a missing conversation surfaces the native error", async () => {
     const ok = await runCliWithFakeSdk({
       script: {
@@ -1004,19 +1174,21 @@ describe("hcn session cursor (built CLI, fake SDK worker)", () => {
         run.cleanup();
       }
     }
-    // --setting-sources has its own shared refusal (claude-only fact).
+    // --setting-sources validates against the SDK fact's own values
+    // (#521): a scope the fact does not list refuses through the shared
+    // validator, before any spawn, exactly as a permission option does.
     const settingSources = await runCliWithFakeSdk({
       script: { agentId },
-      args: [...sessionArgs, "--setting-sources", "user"],
+      args: [...sessionArgs, "--setting-sources", "local"],
       input: [{ text: command({ op: "close" }) }],
     });
     try {
       expect(settingSources.status, settingSources.stderr).toBe(2);
       expect(settingSources.stderr).toContain("settingSources");
-      expect(settingSources.stderr).toContain("this harness has no setting-sources flag");
+      expect(settingSources.stderr).toContain("supported: project, user");
       expect(settingSources.calls).toHaveLength(0);
       const events = ndjsonOf(settingSources.stdout);
-      expect(events[0]).toMatchObject({ kind: "failure", issue: "unsupported-option" });
+      expect(events[0]).toMatchObject({ kind: "failure", issue: "invalid-option-value" });
       expect(events.at(-1)).toMatchObject({ kind: "closed", cause: "failed" });
     } finally {
       settingSources.cleanup();

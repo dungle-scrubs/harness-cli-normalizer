@@ -1,0 +1,26 @@
+{
+  "harness": "claude",
+  "version": "2.1.334",
+  "captured": "2026-12-03",
+  "driver": "capture.sh: claude -p --output-format stream-json --verbose --model sonnet --tools Bash --allowedTools Bash --strict-mcp-config --mcp-config {\"mcpServers\":{}} --setting-sources project, in a throwaway git directory whose project settings hold a PreToolUse hook denying `echo DENYME`",
+  "calls": [
+    "echo probe-ok",
+    "false",
+    "(exit 3)",
+    "grep zzz-no-such-text /dev/null",
+    "sleep 3 ; echo bg-done (run_in_background: true)",
+    "sleep 20 ; echo slow-done (timeout: 2000)",
+    "echo DENYME (denied by the PreToolUse hook)"
+  ],
+  "claude-2.1.334.ndjson": "excerpt of the 32-record raw capture (SHA-256 5d6fc1a910d151cb476478f9be5be2082a6032ebc87b4261daf41463d56c34fa): source records 10, 12-19, 22, 24, 28-30, the seven assistant records carrying a tool_use block and the seven user records carrying a tool_result block, byte-identical and in source order. The init, hook, background-task, rate-limit, result and text-only assistant records are omitted: the init and SessionStart hook records echo the operator's own agent configuration, and the tests need none of them. Hand-scanned for operator agent configuration; none present. The background output path is the capture machine's own temporary directory and stays as emitted.",
+  "facts": {
+    "structuredResult": "every user record carries a top-level tool_use_result beside message.content: an object for a completed call, the string `Error: <block text>` for an error",
+    "exit0": "is_error false; tool_use_result {stdout, stderr, interrupted: false, isImage, noOutputExpected}",
+    "exitNonzero": "is_error true; block text `Exit code 1` and `Exit code 3`",
+    "reinterpreted": "grep exiting 1: is_error false; tool_use_result carries returnCodeInterpretation `No matches found`",
+    "background": "is_error false; tool_use_result carries backgroundTaskId and backgroundOutputPath",
+    "timeout": "a 2 s timeout killed the command in -p mode rather than moving it to the background: is_error true, text `Exit code 143\\nCommand timed out after 2s`",
+    "hookDenied": "is_error true; text `PreToolUse:Bash hook error: probe hook denies DENYME`; tool_result_meta names refused_by hook"
+  },
+  "limitations": "One run on one version. The move-to-background-on-timeout shape (timedOutAfterMs) was not produced in -p mode and is not in this capture."
+}

@@ -21,7 +21,7 @@ const decoded = (
 };
 
 test("the Codex verified version has passing capability and question captures", () => {
-  const seven = JSON.parse(read("seven.snapshot.json", "codex-0.172.0"));
+  const seven = JSON.parse(read("seven.snapshot.json", "codex-0.174.0"));
   const cells = Object.values(seven.results.codex);
   expect(cells).toHaveLength(7);
   for (const name of [
@@ -38,7 +38,7 @@ test("the Codex verified version has passing capability and question captures", 
     expect(seven.results.codex[name]).toMatchObject({ status: "pass" });
   for (const name of ["streaming"])
     expect(seven.results.codex[name]).toMatchObject({ status: "skip" });
-  const questions = JSON.parse(read("questions.snapshot.json", "codex-0.172.0"));
+  const questions = JSON.parse(read("questions.snapshot.json", "codex-0.174.0"));
   expect(questions.results.codex.status).toBe("pass");
   expect(questions.observations.codex).toEqual(codexCli.escalation.observedOn);
   expect(questions.observations.codex.version).toBe(codexCli.verifiedAgainst);
@@ -146,6 +146,101 @@ test("the 0.172.0 resume-sandbox probe records restored saved sandbox permission
     expect.objectContaining({ kind: "message", text: "BLOCKED" }),
   );
   const a3 = decoded("resume-sandbox-a3.ndjson", null, "codex-0.172.0");
+  // The override turn ran a shell write: the excerpt keeps the
+  // command_execution completion, which decodes as a tool result.
+  expect(a3.some((event) => event.kind === "tool-result")).toBe(true);
+  expect(a3).toContainEqual(expect.objectContaining({ kind: "message", text: "DONE-WRITE" }));
+});
+
+test("the 0.173.0 resume-sandbox probe records restored saved sandbox permissions", () => {
+  const summary = JSON.parse(read("resume-sandbox-summary.snapshot.json", "codex-0.173.0"));
+  // Release note #62194 (0.172.0), re-verified on 0.173.0: `codex exec
+  // resume` restores saved sandbox permissions unless explicitly overridden.
+  // The ground truth is the summary's file-existence booleans; the model
+  // replies are secondary.
+  expect(summary).toMatchObject({
+    contract: expect.stringContaining("#62194"),
+    version: "0.173.0",
+  });
+  const row = (probe: string) => summary.results.find((r: { probe: string }) => r.probe === probe);
+  // The resume grammar still rejects --sandbox (issue #72).
+  expect(row("resume-rejects-sandbox-flag")).toMatchObject({
+    exitCode: 2,
+    stderrNames: true,
+  });
+  // A read-only thread stays read-only across a bare resume, and an
+  // explicit -c sandbox_mode override still lifts it.
+  const readonlyThread = row("readonly-thread");
+  expect(readonlyThread.turns.map((t: { fileCreated: boolean }) => t.fileCreated)).toEqual([
+    false,
+    false,
+    true,
+  ]);
+  expect(readonlyThread.turns[1].answer).toContain("BLOCKED");
+  // A workspace-write thread keeps writing across a bare resume, and the
+  // saved working directory is restored when resuming from another cwd.
+  const writeThread = row("workspace-write-thread");
+  expect(writeThread.turns.slice(0, 2).map((t: { fileCreated: boolean }) => t.fileCreated)).toEqual(
+    [true, true],
+  );
+  expect(writeThread.turns[2]).toMatchObject({
+    fileInSavedCwd: true,
+    fileInCallerCwd: false,
+  });
+  // The same two resume turns, decoded from their native captures: the
+  // bare-resume turn reports BLOCKED, the override turn completes.
+  expect(decoded("resume-sandbox-a2.ndjson", null, "codex-0.173.0")).toContainEqual(
+    expect.objectContaining({ kind: "message", text: "BLOCKED" }),
+  );
+  const a3 = decoded("resume-sandbox-a3.ndjson", null, "codex-0.173.0");
+  // The override turn ran a shell write: the excerpt keeps the
+  // command_execution completion, which decodes as a tool result.
+  expect(a3.some((event) => event.kind === "tool-result")).toBe(true);
+  expect(a3).toContainEqual(expect.objectContaining({ kind: "message", text: "DONE-WRITE" }));
+});
+
+test("the 0.174.0 resume-sandbox probe records restored saved sandbox permissions", () => {
+  const summary = JSON.parse(read("resume-sandbox-summary.snapshot.json", "codex-0.174.0"));
+  // Release note #62194 (0.172.0), re-verified on 0.174.0 (whose #64829 also
+  // preserves read-only restrictions across repeated resumes): `codex exec
+  // resume` restores saved sandbox permissions unless explicitly overridden.
+  // The ground truth is the summary's file-existence booleans; the model
+  // replies are secondary.
+  expect(summary).toMatchObject({
+    contract: expect.stringContaining("#62194"),
+    version: "0.174.0",
+  });
+  const row = (probe: string) => summary.results.find((r: { probe: string }) => r.probe === probe);
+  // The resume grammar still rejects --sandbox (issue #72).
+  expect(row("resume-rejects-sandbox-flag")).toMatchObject({
+    exitCode: 2,
+    stderrNames: true,
+  });
+  // A read-only thread stays read-only across a bare resume, and an
+  // explicit -c sandbox_mode override still lifts it.
+  const readonlyThread = row("readonly-thread");
+  expect(readonlyThread.turns.map((t: { fileCreated: boolean }) => t.fileCreated)).toEqual([
+    false,
+    false,
+    true,
+  ]);
+  expect(readonlyThread.turns[1].answer).toContain("BLOCKED");
+  // A workspace-write thread keeps writing across a bare resume, and the
+  // saved working directory is restored when resuming from another cwd.
+  const writeThread = row("workspace-write-thread");
+  expect(writeThread.turns.slice(0, 2).map((t: { fileCreated: boolean }) => t.fileCreated)).toEqual(
+    [true, true],
+  );
+  expect(writeThread.turns[2]).toMatchObject({
+    fileInSavedCwd: true,
+    fileInCallerCwd: false,
+  });
+  // The same two resume turns, decoded from their native captures: the
+  // bare-resume turn reports BLOCKED, the override turn completes.
+  expect(decoded("resume-sandbox-a2.ndjson", null, "codex-0.174.0")).toContainEqual(
+    expect.objectContaining({ kind: "message", text: "BLOCKED" }),
+  );
+  const a3 = decoded("resume-sandbox-a3.ndjson", null, "codex-0.174.0");
   // The override turn ran a shell write: the excerpt keeps the
   // command_execution completion, which decodes as a tool result.
   expect(a3.some((event) => event.kind === "tool-result")).toBe(true);

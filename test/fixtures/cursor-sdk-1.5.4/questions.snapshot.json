@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-04T05:09:05.273Z",
+  "results": {
+    "cursor": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "cursor",
+        "model": "grok-4.7-high",
+        "version": "1.5.4",
+        "date": "2026-12-04"
+      },
+      "detail": "question \"Which environment name should \""
+    }
+  },
+  "observations": {
+    "cursor": {
+      "harness": "cursor",
+      "model": "grok-4.7-high",
+      "version": "1.5.4",
+      "date": "2026-12-04"
+    }
+  }
+}

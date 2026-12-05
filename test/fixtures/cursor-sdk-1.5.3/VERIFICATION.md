@@ -39,6 +39,18 @@ in the descriptor remain anchored to agent 2026.10.01-e373342.
   tool-call records carrying the synthetic file contents, and the earlier
   SAVED messages are omitted. The raw 3.6 MB capture stays in the evidence
   tree.
+- `shell-stream-project.ndjson`, `shell-stream-default.ndjson`,
+  `followups.provenance.json` (issue #521, captured 2026-12-04): live shell
+  output and the setting-source selection, as one contrast pair on the same
+  shell-command turn. The wire carries the new `shell-tool-call-delta`
+  records (four chunks: one stderr, three stdout) between the call's running
+  and completed tool_call records; the project capture ran with
+  `--setting-sources project` and its stderr holds no [hooks] registrations,
+  while the default capture holds seven (the operator's global hook
+  registrations, redacted). This verifies hook registration only. User skills
+  still load. User-level rule exclusion is unverified because the rule-service
+  log lines are identical in both captures. Operator configuration is the only
+  redaction, as above.
 
 ## What this anchor does not establish
 

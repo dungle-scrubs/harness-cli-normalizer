@@ -11,9 +11,10 @@ const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
 
 export interface RenderState {
   streamed: boolean;
+  toolOutputCallId: string | null;
 }
 
-export const createRenderState = (): RenderState => ({ streamed: false });
+export const createRenderState = (): RenderState => ({ streamed: false, toolOutputCallId: null });
 
 export const renderEvent = (
   event: HarnessEvent,
@@ -45,10 +46,20 @@ export const renderEvent = (
       break;
     case "tool":
       process.stdout.write(cyan(`\n  ⚙ ${event.name}`));
+      state.toolOutputCallId = null;
       break;
     case "tool-result":
       if (event.isError === true)
         process.stdout.write(red(`\n  ✗ tool ${event.name ?? event.callId ?? "result"} failed`));
+      break;
+    case "tool-output":
+      // Live partial output of the running call (issue #521): streams
+      // inline after the tool's own ⚙ line, dim so shell output never
+      // reads as assistant text.
+      process.stdout.write(
+        dim(`${state.toolOutputCallId === event.callId ? "" : "\n"}${event.text}`),
+      );
+      state.toolOutputCallId = event.callId;
       break;
     case "usage":
       break;

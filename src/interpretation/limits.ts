@@ -126,6 +126,13 @@ export const detectUnavailableInLine = (line: string): boolean =>
 export const detectTrustRefusal = (h: HarnessDescriptor, line: string): boolean =>
   h.trustMatchers !== undefined && detectPhraseInLine(h.trustMatchers, line);
 
+/** The harness refused the caller's resume id before any work ran
+ * (antigravity's stream-reported conversation-not-found): same bounds as
+ * every other wall, so a crafted override cannot widen it. Harnesses
+ * without resumeRefusalMatchers never detect. */
+export const detectResumeRefusal = (h: HarnessDescriptor, line: string): boolean =>
+  h.resumeRefusalMatchers !== undefined && detectPhraseInLine(h.resumeRefusalMatchers, line);
+
 /** A reset time stated in a limit wall's prose. */
 export type ResetHint =
   | {

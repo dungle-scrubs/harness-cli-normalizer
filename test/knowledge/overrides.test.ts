@@ -215,3 +215,28 @@ describe("trust matcher overrides (RFC-05 security claim)", () => {
     expect(matcherOverridesOf.get(codeDefault)).toBeUndefined();
   });
 });
+
+describe("resume refusal matcher overrides (issue #523)", () => {
+  test("more than the per-kind bound of resume refusal matchers refuses", () => {
+    const many = Array.from({ length: 65 }, (_, i) => ({ pattern: `refuse-${i}` }));
+    expect(() =>
+      parseOverrides(JSON.stringify({ antigravity: { resumeRefusalMatchers: many } }), PATH),
+    ).toThrow(/more than 64/);
+  });
+
+  test("a changed resume refusal matcher list is counted for the spawn boundary event", () => {
+    const merged = parseOverrides(
+      JSON.stringify({
+        antigravity: { resumeRefusalMatchers: [{ pattern: "no such conversation" }] },
+      }),
+      PATH,
+    );
+    const overridden = merged.antigravity;
+    const codeDefault = defaultDescriptors().antigravity;
+    if (overridden === undefined || codeDefault === undefined) {
+      throw new Error("expected antigravity defaults to exist");
+    }
+    expect(matcherOverridesOf.get(overridden)).toMatchObject({ resumeRefusal: 1 });
+    expect(matcherOverridesOf.get(codeDefault)).toBeUndefined();
+  });
+});

@@ -48,11 +48,11 @@ npm install -g @dungle-scrubs/harness-cli-normalizer
 
 ```console
 $ hcn ls
-claude@2.1.333 (npm:@anthropic-ai/claude-code)
-codex@0.172.0 (npm:@openai/codex)
-pi@1.7.0 (npm:@earendil-works/pi-coding-agent)
+claude@2.1.336 (npm:@anthropic-ai/claude-code)
+codex@0.174.0 (npm:@openai/codex)
+pi@1.8.0 (npm:@earendil-works/pi-coding-agent)
 muse@1.4.25 (installed:muse)
-cursor@1.5.3 (npm:@cursor/sdk)
+cursor@1.5.4 (npm:@cursor/sdk)
 antigravity@1.5.21 (installed:agy)
 opencode@1.19.6 (npm:opencode-ai)
 ```
@@ -83,7 +83,11 @@ provenance: questions = ask (default)
 To use another harness, replace `claude` with `codex`, `pi`, `muse`, `cursor`, `antigravity`, or
 `opencode` and keep the other flags. hcn checks `--model` and `--effort` against the harness first.
 On claude, `--setting-sources <list>` (`user`, `project`, `local`) picks which settings scopes the
-child loads; runs pass nothing by default and sessions pin `project`.
+child loads; runs pass nothing by default and sessions pin `project`. On cursor,
+`--setting-sources` selects the SDK's scopes (`project`, `user`); the default is `project,user`.
+With `project` alone, no user-level hooks register. User skills still load.
+A rule file in `~/.cursor/rules` loaded under neither scope;
+account-level User Rules are untested.
 For example, `--model haiku` on codex exits 2 and lists the codex models. The stderr lines show where
 each setting came from (`provenance:`), what the harness cannot express (`divergence:`), and the
 command hcn ran (`spawn:`). The prompt is longer than what you typed because hcn adds a preamble
@@ -146,7 +150,7 @@ $ hcn run claude "name three primes, nothing else" --model haiku --json
 ```
 
 `--json` prints one JSON event per line. Native tool outputs arrive as `tool-result` events,
-including structured extension results and error flags when reported. Native token counts and
+including structured extension results, error flags and the shell exit codes a harness states. Native token counts and
 cost estimates arrive as scoped `usage` events. A clean `done` does not mean every tool succeeded;
 check the tool results. Native tool-denial reports can also produce `error.denial` observations.
 hcn reports each valid entry in Claude's final `permission_denials` with the tool name, optional

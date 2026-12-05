@@ -293,6 +293,7 @@ test.each([
           name: "shell",
           callId: "command-1",
           isError: false,
+          exitCode: 0,
           result: {
             id: "command-1",
             type: "commandExecution",

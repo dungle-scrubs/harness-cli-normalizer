@@ -1,0 +1,11 @@
+{
+  "version": "2.1.334",
+  "latest": "2.1.335",
+  "versionSource": {
+    "kind": "npm",
+    "package": "@anthropic-ai/claude-code"
+  },
+  "install": "~/.local/bin/claude -> ~/.local/share/claude/versions/2.1.334 (machine install; selected by hcn inspect claude --runtime)",
+  "checkedAt": "2026-12-03",
+  "note": "npm latest is 2.1.335, but claude's own installer still selects 2.1.334, so the installed and verified target is 2.1.334, the version every probe ran against."
+}

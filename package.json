@@ -1,6 +1,6 @@
 {
   "name": "@dungle-scrubs/harness-cli-normalizer",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "A unified interface across multiple coding agents.",
   "license": "MIT",
   "author": "Kevin Frilot",
@@ -69,7 +69,7 @@
     "vitest": "^5.1.1"
   },
   "dependencies": {
-    "@cursor/sdk": "1.5.3",
+    "@cursor/sdk": "1.5.4",
     "koffi": "3.3.8"
   }
 }

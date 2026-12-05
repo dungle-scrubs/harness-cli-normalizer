@@ -1,7 +1,7 @@
 # Cursor access presets
 
 `hcn run cursor` and `hcn session cursor` execute the Cursor SDK (`@cursor/sdk`,
-pinned 1.5.3 and installed as a dependency of the hcn package) in one Node
+pinned 1.5.4 and installed as a dependency of the hcn package) in one Node
 worker process that hcn owns and supervises. The worker runs under Node even
 when hcn itself runs under Bun. The native `agent` CLI is not spawned for
 headless turns or sessions. Historical native terminal operations and CLI version inspection
@@ -48,12 +48,20 @@ busy in the native store. hcn never forces a takeover of that conversation.
 
 The normalized `--sandbox` option still refuses on Cursor, and `--tools` and
 `--exclude-tools` have no Cursor selectors. The SDK loads project and user
-settings sources (rules and hooks from `.cursor/` and `~/.cursor/`); hooks are
-file-based only, and hcn authors none.
+settings sources (rules and hooks from `.cursor/`, hooks from `~/.cursor/`);
+hooks are file-based only, and hcn authors none. `--setting-sources` (issue #521)
+selects the scopes on run and session alike. A bare run or session keeps
+the `project,user` default. With `project` alone, no user-level hooks
+register. User skills still load. A rule file in `~/.cursor/rules` loaded under
+neither scope; account-level User Rules are untested.
 
 SDK 1.0.38 exposes built-in tool rejections and execution errors in the same
 error shape. hcn preserves the raw result and `tool-result.isError`; it does
 not infer `error.denial` or `done.denialCount` from the reason text.
+
+Live shell output from tool calls streams as lossless `tool-output` events
+(issue #521), and a committed SDK transport retry surfaces one `warning`
+event naming the attempt - advisory only, the turn keeps running.
 
 ## Historical: native CLI verification (#373)
 
@@ -82,9 +90,9 @@ These observations supported native ask mode for read and `--force` for write
 on the CLI. They did not establish an OS-level read sandbox, guarantee behavior
 under other native overrides, or qualify every capability of the newer build.
 These historical probes retain their CLI version. The current headless descriptor is qualified
-against SDK 1.5.3 by its separate seven-scenario, question and compaction captures in
-[`test/fixtures/cursor-sdk-1.5.3`](../test/fixtures/cursor-sdk-1.5.3); the
-cursor-sdk-1.4.2 directory is retained as the prior SDK anchor.
+against SDK 1.5.4 by its separate seven-scenario, question and compaction captures in
+[`test/fixtures/cursor-sdk-1.5.4`](../test/fixtures/cursor-sdk-1.5.4); the
+cursor-sdk-1.5.3 directory is retained as the prior SDK anchor.
 
 Evidence:
 

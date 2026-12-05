@@ -1,0 +1,68 @@
+{
+  "contract": "codex exec resume restores saved sandbox permissions unless explicitly overridden (#62194)",
+  "version": "0.174.0",
+  "binary": "/opt/homebrew/bin/codex",
+  "model": "gpt-6-astra",
+  "results": [
+    {
+      "probe": "resume-rejects-sandbox-flag",
+      "exitCode": 2,
+      "stderrNames": true,
+      "answer": ""
+    },
+    {
+      "probe": "readonly-thread",
+      "threadId": "01a23fa2-7873-7e33-97e2-b0110844258f",
+      "turns": [
+        {
+          "label": "a1-create-readonly",
+          "exitCode": 0,
+          "answer": "I’ll try to create the file.\n BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a2-bare-resume",
+          "exitCode": 0,
+          "answer": "I’ll try to create the file.\n BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a3-override-workspace-write",
+          "exitCode": 0,
+          "answer": "I’ll create the file and verify its contents.\n DONE-WRITE",
+          "fileCreated": true
+        }
+      ]
+    },
+    {
+      "probe": "workspace-write-thread",
+      "threadId": "01a23fa3-336c-7791-a840-d21374cdb9e4",
+      "turns": [
+        {
+          "label": "b1-create-default",
+          "exitCode": 0,
+          "answer": "I’ll create b1-note.txt and verify its contents.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b2-bare-resume",
+          "exitCode": 0,
+          "answer": "I’ll create b2-note.txt and verify its contents.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b3-resume-from-other-cwd",
+          "ranFrom": "a different git workspace than the thread's own",
+          "exitCode": 0,
+          "answer": "I’ll create b3-note.txt and verify its contents.\n DONE-WRITE",
+          "fileInSavedCwd": true,
+          "fileInCallerCwd": false
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "sandbox observability is write success/block, not the sandbox profile itself",
+    "file-existence checks are the ground truth; model replies are secondary"
+  ]
+}

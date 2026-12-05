@@ -2,6 +2,7 @@
  * Arrays of blocks, nested deltas and payload-discriminated records do not fit
  * the flat descriptor match/field spec used by identity decoding.
  */
+import { claudeCode } from "../knowledge/claude-code.js";
 import type {
   CompactionState,
   CompactionTrigger,
@@ -13,7 +14,7 @@ import {
   cursorSdkContentEvents,
   freshCursorSdkReaderState,
 } from "./cursor-sdk.js";
-import { cursorDenialEvent, cursorToolOutcome } from "./cursor-tool-outcome.js";
+import { cursorDenialEvent, cursorToolOutcome, outcomeExit } from "./cursor-tool-outcome.js";
 import { asRecord, readPath as at } from "./shape.js";
 import { type UsageEvent, usageEventsOf } from "./usage.js";
 
@@ -34,8 +35,24 @@ export interface ToolResultEvent {
   readonly callId?: string;
   readonly result?: unknown;
   readonly isError?: boolean;
+  /** A shell tool's exit status, present only when the harness stated it
+   * for this call (ADR 0015). Absent means unknown, never zero: every
+   * Claude success, a command whose status the harness did not state, a
+   * background start, a timeout moved to the background and a denial all
+   * leave it absent. */
+  readonly exitCode?: number;
   /** Claude subagent lines, as on `tool`. */
   readonly parentCallId?: string;
+}
+
+/** Live output from a running tool call, in native stream order. Lossless:
+ * a completed tool result may truncate output. `callId` matches the call's
+ * tool/result records; `stream` is present only when the harness reports it. */
+export interface ToolOutputEvent {
+  readonly kind: "tool-output";
+  readonly callId: string;
+  readonly stream?: "stdout" | "stderr";
+  readonly text: string;
 }
 
 /** Background jobs (claude `task_*` system records, 2026-11-09 evidence).
@@ -107,6 +124,7 @@ const callIdOf = (id: unknown): { readonly callId?: string } =>
 export type ContentEvent =
   | ToolEvent
   | ToolResultEvent
+  | ToolOutputEvent
   | UsageEvent
   | BackgroundEvent
   | { readonly kind: "token"; readonly text: string }
@@ -117,6 +135,11 @@ export type ContentEvent =
       readonly parentCallId?: string;
     }
   | { readonly kind: "progress"; readonly label: string }
+  /** An advisory observation the harness itself reported mid-run: no
+   * failure has been established (issue #521, the cursor SDK's committed
+   * transport retry). Passes through `decode.ts` unchanged, so this
+   * shape matches the HarnessEvent arm. */
+  | { readonly kind: "warning"; readonly message: string }
   /** ADR 0009: the harness compacted its own context. Passes through
    * `decode.ts` unchanged, so this shape matches the HarnessEvent arm. */
   | {
@@ -297,6 +320,21 @@ const claude = (r: Record<string, unknown>): ContentEvent[] => {
         });
       }
     }
+    // #519: claude 2.1.333+ marks the 429 for a user's reached spend limit
+    // with error.details.error_code spend_limit_reached (release note), and
+    // the failed result record surfaces that code as api_error_code (probe
+    // evidence 2026-12-04, claude 2.1.336 against a mock 429 carrying the
+    // documented field; capture test/fixtures/harnesses/claude-spend-limit.ndjson).
+    // A spend cap resets on a schedule its admin controls, so it is a usage
+    // wall, not a rate limit: the terminal error below still streams, and
+    // the failure reducer prefers this limit over it.
+    if (r.api_error_code === "spend_limit_reached") {
+      events.push({
+        kind: "limit",
+        code: "usage-limit",
+        detail: "api_error_code=spend_limit_reached",
+      });
+    }
     if (r.is_error === true) {
       // The native turn verdict is independent of its denial observations.
       // Keep the harness's text for auth and other native failure classification.
@@ -386,6 +424,7 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
       return {
         type: "error",
         ...(typeof error?.message === "string" ? { message: error.message } : {}),
+        codexErrorInfo: error?.codexErrorInfo,
         // A retriable error does not end the turn; only its final form does.
         willRetry: params.willRetry,
       };
@@ -414,12 +453,30 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       : raw;
   if (r.type === "turn.failed" || r.type === "error") {
     const error = r.type === "error" ? r : asRecord(r.error);
+    const message = typeof error?.message === "string" ? error.message : "Codex turn failed";
+    const terminal = r.willRetry !== true;
+    const code = error?.codexErrorInfo;
+    // App-server preserves the native scope code; exec carries only the message.
+    // Both captures live beside codex-spend-limit.ndjson in test/fixtures/harnesses.
+    const spendCode =
+      code === "apiKeySpendLimitExceeded" ||
+      code === "projectSpendLimitExceeded" ||
+      code === "organizationSpendLimitExceeded";
     return [
+      ...(terminal && spendCode
+        ? [
+            {
+              kind: "limit",
+              code: "usage-limit",
+              detail: `codexErrorInfo=${code}`,
+            } as const,
+          ]
+        : []),
       {
         kind: "error",
-        message: typeof error?.message === "string" ? error.message : "Codex turn failed",
+        message,
         // A retriable app-server error notification does not end the turn.
-        terminal: r.willRetry !== true,
+        terminal,
       },
     ];
   }
@@ -471,6 +528,7 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       ...callIdOf(item.id),
       result: nativeItem,
       ...(isError === undefined ? {} : { isError }),
+      ...(item.type === "command_execution" && exitCode !== undefined ? { exitCode } : {}),
     },
   ];
 };
@@ -648,14 +706,22 @@ const muse = (r: Record<string, unknown>): ContentEvent[] => {
     // Shell tools carry a JSON result with a `command`; file tools carry
     // plain prose. Surface the command when present, else leave input off
     // (the tool name is the signal that matters).
-    let command: unknown;
+    let parsed: Record<string, unknown> | null = null;
     if (typeof payload.text === "string") {
       try {
-        command = (JSON.parse(payload.text) as Record<string, unknown>).command;
+        parsed = asRecord(JSON.parse(payload.text));
       } catch {
         // Plain tool output has no command field.
       }
     }
+    const command = parsed?.command;
+    // The bash tool's JSON result reports `exit_code` beside its
+    // `terminal_status` (ADR 0015). Only `completed` is observed, so only
+    // a completed command's status is reported.
+    const exitCode =
+      name === "bash" && parsed?.terminal_status === "completed"
+        ? numberOr(parsed.exit_code)
+        : undefined;
     const outcome = facts?.outcome;
     const isError =
       outcome === "success"
@@ -674,6 +740,7 @@ const muse = (r: Record<string, unknown>): ContentEvent[] => {
         ...callIdOf(payload.call_id),
         ...(Object.hasOwn(payload, "text") ? { result: payload.text } : {}),
         ...(isError === undefined ? {} : { isError }),
+        ...(exitCode === undefined ? {} : { exitCode }),
       },
     ];
   }
@@ -936,12 +1003,18 @@ export interface ClaudeReaderState {
    * (kept through the preceding terminal task_updated). It spans the
    * session, so a job's end after a turn boundary still finds its job. */
   readonly backgroundJobs: readonly KnownJob[];
+  /** Shell tool calls (descriptor canonical `shell`) whose result has not
+   * arrived, by native `tool_use_id`: a result block names only its call,
+   * and only a shell call's result may carry an exit status (ADR 0015).
+   * Bounded drop-oldest; a result whose call was never seen claims none. */
+  readonly shellCalls: readonly string[];
 }
 
 export const freshClaudeReaderState = (): ClaudeReaderState => ({
   reader: "claude",
   turnModels: [],
   backgroundJobs: [],
+  shellCalls: [],
 });
 
 /** Narrowing guards for the two stateful readers; execution holds the
@@ -1135,6 +1208,7 @@ const cursorWithState = (
         ...(outcome.kind === "unknown" || outcome.isError === undefined
           ? {}
           : { isError: outcome.isError }),
+        ...outcomeExit(outcome),
       });
     }
     if (outcome.kind === "rejected") events.push(cursorDenialEvent(entry.name, outcome.reason));
@@ -1255,26 +1329,119 @@ const claudeWithState = (
   // droppable progress labels these subtypes carried before.
   const background = claudeBackground(r, state);
   if (background !== null) return background;
-  const events = claude(r);
+  const shell = claudeShellExits(r, claude(r), state.shellCalls);
+  const events = shell.events;
+  const tracked =
+    shell.shellCalls === state.shellCalls ? state : { ...state, shellCalls: shell.shellCalls };
   if (r.type === "assistant" && isMainLoopLine(r)) {
     const model = at(r, "message.model");
     if (
       typeof model === "string" &&
       model !== "" &&
       model !== "<synthetic>" &&
-      !state.turnModels.includes(model)
+      !tracked.turnModels.includes(model)
     )
       return {
         events,
         state: {
-          ...state,
-          turnModels: [...state.turnModels, model],
+          ...tracked,
+          turnModels: [...tracked.turnModels, model],
         },
       };
-  } else if (r.type === "result" && state.turnModels.length > 0) {
-    return { events, state: { ...state, turnModels: [] } };
+  } else if (r.type === "result" && tracked.turnModels.length > 0) {
+    return { events, state: { ...tracked, turnModels: [] } };
   }
-  return { events, state };
+  return { events, state: tracked };
+};
+
+/** Claude's shell tools: the descriptor's builtins whose canonical name is
+ * `shell` (Bash today). */
+const CLAUDE_SHELL_TOOLS: ReadonlySet<string> = new Set(
+  claudeCode.tools.builtins.filter((tool) => tool.canonical === "shell").map((tool) => tool.name),
+);
+
+/** The status Claude prints first on a failed shell result: `Exit code N`,
+ * then the output on later lines. */
+const CLAUDE_EXIT_LINE = /^Exit code (\d+)(?:\n|$)/;
+
+/** A failure's exit status read from `CLAUDE_EXIT_LINE`'s digits: 1
+ * through 255. A failed call never exited 0, and digits are never negative
+ * or fractional; any number of them above 255, Infinity included, is out
+ * of range. */
+const failureStatus = (digits: string | undefined): number | undefined => {
+  const status = Number(digits);
+  return status >= 1 && status <= 255 ? status : undefined;
+};
+
+/** The marks claude 2.1.334 puts in a user record's `tool_result_meta`
+ * when a plugin changed the record's tool results, or may have. A rewrite
+ * can put any text in a result, an `Exit code N` line included. */
+const CLAUDE_REWRITE_MARKS = ["rewritten_by_plugin", "screened_by_plugin"] as const;
+
+/** A plugin rewrite mark anywhere Claude records one: an entry of the
+ * record's `tool_result_meta` (an array, or one object, as Claude itself
+ * reads it) or a tool_result block. Present counts, whatever the value. */
+const claudeRewritten = (r: Record<string, unknown>): boolean =>
+  [r.tool_result_meta, at(r, "message.content")].flat().some((place) => {
+    const marked = asRecord(place);
+    return marked !== null && CLAUDE_REWRITE_MARKS.some((mark) => Object.hasOwn(marked, mark));
+  });
+
+/**
+ * A Claude shell result's exit status (ADR 0015; stream-json captures in
+ * test/fixtures/shell-exit-code). Claude states a status only on a failure:
+ * `is_error: true` with text starting `Exit code N`, N from 1 to 255, is
+ * exit N. Hook and permission denials are errors without that line and
+ * claim nothing. Nothing Claude emits proves an exit 0, so a result that is
+ * not such a failure claims no status.
+ *
+ * A `tool.call` hook answer can carry the line with no command having run,
+ * with no rewrite mark to tell it apart (#530): claude's records carry no
+ * positive provenance mark for a Bash result (`tool_result_meta` holds
+ * only `permission_decision`), so the reader cannot check one. The cost of
+ * reading the line anyway is a wrong failure code, never a false success.
+ */
+const claudeFailureStatus = (event: ToolResultEvent): number | undefined => {
+  if (event.isError !== true) return undefined;
+  const text = typeof event.result === "string" ? event.result : textOfBlocks(event.result);
+  const line = CLAUDE_EXIT_LINE.exec(text);
+  return line === null ? undefined : failureStatus(line[1]);
+};
+
+/** Tracks the shell calls an assistant record opens and attaches the exit
+ * status to the results a user record settles for them. A record a plugin
+ * rewrote claims none: its text is no longer the tool's own. */
+const claudeShellExits = (
+  r: Record<string, unknown>,
+  events: ContentEvent[],
+  shellCalls: readonly string[],
+): { readonly events: ContentEvent[]; readonly shellCalls: readonly string[] } => {
+  if (r.type === "assistant") {
+    let calls = shellCalls;
+    for (const event of events)
+      if (event.kind === "tool" && event.callId !== undefined && CLAUDE_SHELL_TOOLS.has(event.name))
+        calls = boundedAdd(calls, event.callId);
+    return { events, shellCalls: calls };
+  }
+  // Only a user record carries tool_result blocks; any other record has no
+  // tool-result event and passes through unchanged. The rewrite mark is
+  // read lazily, once, on the first tracked shell result the record settles
+  // (#530): most records settle none, and the flattening the mark check
+  // does is pure waste for them.
+  let rewritten: boolean | undefined;
+  let calls = shellCalls;
+  const settled = events.map((event): ContentEvent => {
+    if (event.kind !== "tool-result" || event.callId === undefined) return event;
+    if (!calls.includes(event.callId)) return event;
+    calls = boundedForget(calls, event.callId);
+    if (rewritten === undefined) rewritten = claudeRewritten(r);
+    const exitCode = rewritten ? undefined : claudeFailureStatus(event);
+    if (exitCode === undefined) return event;
+    // Before parentCallId, where the wire order of the other fields keeps.
+    const { parentCallId, ...rest } = event;
+    return { ...rest, exitCode, ...(parentCallId === undefined ? {} : { parentCallId }) };
+  });
+  return { events: settled, shellCalls: calls };
 };
 
 /**

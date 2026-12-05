@@ -1,0 +1,11 @@
+{
+  "version": "2.1.336",
+  "latest": "2.1.336",
+  "versionSource": {
+    "kind": "npm",
+    "package": "@anthropic-ai/claude-code"
+  },
+  "install": "~/.local/bin/claude -> ~/.local/share/claude/versions/2.1.336 (machine install; selected by hcn inspect claude --runtime)",
+  "checkedAt": "2026-12-04",
+  "note": "npm latest and claude's own installer agree on 2.1.336, the installed and verified target, the version every probe ran against (probes and npm reading both 2026-12-04)."
+}

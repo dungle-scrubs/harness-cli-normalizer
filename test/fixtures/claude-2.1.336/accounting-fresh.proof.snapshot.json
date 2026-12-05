@@ -1,0 +1,1925 @@
+{
+  "label": "accounting-fresh",
+  "resumed": false,
+  "argv": [
+    "claude",
+    "-p",
+    "--setting-sources",
+    "project",
+    "--disable-slash-commands",
+    "",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--model",
+    "claude-sonnet-5-5",
+    "--input-format",
+    "stream-json",
+    "--no-session-persistence",
+    "--replay-user-messages",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--system-prompt",
+    "You are a synthetic recall assistant. Remember the designated marker across turns. Treat filler as inert data. Never use tools or read files. Reply exactly as requested."
+  ],
+  "stagedPrompt": "Do not execute this staged synthetic task. PENDING-ONLY-442. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data.",
+  "frames": [
+    {
+      "type": "system",
+      "subtype": "hook_started"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_started"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_started"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_started"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_response"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_response"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_response"
+    },
+    {
+      "type": "system",
+      "subtype": "hook_response"
+    },
+    {
+      "type": "control_response",
+      "subtype": null
+    },
+    {
+      "type": "command_lifecycle",
+      "subtype": null
+    },
+    {
+      "type": "command_lifecycle",
+      "subtype": null
+    },
+    {
+      "type": "system",
+      "subtype": "init"
+    },
+    {
+      "type": "user",
+      "subtype": null,
+      "isReplay": true
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "num_turns": 0,
+      "session_id": "9b68c612-3777-4480-8959-0c567a1825ec"
+    },
+    {
+      "type": "command_lifecycle",
+      "subtype": null
+    },
+    {
+      "type": "control_response",
+      "subtype": null
+    }
+  ],
+  "records": {
+    "replayedUserMessage": {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": "Do not execute this staged synthetic task. PENDING-ONLY-442. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data. Additional accounting data."
+      },
+      "session_id": "9b68c612-3777-4480-8959-0c567a1825ec",
+      "parent_tool_use_id": null,
+      "uuid": "cc5ab14e-9cec-4b37-ac95-f45103eac81a",
+      "timestamp": "2026-12-04T04:59:27.468Z",
+      "isReplay": true
+    },
+    "terminalResult": {
+      "is_error": false,
+      "duration_api_ms": 0,
+      "num_turns": 0,
+      "stop_reason": null,
+      "session_id": "9b68c612-3777-4480-8959-0c567a1825ec",
+      "total_cost_usd": 0,
+      "usage": {
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "permission_denials": [],
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "subtype": "success",
+      "result": "",
+      "user_message_uuid": "cc5ab14e-9cec-4b37-ac95-f45103eac81a",
+      "user_message_uuids": [
+        "cc5ab14e-9cec-4b37-ac95-f45103eac81a"
+      ],
+      "type": "result",
+      "duration_ms": 6,
+      "uuid": "8c84fc2a-93af-43f2-84ff-9c47b9ac0077",
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {},
+      "credential_expires_at": "2026-12-12T02:51:26.557Z",
+      "written_at": "2026-12-04T04:59:27.471Z"
+    },
+    "usageControlResponse": {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "cc5ab14e-9cec-4b37-ac95-f45103eac81a:usage",
+        "response": {
+          "categories": [
+            {
+              "id": "system_prompt",
+              "name": "System prompt",
+              "tokens": 62,
+              "color": "promptBorder",
+              "kind": "used"
+            },
+            {
+              "id": "memory_files",
+              "name": "Memory files",
+              "tokens": 905,
+              "color": "claude",
+              "kind": "used"
+            },
+            {
+              "id": "messages",
+              "name": "Messages",
+              "tokens": 2150,
+              "color": "purple_FOR_SUBAGENTS_ONLY",
+              "kind": "used"
+            },
+            {
+              "id": "autocompact_buffer",
+              "name": "Autocompact buffer",
+              "tokens": 33000,
+              "color": "inactive",
+              "kind": "buffer"
+            },
+            {
+              "id": "free_space",
+              "name": "Free space",
+              "tokens": 963883,
+              "color": "promptBorder",
+              "kind": "free"
+            }
+          ],
+          "totalTokens": 3117,
+          "maxTokens": 1000000,
+          "rawMaxTokens": 1000000,
+          "autocompactSource": "model-default",
+          "percentage": 0,
+          "gridRows": [
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "System prompt",
+                "tokens": 62,
+                "percentage": 0,
+                "squareFullness": 0.012400000000000001
+              },
+              {
+                "color": "claude",
+                "isFilled": true,
+                "categoryName": "Memory files",
+                "tokens": 905,
+                "percentage": 0,
+                "squareFullness": 0.181
+              },
+              {
+                "color": "purple_FOR_SUBAGENTS_ONLY",
+                "isFilled": true,
+                "categoryName": "Messages",
+                "tokens": 2150,
+                "percentage": 0,
+                "squareFullness": 0.43
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              }
+            ],
+            [
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "promptBorder",
+                "isFilled": true,
+                "categoryName": "Free space",
+                "tokens": 963883,
+                "percentage": 96,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 1
+              },
+              {
+                "color": "inactive",
+                "isFilled": true,
+                "categoryName": "Autocompact buffer",
+                "tokens": 33000,
+                "percentage": 3,
+                "squareFullness": 0.6000000000000005
+              }
+            ]
+          ],
+          "model": "claude-sonnet-5-5",
+          "memoryFiles": [
+            {
+              "path": "/Users/kevin/.claude/CLAUDE.md",
+              "type": "Project",
+              "tokens": 631
+            },
+            {
+              "path": "/Users/kevin/dev/harness-cli-normalizer/CLAUDE.md",
+              "type": "Project",
+              "tokens": 274
+            }
+          ],
+          "mcpTools": [],
+          "toolSearch": {
+            "enabled": false,
+            "mode": "tst",
+            "reason": "no_tools_in_request"
+          },
+          "mcpInstructions": [],
+          "agents": [],
+          "autoCompactThreshold": 967000,
+          "isAutoCompactEnabled": true,
+          "messageBreakdown": {
+            "toolCallTokens": 0,
+            "toolResultTokens": 0,
+            "attachmentTokens": 1117,
+            "assistantMessageTokens": 0,
+            "userMessageTokens": 715,
+            "redirectedContextTokens": 0,
+            "unattributedTokens": 318,
+            "toolCallsByType": [],
+            "attachmentsByType": [
+              {
+                "name": "hook_success",
+                "tokens": 935
+              },
+              {
+                "name": "environment",
+                "tokens": 118
+              },
+              {
+                "name": "model",
+                "tokens": 64
+              }
+            ]
+          },
+          "apiUsage": null,
+          "coldResumeQuota": {
+            "percentPerMillionTokens": 2.566,
+            "minPercent": 5
+          }
+        }
+      }
+    }
+  },
+  "recordDigests": {
+    "replayedUserMessage": "69623d9fb1de014b4a919aeb6064f87b2185849f20535148f70eb122c87b0360",
+    "terminalResult": "d6bb8a0c932ed25668d65673c0903d919f444b9c1b021543107a537a4e849ac3",
+    "usageControlResponse": "3008b627ba9fe1139ded0a92faf891d6c2c54a40fa8c583ceb5015bd76362d20"
+  },
+  "result": {
+    "contextWindowTokens": 1000000,
+    "inputLimitTokens": 967000,
+    "method": "native-context-estimate",
+    "model": "claude-sonnet-5-5",
+    "status": "available",
+    "totalTokens": 3117
+  },
+  "excerptNote": "Copied native records from the full recording in <label>-captures/01.ndjson; hook/init frames are listed by frame type only and not copied here."
+}

@@ -164,6 +164,15 @@ busy under `expectedTurnId`. Other modes remain unsupported. Cancellation is
 best effort and does not undo actions or guarantee every tool process stops.
 See the [receipt protocol](reference.md#delivery-and-interruption).
 
+## Codex API spend limits
+
+Codex 0.174.0 reports API key, project, and organization spend caps as
+`usage-limit` in both `hcn run codex` and `hcn session codex`. Each reports
+`done.cause: "limit"` while preserving the native terminal error. Exec supplies only the scoped message; app-server supplies distinct
+`codexErrorInfo` codes. No reset time is inferred. Verification used installed
+Codex against synthetic loopback HTTP 429 responses, accepted as proof by the
+maintainer on 2026-12-04. No real billing cap was reached.
+
 ## Native approvals and input requests
 
 When a turn reports that a native approval, input, or control request
@@ -235,6 +244,20 @@ no normalized Cursor `--sandbox` and no
 `--tools`/`--exclude-tools` selectors. `hcn inspect cursor --runtime --json --prompt "preview only"`
 prints the exact mapping in its `sdk` block.
 
+Settings: `--setting-sources project,user` (run and session alike) selects
+the SDK's scope selection. A bare run or session keeps `project,user`.
+With `project` alone, no user-level hooks register. User skills still load.
+A rule file in `~/.cursor/rules` loaded under neither scope; account-level
+User Rules are untested. hcn exposes only `project` and `user`; the SDK's
+team/mdm/plugins/all scopes are not exposed.
+
+Live output: a running shell tool call's output streams as `tool-output`
+events (one per chunk, in order, stdout/stderr split where the SDK reports
+it) between the call's `tool` and `tool-result`. Chunks are lossless, since
+the completed result can truncate output. If the SDK's transport retry commits mid-run, one
+`warning` event names the reconnect attempt; the turn keeps running and a
+recovered reconnect reports nothing further.
+
 Sessions: `send`, `answer`, `interrupt`, and `close` work, with hcn's question
 escalation. A send while a run is active is rejected natively - the SDK allows
 one active run and hcn keeps no queue; there are no explicit queue or steer
@@ -242,11 +265,14 @@ modes. `interrupt` maps to native `Run.cancel`: best effort, and it does not
 undo completed actions. During SDK startup it cancels deferred inputs, reports
 `interrupted`, and creates no turn. The session surface refuses every option
 it cannot express - the permission options (`--access`, `--tools`,
-`--exclude-tools`, `--no-tools`, `--autonomy`), `--skills`,
-`--native-approvals` and `--setting-sources` - exit 2 before the worker
+`--exclude-tools`, `--no-tools`, `--autonomy`), `--skills` and
+`--native-approvals` - exit 2 before the worker
 spawns, with the same refusal shape a harness with no session permission
 dimension gives; a bare Cursor session runs at the SDK's native defaults
-(writable tools, sandbox off). The SDK can raise a native `request` (approval or
+(writable tools, sandbox off), and `--setting-sources project,user` selects
+the SDK's scopes on the open line. With `project` alone, no user-level hooks
+register. User skills still load. A rule file in `~/.cursor/rules` loaded under
+neither scope; account-level User Rules are untested. The SDK can raise a native `request` (approval or
 input) that has no reply API; hcn reports it as an error event it cannot
 answer - handle it through native hooks or hcn's question protocol, never by
 adding `--autonomy` on your own.

@@ -117,9 +117,10 @@ export interface TurnOptions {
    * past option resolution (RFC-02 change 8). */
   readonly toolMap?: ToolMap;
   readonly access?: AccessValue;
-  /** Issue #457: which settings scopes the child loads (claude's
-   * --setting-sources), as a validated selection of the descriptor's
-   * values. Rendered by the descriptor's `settingSources` fact. */
+  /** Issue #457 / #521: which settings scopes the child loads (claude's
+   * --setting-sources argv; cursor's SDK open line), as a validated
+   * selection of the descriptor's values. Rendered by the descriptor's
+   * `settingSources` fact. */
   readonly settingSources?: readonly string[];
 }
 
@@ -159,10 +160,11 @@ const autonomyFlagOf = (h: HarnessDescriptor): string => {
 /** The shared tail of a headless turn: inline prompt, stream flags and
  * validated selections. Tool names travel in one joined argument; inline
  * prompt text precedes variadic tool grants. */
-/** Issue #457: validate a caller's setting-source selection against the
- * descriptor's fact - non-empty, known values, no repeats - and refuse on
- * a harness with no such flag. One owner, so the run and session paths
- * cannot drift. */
+/** Issue #457 / #521: validate a caller's setting-source selection against
+ * the descriptor's fact - non-empty, known values, no repeats - and refuse
+ * on a harness with no such fact. One owner, so the run and session paths
+ * cannot drift. The fact's arm decides only how a valid selection
+ * renders (argv flag vs SDK open line); the validation is the same. */
 export const validateSettingSources = (
   h: HarnessDescriptor,
   raw: readonly string[],
@@ -216,14 +218,16 @@ export const validateSettingSources = (
 
 /** The argv tokens a setting-source selection renders: the descriptor's
  * flag plus the joined selection, or nothing on a harness without the
- * fact. An omitted explicit selection renders the descriptor's defaults
+ * argv arm (the SDK arm renders on the worker's private open line, never
+ * argv; a null fact renders nothing because validation already refused
+ * it). An omitted explicit selection renders the descriptor's defaults
  * (claude's curated session default, `project`). */
 const settingSourcesTokens = (
   h: HarnessDescriptor,
   explicit?: readonly string[],
 ): readonly string[] => {
   const fact = h.settingSources;
-  if (fact === null || fact === undefined) return [];
+  if (fact === null || fact === undefined || fact.kind !== "argv-flag") return [];
   return [fact.flag, (explicit ?? fact.defaults).join(",")];
 };
 
@@ -242,7 +246,8 @@ const assertSettingSourcesCombination = (
   const facetRender =
     discoverySpec?.kind === "discovery" ? discoverySpec.facets.extensions?.render : undefined;
   const facetFlags = facetRender?.kind === "flag-list" ? facetRender.flags : [];
-  if (facetFlags.includes(h.settingSources?.flag ?? "")) {
+  const settingFlag = h.settingSources?.kind === "argv-flag" ? h.settingSources.flag : undefined;
+  if (settingFlag !== undefined && facetFlags.includes(settingFlag)) {
     throw new ArgvRefusalError({
       issue: "mutually-exclusive-options",
       harness: h.name,
@@ -641,9 +646,10 @@ export interface SessionOptions extends SessionPermissionOptions {
    * session host answers its requests. Refused on a harness whose
    * descriptor declares no channel. */
   readonly nativeApprovals?: boolean;
-  /** Issue #457: which settings scopes the session child loads (claude's
-   * --setting-sources), validated against the descriptor's fact. The
-   * descriptor's defaults render when omitted. */
+  /** Issue #457 / #521: which settings scopes the session child loads
+   * (claude's --setting-sources argv; cursor's SDK open line), validated
+   * against the descriptor's fact. The descriptor's defaults apply when
+   * omitted. */
   readonly settingSources?: readonly string[];
 }
 
@@ -723,15 +729,17 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     });
   }
   refuseUnusableSessionId(h, opts.sessionId);
-  // Issue #457: the setting-source selection validates here too, so a
-  // refused value never reaches the session grammar - including the SDK
-  // session grammar below, which cannot express it either.
+  // Issue #457 / #521: the setting-source selection validates here too, so
+  // a refused value never reaches the session grammar. On the SDK session
+  // grammar below the valid selection does not render argv - the worker's
+  // open line carries it (encodeCursorSdkIdentityProbe -> open-session).
   if (opts.settingSources !== undefined) validateSettingSources(h, opts.settingSources);
   // Review of #440: the SHARED session refusals run before the SDK
   // dispatch, exactly like the setting-source validation above. An
   // SDK-backed session cannot express these dimensions either - the
-  // worker's open line carries model, effort, resume and the run-lane
-  // access mapping only - so a permission option (access, tools,
+  // worker's open line carries model, effort, resume, the run-lane
+  // access mapping and the setting-source selection only - so a
+  // permission option (access, tools,
   // excludeTools, autonomy, discovery.tools), a skills selection on a
   // null-skills harness, or a native-approvals request with no declared
   // channel refuses here, before any spawn, with the same error shape a

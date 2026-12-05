@@ -37,6 +37,7 @@ export const resumeStore = (
     readonly cwd: string;
     readonly home: string;
     readonly sessionId: string;
+    readonly argv?: readonly string[];
     /** Environment to resolve rootEnv through; defaults to the process
      * environment. Injectable so tests pin precedence without mutating it. */
     readonly env?: Readonly<Record<string, string | undefined>>;
@@ -55,6 +56,7 @@ export const resumeStore = (
       env: opts.env ?? process.env,
       cwd,
       home: opts.home,
+      ...(opts.argv === undefined ? {} : { argv: opts.argv }),
     });
     path = storePath(h, {
       home: opts.home,

@@ -47,19 +47,26 @@ const INSTRUCTIONS = [
 ];
 /** Folders whose own Markdown files are configuration: only the top level is read. */
 const TOP_DIRS = [".agents", ".claude", ".codex", ".pi"];
-/** Folders read in full: referenced documents, subagents, commands and memories. */
+/**
+ * Folders read in full: referenced documents, subagents, commands and memories.
+ * The gemini and opencode roots are read whole, because the subfolders each
+ * version keeps in them vary.
+ */
 const INSTRUCTION_DIRS = [
   ".agents/references",
   ".agents/agents",
   ".agents/commands",
   ".claude/agents",
   ".claude/commands",
+  ".claude/rules",
   ".codex/agents",
   ".codex/memories",
   ".codex/rules",
   ".pi/agents",
   ".pi/agent/agents",
   ".pi/model-prompts",
+  ".gemini",
+  ".config/opencode",
 ];
 const SKILL_DIRS = [".agents/skills", ".claude/skills", ".codex/skills", ".pi/agent/skills"];
 /** Untracked instructions in the checkout the check runs from. */

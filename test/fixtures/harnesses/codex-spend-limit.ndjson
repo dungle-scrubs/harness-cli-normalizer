@@ -1,0 +1,6 @@
+{"type":"error","message":"Your API key has reached its spend limit."}
+{"type":"turn.failed","error":{"message":"Your API key has reached its spend limit."}}
+{"type":"error","message":"Your API project has reached its spend limit."}
+{"type":"turn.failed","error":{"message":"Your API project has reached its spend limit."}}
+{"type":"error","message":"Your API organization has reached its spend limit."}
+{"type":"turn.failed","error":{"message":"Your API organization has reached its spend limit."}}

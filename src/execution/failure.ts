@@ -16,6 +16,7 @@
 import {
   detectAuthFailureInLine,
   detectLimitInLine,
+  detectResumeRefusal,
   detectTransportInLine,
   detectTrustRefusal,
   detectUnavailableInLine,
@@ -272,6 +273,12 @@ export const failureFromTerminalError = (
   if (detectTrustRefusal(h, message)) return failureFromTrust(message);
   if (detectTransportInLine(message)) return failureFromTransport(message);
   if (detectUnavailableInLine(message)) return failureFromUnavailable(message);
+  // A resume-id refusal ran no work, so the work verdict (task) the
+  // fallthrough would give is wrong (failureFromNativeRejection's
+  // principle). Walls keep precedence above. Codex and opencode reach the
+  // same native class for their unknown-id errors through the process
+  // exit; antigravity reports it on its stream, so it lands here.
+  if (detectResumeRefusal(h, message)) return failureFromNative(null, [message]);
   return failureFromTask(message);
 };
 

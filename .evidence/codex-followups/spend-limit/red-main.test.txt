@@ -1,0 +1,203 @@
+
+ RUN  v5.1.1 /Users/kevin/.local/share/worktrees/harness-cli-normalizer/t3-07063c3b-457fe1a28c71986a
+
+ ❯ test/cli/codex-spend-limit.test.ts (6 tests | 6 failed) 1553ms
+   ❯ Codex run spend caps through the built CLI (#520) (3)
+     × key scope classifies in run and session without a public limit event 140ms
+     × project scope classifies in run and session without a public limit event 131ms
+     × organization scope classifies in run and session without a public limit event 130ms
+   ❯ Codex session spend caps through the built CLI (#520) (3)
+     × key scope classifies in run and session without a public limit event 390ms
+     × project scope classifies in run and session without a public limit event 385ms
+     × organization scope classifies in run and session without a public limit event 378ms
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  18:11:03
+   Duration  1.63s (tests 99%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex run spend caps through the built CLI (#520) > key scope classifies in run and session without a public limit event
+AssertionError: expected [ { kind: 'error', …(2) }, …(3) ] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "class": "usage-limit",
+  "code": "usage-limit",
+  "kind": "failure",
+}
+
++ Received:
+[
+  {
+    "kind": "error",
+    "message": "Your API key has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "class": "task",
+    "kind": "failure",
+    "message": "Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route",
+    "retryable": false,
+  },
+  {
+    "kind": "error",
+    "message": "Your API key has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "cause": "failed",
+    "escalation": {
+      "detection": "none",
+      "mode": "none",
+    },
+    "exitCode": 1,
+    "failure": {
+      "class": "task",
+      "message": "Task failed (Your API key has reached its spend limit.) - surface to caller, do not auto-route",
+      "retryable": false,
+    },
+    "kind": "done",
+  },
+]
+
+ ❯ test/cli/codex-spend-limit.test.ts:116:24
+    114|           terminal: true,
+    115|         });
+    116|         expect(events).toContainEqual(
+       |                        ^
+    117|           expect.objectContaining({ kind: "failure", class: "usage-lim…
+    118|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex run spend caps through the built CLI (#520) > project scope classifies in run and session without a public limit event
+AssertionError: expected [ { kind: 'error', …(2) }, …(3) ] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "class": "usage-limit",
+  "code": "usage-limit",
+  "kind": "failure",
+}
+
++ Received:
+[
+  {
+    "kind": "error",
+    "message": "Your API project has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "class": "task",
+    "kind": "failure",
+    "message": "Task failed (Your API project has reached its spend limit.) - surface to caller, do not auto-route",
+    "retryable": false,
+  },
+  {
+    "kind": "error",
+    "message": "Your API project has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "cause": "failed",
+    "escalation": {
+      "detection": "none",
+      "mode": "none",
+    },
+    "exitCode": 1,
+    "failure": {
+      "class": "task",
+      "message": "Task failed (Your API project has reached its spend limit.) - surface to caller, do not auto-route",
+      "retryable": false,
+    },
+    "kind": "done",
+  },
+]
+
+ ❯ test/cli/codex-spend-limit.test.ts:116:24
+    114|           terminal: true,
+    115|         });
+    116|         expect(events).toContainEqual(
+       |                        ^
+    117|           expect.objectContaining({ kind: "failure", class: "usage-lim…
+    118|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex run spend caps through the built CLI (#520) > organization scope classifies in run and session without a public limit event
+AssertionError: expected [ { kind: 'error', …(2) }, …(3) ] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "class": "usage-limit",
+  "code": "usage-limit",
+  "kind": "failure",
+}
+
++ Received:
+[
+  {
+    "kind": "error",
+    "message": "Your API organization has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "class": "task",
+    "kind": "failure",
+    "message": "Task failed (Your API organization has reached its spend limit.) - surface to caller, do not auto-route",
+    "retryable": false,
+  },
+  {
+    "kind": "error",
+    "message": "Your API organization has reached its spend limit.",
+    "terminal": true,
+  },
+  {
+    "cause": "failed",
+    "escalation": {
+      "detection": "none",
+      "mode": "none",
+    },
+    "exitCode": 1,
+    "failure": {
+      "class": "task",
+      "message": "Task failed (Your API organization has reached its spend limit.) - surface to caller, do not auto-route",
+      "retryable": false,
+    },
+    "kind": "done",
+  },
+]
+
+ ❯ test/cli/codex-spend-limit.test.ts:116:24
+    114|           terminal: true,
+    115|         });
+    116|         expect(events).toContainEqual(
+       |                        ^
+    117|           expect.objectContaining({ kind: "failure", class: "usage-lim…
+    118|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex session spend caps through the built CLI (#520) > key scope classifies in run and session without a public limit event
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex session spend caps through the built CLI (#520) > project scope classifies in run and session without a public limit event
+ FAIL  test/cli/codex-spend-limit.test.ts > Codex session spend caps through the built CLI (#520) > organization scope classifies in run and session without a public limit event
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/cli/codex-spend-limit.test.ts:109:24
+    107|       const index = ["key", "project", "organization"].indexOf(scope) …
+    108|         const { events, status } = await run(mode, records.slice(index…
+    109|         expect(status).toBe(1);
+       |                        ^
+    110|         expect(events.some((event) => event.kind === "limit")).toBe(fa…
+    111|         expect(events).toContainEqual({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
