@@ -169,7 +169,12 @@ retained but not included as text. Antigravity ID lookup opens
 `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl`;
 an explicit file must sit at that layout because steps carry no identity. Steps
 must be contiguous from `step_index` 0. Antigravity steps have no native IDs and
-tool calls have no call IDs, so tool-call links stay unknown. Both methods rest
+tool calls have no call IDs, so tool-call links stay unknown. A native
+`agy conversations compact` shrinks the saved conversation in
+`conversations/<id>.db` and leaves the step log alone, so a transcript read
+returns the same steps before and after it. The Antigravity listing reads
+`conversation_summaries.db` and refuses with `guarantee-unmet` while that index
+holds uncheckpointed writes in its `-wal` sibling. Both methods rest
 on observed local stores, not vendor documentation.
 
 OpenCode has no transcript surface: it files its sessions in a SQLite store

@@ -399,7 +399,7 @@ so silence from them is absence of reporting, not absence of compaction. No
 per-run `divergence:` line is written for this.
 
 **Compaction pauses the stream, so set `--stall` above these bands.** Measured:
-25-47 s claude, 24-33 s codex, 25-39 s cursor, 4.5-18 s antigravity, 7-10 s pi,
+25-47 s claude, 24-33 s codex, 25-39 s cursor, 4.5-19 s antigravity, 7-10 s pi,
 about 7 s muse. A `--stall` inside those bands kills a healthy run
 mid-compaction. `--stall` is opt-in and unset by default.
 

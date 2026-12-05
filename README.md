@@ -53,7 +53,7 @@ codex@0.174.0 (npm:@openai/codex)
 pi@1.8.0 (npm:@earendil-works/pi-coding-agent)
 muse@1.4.25 (installed:muse)
 cursor@1.5.4 (npm:@cursor/sdk)
-antigravity@1.5.21 (installed:agy)
+antigravity@1.5.24 (installed:agy)
 opencode@1.19.6 (npm:opencode-ai)
 ```
 

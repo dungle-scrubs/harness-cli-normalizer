@@ -2,8 +2,8 @@
  * Antigravity CLI descriptor. Current Google documentation and authenticated
  * probes establish the argv, stream, permission, session, resume, model, and
  * escalation contracts. Current tripwires, questions, checkpoint, later-process
- * marker recall and model inventory are captured in test/fixtures/antigravity-1.5.21
- * (antigravity-1.5.13, 1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the prior anchors). The
+ * marker recall and model inventory are captured in test/fixtures/antigravity-1.5.24
+ * (antigravity-1.5.21, 1.5.13, 1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the prior anchors). The
  * historical 1.2.16 tripwires, automatic checkpoint,
  * replacement-store entry and later-process marker recall are captured in
  * test/fixtures/antigravity-1.2.16. The permission, sandbox, store and
@@ -18,7 +18,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   name: "antigravity",
   transcript: ANTIGRAVITY_TRANSCRIPT,
   bin: "agy",
-  verifiedAgainst: "1.5.21",
+  verifiedAgainst: "1.5.24",
   versionSource: { kind: "installed" },
   launch: {
     // --print consumes the immediately following positional prompt. Keep
@@ -44,7 +44,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     // session, instead of silently starting a fresh one (verified on the
     // installed 1.5.23, 2026-12-04: exit 1, a result record with status
     // ERROR, num_turns 0, zero usage). "error" is qualified within the
-    // 1.5.21 anchor; the stream-reported failure classifies native via
+    // 1.5.24 anchor; the stream-reported failure classifies native via
     // resumeRefusalMatchers below, matching codex and opencode, whose
     // unknown-id errors arrive through the process exit instead.
     onMissing: "error",
@@ -88,17 +88,39 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--dangerously-skip-permissions" },
   vocabulary: {
     modelFlag: "--model",
-    // Captured from `agy models` on the free Individual plan (1.5.21
-    // capture, 2026-12-02; 1.5.21 offers only the four gemini-4-hydrogen
-    // slugs - the 1.5.13 six-slug roster with the gemini-3.8 generation,
-    // claude-sonnet-4-6, claude-opus-4-6-thinking and gpt-oss-120b-medium
-    // stays in that fixture). Runtime configuration and plan eligibility
-    // keep the selector open.
+    // Captured from `agy models` on the signed-in account (1.5.24 capture,
+    // 2026-12-05): the roster is plan-dependent. The 1.5.21 capture, taken
+    // on the free Individual plan, offered only the four gemini-4-hydrogen
+    // slugs; this account now also offers the gemini-4-neon and gemini-4-carbon
+    // generations, the three orchestrator slugs and the two Claude model
+    // families (Opus 5.5 and Sonnet 5.5, three efforts each) (its `agy usage`
+    // reports a second
+    // "Claude and GPT models" quota group, and `agy acp` reports the tier
+    // "Google AI Pro"). The 1.5.13 six-slug roster with the gemini-3.8
+    // generation, claude-sonnet-4-6, claude-opus-4-6-thinking and
+    // gpt-oss-120b-medium stays in that fixture. Runtime configuration and
+    // plan eligibility keep the selector open.
     models: [
+      "gemini-4-neon-high",
+      "gemini-4-neon-xhigh",
+      "gemini-4-neon-medium",
+      "gemini-4-neon-low",
+      "gemini-4-carbon-medium",
+      "gemini-4-carbon-high",
+      "gemini-4-carbon-low",
       "gemini-4-hydrogen-high",
       "gemini-4-hydrogen-xhigh",
       "gemini-4-hydrogen-medium",
       "gemini-4-hydrogen-low",
+      "gemini-pro-orchestrator-neon",
+      "gemini-pro-orchestrator",
+      "gemini-pro-orchestrator-argon",
+      "claude-opus-5-5-low",
+      "claude-opus-5-5-medium",
+      "claude-opus-5-5-high",
+      "claude-sonnet-5-5-low",
+      "claude-sonnet-5-5-medium",
+      "claude-sonnet-5-5-high",
     ],
     aliases: {},
     efforts: ["low", "medium", "high"],
@@ -137,6 +159,11 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // quota wall blocked the pro's own thirty-block re-run. Since 1.5.9 the checkpoint record
   // carries a `usage` object (the checkpoint's own model call); the decoder
   // still deliberately reads no token counts from it.
+  // Reproduced on 1.5.24 with LANTERN-1205 at the same twenty-four-block
+  // shape and at native defaults (test/fixtures/antigravity-1.5.24): one
+  // `step_update` checkpoint reached state DONE (11.28 s) and a separate
+  // resumed process answered exactly LANTERN-1205, so the headless-session
+  // contract still holds at the 1.5.24 anchor.
   //
   // Threshold control: since 1.5.15 the environment variable
   // `AGY_CLI_AUTO_COMPACT_OVERRIDE` sets the auto-compaction threshold.
@@ -147,8 +174,14 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // own native control and hcn adds NO option for it: the operator (or a
   // compaction probe) sets it in the shell, and hcn's spawn inherits the
   // parent environment unchanged (environment.ts mergeEnvironment), so it
-  // reaches the child without any hcn surface. The 1.5.21 anchor exercised
-  // compaction at native defaults and deliberately did not use it.
+  // reaches the child without any hcn surface. The 1.5.21 and 1.5.24 anchors
+  // exercised compaction at native defaults and deliberately did not use it.
+  // A separate 1.5.24 probe with `AGY_CLI_AUTO_COMPACT_OVERRIDE=800K` (the
+  // value recorded with the run evidence) shows the native control works:
+  // the checkpoint then arrived later, at a larger fill, and its summary did
+  // not carry the planted marker, so that run proves the override only, not
+  // the recall contract. A capture made with the override does not establish
+  // the native default threshold.
   //
   // The stream says nothing while it runs and one bare record afterwards: a
   // `step_update` with `step_type: "checkpoint"`, `state: "DONE"` and a
@@ -189,8 +222,8 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     observedOn: {
       harness: "antigravity",
       model: "gemini-4-hydrogen-medium",
-      version: "1.5.21",
-      date: "2026-12-02",
+      version: "1.5.24",
+      date: "2026-12-05",
     },
   },
   turnOptions: {
