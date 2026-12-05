@@ -183,6 +183,29 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   authenticated image model, so image generation remains unverified and no
   image API was added. See the [probe findings](.evidence/pi-follow-ups/findings.md).
 
+## Waiting on other projects
+
+Closed as not planned on 2026-12-05, at the maintainer's request, because
+each waits on another project. No job rechecks these; read this list when the
+named harness is next re-verified.
+
+- **Claude: MCP-served skills under `--disable-slash-commands` (#519)** -
+  unverified. Claude 2.1.336 never sent `skills/list` to a server that
+  declares the skills extension, with skills enabled. Rerun
+  `.evidence/claude-followups/probe.sh` on a later version; the enabled side
+  must list the probe skill first.
+- **Claude: smaller candidates (#519)** - not built. The `lifecycle_idle_v1`
+  init capability is unverified. The 2.1.335 `Interrupt` hook event, the
+  `source` and `via` fields on `session.stop`, and the 2.1.336 line for
+  automatic compaction giving up each need a capture before any change.
+- **Pi: dialog labels (#524)** - Pi 1.8.0 omits `blockedKind` from its RPC
+  select and input records. Pass it through once Pi sends it.
+- **Pi: codemode image generation (#524)** - unverified until an image model
+  is set up.
+- **Muse: live compaction (#494)** - on Muse 1.4.24 and 1.4.25, `view/page`
+  fails on a held session, so `compactionReporting` stays `null`. Restore it
+  from a fresh capture once a later Muse pages a held session without errors.
+
 ## Provider configurations
 
 - **OpenCode Go through Pi** - verify and document the subscription as a Pi
