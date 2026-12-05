@@ -1,0 +1,6 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-171e3ab7-7d09-4f69-9413-ac0432621ba9","type":"system","subtype":"init","session_id":"agent-171e3ab7-7d09-4f69-9413-ac0432621ba9"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"OK"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"OK"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-171e3ab7-7d09-4f69-9413-ac0432621ba9","run_id":"run-93340160-219f-4597-b74f-5661fc77481f","usage":{"inputTokens":15088,"outputTokens":97,"cacheReadTokens":14720,"cacheWriteTokens":0,"totalTokens":15185,"reasoningTokens":96}}}
+{"hcn":"turn-end","status":"finished"}

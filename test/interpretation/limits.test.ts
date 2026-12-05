@@ -2,10 +2,12 @@ import { describe, expect, test } from "vitest";
 import {
   detectAuthFailureInLine,
   detectLimitInLine,
+  detectResumeRefusal,
   detectTransportInLine,
   detectTrustRefusal,
   detectUnavailableInLine,
 } from "../../src/interpretation/limits.js";
+import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
@@ -437,5 +439,20 @@ describe("detectTrustRefusal (cursor)", () => {
 
   test("harnesses without trustMatchers never detect", () => {
     expect(detectTrustRefusal(piCli, "Workspace Trust Required")).toBe(false);
+  });
+});
+
+describe("detectResumeRefusal (antigravity, issue #523)", () => {
+  test("names the 1.5.23 unknown-conversation-id terminal error", () => {
+    const line =
+      'antigravity turn ended with status ERROR: conversation "11111111-2222-3333-4444-555555555555" not found';
+    expect(detectResumeRefusal(antigravityCli, line)).toBe(true);
+    expect(detectResumeRefusal(antigravityCli, "all done")).toBe(false);
+    // The phrasing is case-sensitive hex ids; ordinary prose never matches.
+    expect(detectResumeRefusal(antigravityCli, "conversation not found")).toBe(false);
+  });
+
+  test("harnesses without resumeRefusalMatchers never detect", () => {
+    expect(detectResumeRefusal(codexCli, 'conversation "abc" not found')).toBe(false);
   });
 });

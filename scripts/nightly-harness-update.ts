@@ -109,10 +109,16 @@ type Install =
   /** Something other than this job updates it. */
   | { kind: "elsewhere"; why: string };
 
-/** Each harness's installer, and where its release notes are published. */
+/** Each harness's installer, and where its release notes are published: a
+ * GitHub releases page, or a changelog command the CLI itself prints
+ * (antigravity; antigravity's "latest" is whatever the installed binary
+ * reports, so its notes come from the same binary). */
 const HARNESSES: Record<
   string,
-  { install: Install; notes?: { repo: string; tag: (v: string) => string } }
+  {
+    install: Install;
+    notes?: { repo: string; tag: (v: string) => string } | { cli: readonly string[] };
+  }
 > = {
   claude: {
     // The native installer keeps each version in its own folder.
@@ -132,7 +138,10 @@ const HARNESSES: Record<
     install: { kind: "upgrade", argv: () => ["pi", "update", "self"], whileRunning: true },
     notes: { repo: "earendil-works/pi", tag: (v) => `v${v}` },
   },
-  antigravity: { install: { kind: "upgrade", argv: () => ["agy", "update"] } },
+  antigravity: {
+    install: { kind: "upgrade", argv: () => ["agy", "update"] },
+    notes: { cli: ["agy", "changelog"] },
+  },
   // npm, not Homebrew: the formula is a major version ahead of the package hcn
   // verifies. ~/.local keeps it across Node upgrades and ahead of Homebrew on PATH.
   opencode: {
@@ -263,26 +272,82 @@ function readReleases(repo: string, prefix: string, from: string): Release[] {
 function releaseNotes(harness: string, from: string, to: string): string {
   const source = HARNESSES[harness]?.notes;
   if (source === undefined) return "No release-notes source is known for this harness.";
-  let releases: Release[];
+  const where =
+    "repo" in source ? `https://github.com/${source.repo}/releases` : `\`${source.cli.join(" ")}\``;
+  let sections: { version: string; body: string }[];
   try {
-    releases = readReleases(source.repo, source.tag(""), from);
+    sections = "repo" in source ? githubSections(source, from) : changelogSections(source);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
-    problem(`${harness}: release notes from ${source.repo} could not be read: ${why}`);
-    return `The job could not read the release notes from https://github.com/${source.repo}/releases (${why}). Read them there.`;
+    problem(`${harness}: release notes from ${where} could not be read: ${why}`);
+    const how = "repo" in source ? "Read them there." : "Run it yourself.";
+    return `The job could not read the release notes from ${where} (${why}). ${how}`;
   }
-  const prefix = source.tag("");
-  const inRange = releases
-    .filter((r) => !r.prerelease && r.tag.startsWith(prefix))
-    .map((r) => ({ version: r.tag.slice(prefix.length), body: r.body ?? "" }))
+  const inRange = sections
     .filter(
       (r) => /^\d/.test(r.version) && compare(r.version, from) > 0 && compare(r.version, to) <= 0,
     )
     .sort((a, b) => compare(b.version, a.version));
-  if (inRange.length === 0) return `No stable release in ${source.repo} between ${from} and ${to}.`;
-  // Newest first, so the release being verified is always in the request.
+  if (inRange.length === 0) return `No stable release in ${where} between ${from} and ${to}.`;
+  return budgetNotes(inRange, where);
+}
+
+/** GitHub releases newest-first, filtered to the source's stable tag,
+ * paged back to `from` (the verified anchor) as before. */
+function githubSections(
+  source: { repo: string; tag: (v: string) => string },
+  from: string,
+): {
+  version: string;
+  body: string;
+}[] {
+  const releases = readReleases(source.repo, source.tag(""), from);
+  const prefix = source.tag("");
+  return releases
+    .filter((r) => !r.prerelease && r.tag.startsWith(prefix))
+    .map((r) => ({ version: r.tag.slice(prefix.length), body: r.body ?? "" }))
+    .filter((r) => /^\d/.test(r.version));
+}
+
+/** One version section of a CLI changelog: a heading line that is exactly a
+ * dotted numeric version and a colon, then every line until the next such
+ * heading. A line that only starts like a heading (a bullet quoting a
+ * version) stays body text, and a heading the format never uses - a
+ * pre-release suffix, anything before or after the colon - is body text
+ * too: a miss, never a misread. */
+const CHANGELOG_HEADING = /^(\d+(?:\.\d+)+):$/;
+
+function changelogSections(source: {
+  cli: readonly string[];
+}): { version: string; body: string }[] {
+  const result = run([...source.cli]);
+  if (!result.ok) throw new Error(result.stderr.trim() || `exit ${result.status}`);
+  const sections: { version: string; body: string }[] = [];
+  let version: string | null = null;
+  const body: string[] = [];
+  for (const line of result.stdout.split("\n")) {
+    const heading = CHANGELOG_HEADING.exec(line);
+    const next = heading?.[1];
+    if (next === undefined) {
+      if (version !== null) body.push(line);
+      continue;
+    }
+    if (version !== null) sections.push({ version, body: body.join("\n").trim() });
+    version = next;
+    body.length = 0;
+  }
+  if (version !== null) sections.push({ version, body: body.join("\n").trim() });
+  // Exit 0 with no recognizable section means the printed format changed,
+  // not that nothing released: an empty range would silently drop every
+  // note from the request.
+  if (sections.length === 0) throw new Error("no version section could be parsed");
+  return sections;
+}
+
+/** Newest first, so the release being verified is always in the request;
+ * each release gets an even share of the budget, less room for its heading. */
+function budgetNotes(inRange: { version: string; body: string }[], where: string): string {
   const sections: string[] = [];
-  // Each release gets an even share of the budget, less room for its heading.
   const share = Math.max(RELEASE_MIN, Math.floor(NOTES_MAX / inRange.length) - 100);
   let left = NOTES_MAX;
   let omitted = 0;
@@ -299,7 +364,7 @@ function releaseNotes(harness: string, from: string, to: string): string {
   }
   if (omitted > 0) {
     sections.push(
-      `[${omitted} older release(s) in the range left out for length; read them at https://github.com/${source.repo}/releases]`,
+      `[${omitted} older release(s) in the range left out for length; read them at ${where}]`,
     );
   }
   return sections.join("\n\n");

@@ -1,0 +1,16 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-bfb3c7d1-ffeb-4853-b46f-5938ac057b64","type":"system","subtype":"init","session_id":"agent-bfb3c7d1-ffeb-4853-b46f-5938ac057b64"}
+{"hcn":"receipt","id":"hcn-send:1","disposition":"started"}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-bfb3c7d1-ffeb-4853-b46f-5938ac057b64","run_id":"run-856e81d1-a339-4fee-8b5f-3151aa7a86a8","call_id":"toolu_01NMqgRp88nDFmbZFNCbYkqR","name":"shell","status":"running","args":{"command":"for i in 1 2 3; do echo \"fixture-line-$i\"; sleep 1; done","timeout":30000}}}
+{"hcn":"event","delta":{"type":"shell-tool-call-delta","callId":"toolu_01NMqgRp88nDFmbZFNCbYkqR","modelCallId":"c332bbde-8a2b-45d2-98cc-39963919c24d-0-i5sf","stream":"stderr","content":"(eval):12: unmatched '\n(eval):12: unmatched '\n"}}
+{"hcn":"event","delta":{"type":"shell-tool-call-delta","callId":"toolu_01NMqgRp88nDFmbZFNCbYkqR","modelCallId":"c332bbde-8a2b-45d2-98cc-39963919c24d-0-i5sf","stream":"stdout","content":"fixture-line-1\n"}}
+{"hcn":"event","delta":{"type":"shell-tool-call-delta","callId":"toolu_01NMqgRp88nDFmbZFNCbYkqR","modelCallId":"c332bbde-8a2b-45d2-98cc-39963919c24d-0-i5sf","stream":"stdout","content":"fixture-line-2\n"}}
+{"hcn":"event","delta":{"type":"shell-tool-call-delta","callId":"toolu_01NMqgRp88nDFmbZFNCbYkqR","modelCallId":"c332bbde-8a2b-45d2-98cc-39963919c24d-0-i5sf","stream":"stdout","content":"fixture-line-3\n"}}
+{"hcn":"event","event":{"type":"tool_call","agent_id":"agent-bfb3c7d1-ffeb-4853-b46f-5938ac057b64","run_id":"run-856e81d1-a339-4fee-8b5f-3151aa7a86a8","call_id":"toolu_01NMqgRp88nDFmbZFNCbYkqR","name":"shell","status":"completed","args":{"command":"for i in 1 2 3; do echo \"fixture-line-$i\"; sleep 1; done","timeout":30000},"result":{"status":"success","value":{"exitCode":0,"signal":"","stdout":"fixture-line-1\nfixture-line-2\nfixture-line-3\n","stderr":"(eval):12: unmatched '\n(eval):12: unmatched '\n","executionTime":3779}}}}
+{"hcn":"event","delta":{"type":"text-delta","text":"```"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\nfixture-line-1"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\nfixture-line-2"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\nfixture-line-3"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"\n```"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"```\nfixture-line-1\nfixture-line-2\nfixture-line-3\n```"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-bfb3c7d1-ffeb-4853-b46f-5938ac057b64","run_id":"run-856e81d1-a339-4fee-8b5f-3151aa7a86a8","usage":{"inputTokens":37945,"outputTokens":239,"cacheReadTokens":26573,"cacheWriteTokens":11366,"totalTokens":38184}}}
+{"hcn":"turn-end","status":"finished"}

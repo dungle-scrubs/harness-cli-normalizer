@@ -10,7 +10,7 @@ import { codexCli } from "../../src/knowledge/codex.js";
 const schema = (name: string) =>
   JSON.parse(
     readFileSync(
-      new URL(`../fixtures/codex-0.172.0/${name}.schema.snapshot.json`, import.meta.url),
+      new URL(`../fixtures/codex-0.174.0/${name}.schema.snapshot.json`, import.meta.url),
       "utf8",
     ),
   );
@@ -29,9 +29,11 @@ test("HCN fresh, resume, start and steer payloads match native schema top-level 
   expect(fresh[0].method).toBe("initialize");
   expect(fresh[1].method).toBe("thread/start");
   hasNativeTopLevelKeys("ThreadStartParams", fresh[1].params);
-  // The 0.172.0 schema delta: ThreadStartParams alone gains the optional
-  // daybreakProgramPropagationEnrolled field; the other three are byte
-  // identical to the 0.171.0 snapshots.
+  // The 0.172.0 schema delta kept its shape: ThreadStartParams alone has
+  // the optional daybreakProgramPropagationEnrolled field. The 0.174.0
+  // schemas are byte-identical to the 0.173.0 snapshots (whose own delta
+  // from 0.172.0 was the contextFragments description on TurnStartParams and
+  // TurnSteerParams).
   expect(schema("ThreadStartParams").properties).toHaveProperty(
     "daybreakProgramPropagationEnrolled",
   );

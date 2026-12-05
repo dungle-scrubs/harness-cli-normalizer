@@ -21,7 +21,7 @@ typed transport failure, never permission to start an empty task.
 | `--sandbox <mode>` | codex, antigravity | codex: read-only, workspace-write, danger-full-access; antigravity: normalized workspace-write renders its boolean `--sandbox`; profile: workspace-write; cursor refuses any value |
 | `--context-window <tokens>` | codex, claude (100000-1000000); run and session | integer 1-272000 on codex (launch default 272000); claude renders native `--autocompact` (builds whose run help lists it) - an auto-compact window; hcn adds no request-token or cost enforcement - with NO launch default (the profile window does not transfer; claude's native default applies unless a flag or config sets it); native env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides the flag; Claude also provides `DISABLE_AUTO_COMPACT` and `DISABLE_COMPACT` (interaction with the flag untested); native percentage controls can trigger compaction earlier; config key `contextWindow` on run launches only (resume and session spawns use explicit flags) |
 | `--provider <id>` | pi | pi routes providers; Pi 1.0 requires an accompanying model, or use a provider/model selector; provider-only failures stay native; others refuse with hint |
-| `--setting-sources <list>` | claude; `hcn run` and `hcn session` | comma list of `user`, `project`, `local` (non-empty, no repeats) selecting which settings scopes the child loads, rendered as Claude's `--setting-sources`; a bare run passes nothing (Claude's own default applies), sessions keep the default `project` and an explicit list replaces it - a host standing in for an interactive Claude usually wants `user,project,local` so the user's own permissions and plugins apply; other harnesses refuse exit 2; refuses together with `--no-extensions` (its Claude spelling pins the same flag to project); no config key |
+| `--setting-sources <list>` | claude, cursor; `hcn run` and `hcn session` | comma list selecting which settings scopes the child loads: claude takes `user`, `project`, `local` (rendered as Claude's `--setting-sources`; a bare run passes nothing - Claude's own default applies - sessions keep the default `project` and an explicit list replaces it; a host standing in for an interactive Claude usually wants `user,project,local` so the user's own permissions and plugins apply); cursor takes `project`, `user`, riding the SDK open line - a bare run or session keeps the lane's `project,user` default and `project` alone registers no user-level hooks. User skills still load. A rule file in `~/.cursor/rules` loaded under neither scope; account-level User Rules are untested. Other harnesses refuse exit 2; on claude it refuses together with `--no-extensions` (its spelling pins the same flag to project); no config key |
 | `--agent <name>` | claude, antigravity (codex, muse, cursor, opencode refuse exit 2); pi extension-registered (ADR 0010) | select a named agent the harness defines natively - hcn selects, never defines; the name passes through beyond the selector rule, so an unknown name is the harness's own native error (antigravity tolerates one and runs with its default; claude strictly rejects with a typed error and the roster of valid agents); no stable machine roster exists across harnesses, so `hcn inspect <harness>` `namedAgents` (and `--capabilities`) is the planning surface ; pi's roster fact is machine-conditional: `hcn inspect pi --runtime` runs the declared probe and answers expressible-here / not-here (ADR 0010) |
 | `--tools <a,b>` | claude, pi (muse via category switches; codex, cursor, antigravity, opencode refuse) | claude renders an `--allowedTools` grant plus a `--disallowedTools` deny complement; pi renders a strict `--tools` allowlist; canonical names only (`read write edit shell grep glob list web-fetch web-search subagent skill`); `native:<name>` passes through; a configured toolset name expands; `toolMap` config maps canonical -> extension names |
 | `--exclude-tools <a,b>` | claude, pi (muse via category switches; codex, cursor, antigravity, opencode refuse) | canonical names; complement over the harness's known names; mutually exclusive with --tools |
@@ -109,8 +109,17 @@ Callers that need strict continuation store ids and use `--resume`.
 On cursor, `--resume` takes an SDK conversation id (`agent-<uuid>`);
 a bare UUID names a CLI-chat session and refuses.
 
-On Antigravity, a named unknown conversation ID was observed to start fresh
-and announce a different ID.
+For Pi runs, native passthrough `-- --agent-dir <dir>` selects the profile
+for both the named-resume guard and resume-last store diagnostic, ahead of
+`PI_CODING_AGENT_DIR`. A nonempty `PI_CODING_AGENT_SESSION_DIR` still selects
+a flat session store. Relative flag paths resolve from the spawn cwd.
+Transcript commands select the profile through the environment.
+
+On Antigravity (since CLI 1.5.20), a named unknown conversation ID exits
+with a native `conversation "<id>" not found` error before any session is
+created - no fresh start, no replacement id; the failure class is `native`,
+like codex's and opencode's unknown-id refusals (older CLIs silently started
+a fresh conversation under a new id).
 
 ## Runtime inspection
 
@@ -267,7 +276,8 @@ owns the process and parses the NDJSON itself.
 {"kind":"message","role":..,"text":..}  # complete message
 {"kind":"progress","label":..}
 {"kind":"tool","name":..,"input":?,"callId":?,"parentCallId":?}
-{"kind":"tool-result","name":?,"callId":?,"result":?,"isError":?,"parentCallId":?}
+{"kind":"tool-result","name":?,"callId":?,"result":?,"isError":?,"exitCode":?,"parentCallId":?}
+{"kind":"tool-output","callId":..,"stream":"stdout|stderr","text":..}  # live partial shell output (cursor SDK); lossless
 {"kind":"usage","scope":..,"inputTokens":?,"outputTokens":?,"cacheReadTokens":?,"cacheWriteTokens":?,"reasoningTokens":?,"totalTokens":?,"costUsd":?,"inputIncludesCache":?,"callId":?,"model":?,"models":?}
 {"kind":"compaction","state":..,"trigger":?,"tokensBefore":?,"tokensAfter":?,"durationMs":?,"detail":?}
 {"kind":"background","id":..,"job":"shell|agent","state":"running|completed|failed|stopped","backgrounded":?,"description":?,"callId":?,"agent":?,"detail":?,"toolUses":?,"totalTokens":?,"durationMs":?,"outputFile":?,"summary":?}
@@ -406,6 +416,11 @@ Detection is armed
 only in `ask` mode - a block emitted under `--questions assume` or
 `--questions none` produces no question event.
 
+Codex API key, project, and organization spend caps report failure class
+`usage-limit` and `done.cause: "limit"` in run and session mode.
+The native terminal error still streams. Exec exposes only the scoped message;
+app-server exposes `codexErrorInfo` scope codes. These errors supply no reset time.
+
 Failure classes: rate-limit, usage-limit, quota, auth, budget, task,
 transport (includes provider WebSocket closes with codes 1001, 1006,
 1011, 1012, 1013 and codeless closes; 1000, 1008 and 1009 are not
@@ -492,6 +507,20 @@ including structured extension details; use native `callId` to associate it
 with `tool`. Names and error flags can be absent. A clean turn can contain
 failed tools; inspect `isError` and the tool's native result contract rather
 than treating `done.cause: clean` as workflow success.
+
+A shell tool's result carries `exitCode` only where the harness states the
+call's exit status: Codex (`command_execution`), Cursor (shell), Muse (bash,
+completed only), and Claude (Bash) for a failure whose text starts
+`Exit code N`, N from 1 to 255. Absent means unknown, never zero. Prove a
+command succeeded with `exitCode === 0`. Claude never reports 0. Its
+`isError: false` also covers a reinterpreted nonzero exit (grep finding
+nothing), a background start, a pipeline that hid a failing test run, a
+result a plugin rewrote and a hook's answer in the command's place, so no
+Claude success carries `exitCode`. A Claude result a plugin rewrote or
+screened carries none either. A `tool.call` hook answer can also forge the
+failure line, so a Claude failure's `exitCode` can be the hook's rather
+than a command's (no provenance mark separates them); the wrong code is a
+failure code, never a false success.
 
 `usage.scope` is `message`, `tool`, `compaction`, `turn`, or `session`.
 Pi reports completed assistant messages (each carrying the message's

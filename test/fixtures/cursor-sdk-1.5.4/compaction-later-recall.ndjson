@@ -1,0 +1,10 @@
+{"hcn":"opened","id":"hcn-identity","agentId":"agent-529bb210-0ee5-4325-ab58-2eedf059eab3","type":"system","subtype":"init","session_id":"agent-529bb210-0ee5-4325-ab58-2eedf059eab3"}
+{"hcn":"receipt","id":"p0","disposition":"started"}
+{"hcn":"event","delta":{"type":"text-delta","text":"LAN"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"TERN"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"-"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"115"}}
+{"hcn":"event","delta":{"type":"text-delta","text":"4"}}
+{"hcn":"event","event":{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"LANTERN-1154"}]}}}
+{"hcn":"event","event":{"type":"usage","agent_id":"agent-529bb210-0ee5-4325-ab58-2eedf059eab3","run_id":"run-e18eab65-3c10-4a15-a677-ff9278787147","usage":{"inputTokens":211913,"outputTokens":48,"cacheReadTokens":211712,"cacheWriteTokens":0,"totalTokens":211961,"reasoningTokens":43}}}
+{"hcn":"turn-end","status":"finished"}

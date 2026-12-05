@@ -47,6 +47,10 @@ const DESCRIPTOR_KEYS = [
   "tools",
   // RFC-05 Phase 1 adds the optional trust-matchers top-level key.
   "trustMatchers",
+  // Issue #523 adds the optional resume-refusal matchers (antigravity's
+  // stream-reported unknown-resume-id refusal; a phrase-matcher family
+  // like trust).
+  "resumeRefusalMatchers",
   // Issue #179 adds the optional approval-observer top-level key (only
   // muse carries it).
   "approvalObserver",
@@ -66,6 +70,7 @@ const complete: Missing extends never ? true : false = true;
 // Issue #179 adds approvalObserver as the second (only muse carries it).
 const OPTIONAL_KEYS = [
   "trustMatchers",
+  "resumeRefusalMatchers",
   "approvalObserver",
   // Issue #440: the optional SDK-backed headless backend (only cursor
   // carries it today).

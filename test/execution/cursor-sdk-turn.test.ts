@@ -101,7 +101,9 @@ describe("streamTurn cursor-sdk dispatch (fake worker process)", () => {
     expect(deps.spawner.calls[0]?.argv).toEqual(["hcn-cursor-sdk-worker"]);
     expect(deps.spawner.calls[0]?.opts.stdin).toBe("pipe");
     const open = JSON.parse(proc.stdinLines[0] as string) as Record<string, unknown>;
-    expect(open).toEqual({ hcn: "open", id: "hcn-identity" });
+    // #521: the open line carries the effective setting-source selection
+    // (the descriptor's project+user default when the caller picked none).
+    expect(open).toEqual({ hcn: "open", id: "hcn-identity", settingSources: ["project", "user"] });
     expect(proc.stdinLines[1]).toBe(
       JSON.stringify({ hcn: "prompt", id: "hcn-send:1", message: "fixture prompt" }),
     );
@@ -149,6 +151,83 @@ describe("streamTurn cursor-sdk dispatch (fake worker process)", () => {
       authority: "harness-minted",
     });
     expect(events.at(-1)).toMatchObject({ kind: "done", exitCode: 0, cause: "clean" });
+  });
+
+  test("live shell chunks stream as tool-output and a reconnect as a warning (#521)", async () => {
+    const proc = new FakeProcess();
+    const deps = makeDeps(proc);
+    const collecting = drain(streamTurn(cursorCli, { prompt: "p", questions: "none" }, deps));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    proc.emitLine(opened());
+    proc.emitLine(
+      event({
+        type: "tool_call",
+        call_id: "call-1",
+        name: "shell",
+        status: "running",
+        args: { command: "echo hi" },
+      }),
+    );
+    proc.emitLine(
+      JSON.stringify({
+        hcn: "event",
+        delta: {
+          type: "shell-tool-call-delta",
+          callId: "call-1",
+          modelCallId: "m1",
+          stream: "stdout",
+          content: "hi\n",
+        },
+      }),
+    );
+    proc.emitLine(JSON.stringify({ hcn: "connection", state: "reconnecting", attempt: 2 }));
+    proc.emitLine(
+      event({
+        type: "tool_call",
+        call_id: "call-1",
+        name: "shell",
+        status: "completed",
+        args: { command: "echo hi" },
+        result: { status: "success", value: { exitCode: 0, stdout: "hi\n", stderr: "" } },
+      }),
+    );
+    proc.emitLine(turnEnd("finished"));
+    proc.exit(0);
+    const events = await collecting;
+    expect(events.map((e) => e.kind)).toEqual([
+      "identity",
+      "tool",
+      "tool-output",
+      "warning",
+      "tool-result",
+      "done",
+    ]);
+    const output = events[2];
+    if (output?.kind !== "tool-output") throw new Error("expected a tool-output event");
+    expect(output).toEqual({
+      kind: "tool-output",
+      callId: "call-1",
+      stream: "stdout",
+      text: "hi\n",
+    });
+    const warning = events[3];
+    if (warning?.kind !== "warning") throw new Error("expected a warning event");
+    expect(warning.message).toContain("reconnecting attempt 2");
+    expect(events.at(-1)).toMatchObject({ kind: "done", exitCode: 0, cause: "clean" });
+  });
+
+  test("an explicit setting-source selection rides the open line, replacing the default wholesale (#521)", async () => {
+    const proc = new FakeProcess();
+    const deps = makeDeps(proc);
+    const collecting = drain(
+      streamTurn(cursorCli, { prompt: "p", questions: "none", settingSources: ["project"] }, deps),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const open = JSON.parse(proc.stdinLines[0] as string) as Record<string, unknown>;
+    expect(open).toEqual({ hcn: "open", id: "hcn-identity", settingSources: ["project"] });
+    proc.emitLine(turnEnd("finished"));
+    proc.exit(0);
+    await collecting;
   });
 
   test("an error terminal record fails the turn with the classified failure", async () => {

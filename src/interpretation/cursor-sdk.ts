@@ -16,9 +16,9 @@
  */
 
 import { CURSOR_SDK_HISTORICAL_MODEL_ALIASES } from "../knowledge/cursor.js";
-import type { AccessValue } from "../knowledge/descriptor.js";
+import type { AccessValue, HarnessDescriptor } from "../knowledge/descriptor.js";
 import type { ContentEvent } from "./content.js";
-import { cursorDenialEvent, cursorToolOutcome } from "./cursor-tool-outcome.js";
+import { cursorDenialEvent, cursorToolOutcome, outcomeExit } from "./cursor-tool-outcome.js";
 import { asRecord, readPath } from "./shape.js";
 
 /** The `hcn` discriminator on every private worker wire record. The SDK
@@ -39,6 +39,7 @@ export const CURSOR_SDK_RECORDS = [
   "abort-receipt",
   "turn-end",
   "event",
+  "connection",
 ] as const;
 export type CursorSdkRecordKind = (typeof CURSOR_SDK_RECORDS)[number];
 
@@ -105,6 +106,9 @@ export const encodeCursorSdkOpen = (opts: {
   readonly disallowedTools?: readonly string[];
   /** Present (false) only for the explicit unconfined write contract. */
   readonly sandbox?: boolean;
+  /** Issue #521: the setting-source selection, resolved by
+   * cursorSdkSettingSources from the descriptor's fact. */
+  readonly settingSources?: readonly string[];
 }): string =>
   jsonLine({
     hcn: "open",
@@ -115,6 +119,7 @@ export const encodeCursorSdkOpen = (opts: {
     ...(opts.tools === undefined ? {} : { tools: opts.tools }),
     ...(opts.disallowedTools === undefined ? {} : { disallowedTools: opts.disallowedTools }),
     ...(opts.sandbox === undefined ? {} : { sandbox: opts.sandbox }),
+    ...(opts.settingSources === undefined ? {} : { settingSources: opts.settingSources }),
   });
 
 /** One prompt, correlated by the runner's per-command token. */
@@ -176,13 +181,53 @@ export const encodeCursorSdkTurnEnd = (result: {
   });
 
 /** One forwarded SDK observation. `event` is an SDKMessage the worker
- * chose to forward; `delta` is an InteractionUpdate (only `text-delta`
- * ever rides here - tokens stream once). */
+ * chose to forward; `delta` is an InteractionUpdate (only `text-delta` and
+ * `shell-tool-call-delta` ever ride here - tokens stream once, live shell
+ * output streams per chunk, issue #521). */
 export const encodeCursorSdkEvent = (
   observation:
     | { readonly event: Record<string, unknown> }
     | { readonly delta: Record<string, unknown> },
 ): string => jsonLine({ hcn: "event", ...observation });
+
+/** The SDK's connection-state callback values, as data: `reconnecting`
+ * when a non-immediate transport retry is committed, `connected` once the
+ * retried attempt makes progress. The first successful connect fires
+ * nothing, and a healthy run stays quiet - these arrive only mid-run
+ * (SDK 1.5.3 options.d.ts, `SDKConnectionState`). */
+export interface CursorSdkConnectionState {
+  readonly state: "connected" | "reconnecting";
+  /** 1-based count of the retry attempt that is about to start, on
+   * `reconnecting` records only. */
+  readonly attempt?: number;
+  /** Why the run entered `reconnecting`, the fields an embedder can act
+   * on; transport diagnostics stay inside the SDK. */
+  readonly trigger?: {
+    readonly errorClass?: string;
+    readonly stallAborted?: boolean;
+  };
+}
+
+/** A connection-state change observed mid-run (issue #521). No id: the
+ * state is the agent process's own, not one run's. */
+export const encodeCursorSdkConnection = (state: CursorSdkConnectionState): string =>
+  jsonLine({
+    hcn: "connection",
+    state: state.state,
+    ...(state.attempt === undefined ? {} : { attempt: state.attempt }),
+    ...(state.trigger === undefined
+      ? {}
+      : {
+          trigger: {
+            ...(state.trigger.errorClass === undefined
+              ? {}
+              : { errorClass: state.trigger.errorClass }),
+            ...(state.trigger.stallAborted === undefined
+              ? {}
+              : { stallAborted: state.trigger.stallAborted }),
+          },
+        }),
+  });
 
 /** The `hcn` discriminator of one parsed worker record, or null for a
  * record that carries none (malformed or foreign output). */
@@ -571,6 +616,54 @@ const SDK_STATE_BOUND = 128;
 const boundedAdd = (ids: readonly string[], id: string): readonly string[] =>
   [...ids.filter((known) => known !== id), id].slice(-SDK_STATE_BOUND);
 
+/** Decode one `connection` wire record: a committed retry warns, the
+ * SDK's own `connected` recovery does not (the turn's verdict says how
+ * the run ended; a recovered reconnect is normal operation, and the
+ * first connect never fires). Machine consumers branch on `warning`,
+ * never on the prose; the attempt count and trigger are the harness's
+ * own report (issue #521). */
+const cursorSdkConnectionWarning = (record: Record<string, unknown>): ContentEvent[] => {
+  if (record.state !== "reconnecting") return [];
+  const attempt = typeof record.attempt === "number" && record.attempt >= 1 ? record.attempt : null;
+  const trigger = asRecord(record.trigger);
+  const errorClass =
+    trigger !== null && typeof trigger.errorClass === "string" && trigger.errorClass !== ""
+      ? trigger.errorClass
+      : null;
+  const stallAborted = trigger !== null && trigger.stallAborted === true;
+  const detail =
+    attempt === null
+      ? ""
+      : ` attempt ${attempt}` +
+        (errorClass === null ? "" : ` after ${errorClass}`) +
+        (stallAborted ? " (stall detector aborted the attempt)" : "");
+  return [
+    {
+      kind: "warning",
+      message: `cursor SDK transport retry committed; the run is reconnecting${detail}`,
+    },
+  ];
+};
+
+/** Issue #521: the setting-source selection an SDK-backed open line
+ * carries. The descriptor's `sdk-open-line` fact owns the render: an
+ * explicit selection (validated upstream by the argv builders, against
+ * the fact's own values) replaces the fact's curated default
+ * wholesale, exactly as claude's argv flag does. `project` alone registers
+ * no user-level hooks; skills still load. A ~/.cursor/rules file loaded
+ * under neither scope; account-level User Rules are untested.
+ * A harness with no fact, or
+ * the native argv arm, renders nothing on the wire - its own refusal
+ * path already spoke. */
+export const cursorSdkSettingSources = (
+  h: HarnessDescriptor,
+  explicit?: readonly string[],
+): readonly string[] | undefined => {
+  const fact = h.settingSources;
+  if (fact === null || fact === undefined || fact.kind !== "sdk-open-line") return undefined;
+  return explicit ?? fact.defaults;
+};
+
 /** Decode one worker `event` envelope onto the shared content vocabulary.
  * Malformed payloads are defensive reads: nothing throws, an unknown
  * shape decodes to no events (the wire is private, but a truncated or
@@ -586,6 +679,9 @@ export const cursorSdkContentEvents = (
   if (observationRecord === null) {
     // The turn-end record itself carries no observation; its error arm is
     // below so both runners decode it through one reader.
+    if (wire === "connection") {
+      return { events: cursorSdkConnectionWarning(record), state };
+    }
     if (wire === "turn-end") {
       const turn = cursorSdkTurnEndOf(record);
       if (turn === null) return { events: [], state };
@@ -618,6 +714,27 @@ export const cursorSdkContentEvents = (
     return typeof text === "string" && text !== ""
       ? { events: [{ kind: "token", text }], state }
       : { events: [], state };
+  }
+  if (type === "shell-tool-call-delta") {
+    // Preserve native call ids verbatim, including embedded newlines.
+    // Output does not change the call's completed-result verdict.
+    const callId = observationRecord.callId;
+    const text = observationRecord.content;
+    if (typeof callId !== "string" || typeof text !== "string" || text === "") {
+      return { events: [], state };
+    }
+    const stream = observationRecord.stream;
+    return {
+      events: [
+        {
+          kind: "tool-output",
+          callId,
+          ...(stream === "stdout" || stream === "stderr" ? { stream } : {}),
+          text,
+        },
+      ],
+      state,
+    };
   }
   if (type === "assistant") {
     // The worker synthesizes this shape from onStep: complete text, one
@@ -706,6 +823,7 @@ export const cursorSdkContentEvents = (
       callId,
       ...(observationRecord.result === undefined ? {} : { result: observationRecord.result }),
       ...(outcomeIsError === undefined ? {} : { isError: outcomeIsError }),
+      ...outcomeExit(outcome),
     });
     if (outcome?.kind === "rejected") {
       // An explicit rejected payload (the legacy CLI arm) keeps its denial

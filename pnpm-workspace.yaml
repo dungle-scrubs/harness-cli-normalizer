@@ -4,6 +4,9 @@ allowBuilds:
 
 overrides:
   "typed-rest-client@2.3.1>qs": 6.16.0
+  # GitHub advisory: zod below 4.6.6 can exhaust memory validating oversized
+  # constrained collections. zod arrives here as a peer of @cursor/sdk.
+  zod: 4.6.7
 
 # Stryker 10 still uses the TypeScript 6 compiler API to rewrite sandboxed
 # tsconfig files. Give only Stryker that dependency while the project stays on

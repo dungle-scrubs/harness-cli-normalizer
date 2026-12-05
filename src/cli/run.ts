@@ -76,6 +76,7 @@ export const run = async (harnessName: string, rawArgs: string[]): Promise<void>
       cwd: plan.options.cwd ?? process.cwd(),
       sessionId: resume,
       env: guardEnv,
+      argv: plan.argv,
     });
     if (path !== null && !exists) {
       refuse(
@@ -199,6 +200,7 @@ export const run = async (harnessName: string, rawArgs: string[]): Promise<void>
               buildTurnEnv(h, plan.options, "resume"),
             ),
             cwd: plan.options.cwd ?? process.cwd(),
+            argv: plan.argv,
           }).messages
         : undefined;
     const events = streamTurn(

@@ -61,6 +61,10 @@ interface Options {
   running?: boolean;
   /** One JSON array per release page, newest first. */
   releasePages?: unknown[][];
+  /** What the fake `agy changelog` prints (exit 0). Omitted prints nothing. */
+  changelog?: string;
+  /** A non-zero exit for the fake `agy changelog`. */
+  changelogExit?: number;
   args?: string[];
   /** graybox's exit code; 3 says an earlier request with the key is open. */
   grayboxExit?: number;
@@ -84,7 +88,24 @@ function runJob(options: Options) {
   );
   fake("pgrep", options.running ? "exit 0" : "exit 1");
   fake("git", `echo ${"a".repeat(40)}`);
-  for (const installer of ["brew", "claude", "pi", "agy", "npm"]) {
+  if (options.changelog !== undefined) {
+    writeFileSync(join(dir, "changelog.txt"), options.changelog);
+  }
+  // antigravity's release notes come from its own CLI: `agy changelog`
+  // prints the file (nothing when it does not exist), every other
+  // invocation is an installer run logged like the others.
+  fake(
+    "agy",
+    [
+      'if [ "$1" = "changelog" ]; then',
+      options.changelogExit
+        ? `echo "changelog failed" >&2; exit ${options.changelogExit}`
+        : `cat "${dir}/changelog.txt" 2>/dev/null || true`,
+      "fi",
+      `echo "agy $*" >> "${dir}/installs"`,
+    ].join("\n"),
+  );
+  for (const installer of ["brew", "claude", "pi", "npm"]) {
     fake(installer, `echo "${installer} $*" >> "${dir}/installs"`);
   }
   const pages = options.releasePages ?? [[]];
@@ -169,6 +190,121 @@ describe("nightly harness update", () => {
 
     expect(result.installs).toBe("agy update\n");
     expect(result.log).toContain("antigravity: install: upgraded 1.0.0 -> 1.1.0");
+  });
+
+  // Antigravity's release notes come from `agy changelog`, a hand-written
+  // text reader: happy path first, then the malformed inputs the reader
+  // must survive (exit failure, a printed format with no section, an empty
+  // or truncated body, heading-like body lines, and unknown heading forms).
+  describe("antigravity release notes from `agy changelog`", () => {
+    const antigravityBehind = (verifiedAgainst: string, installed: string): Row =>
+      row("antigravity", {
+        bin: "agy",
+        verifiedAgainst,
+        source: "installed:agy",
+        installed,
+        latest: installed,
+        status: "behind",
+      });
+
+    it("includes only the releases between the anchor and the target", () => {
+      const changelog = [
+        "1.1.0:",
+        "· Added a thing.",
+        "",
+        "1.0.5:",
+        "· Fixed a thing.",
+        "",
+        "1.0.0:",
+        "· The anchor release, left out.",
+        "",
+        "0.9.0:",
+        "· Too old to matter.",
+      ].join("\n");
+
+      const result = runJob({ reads: [[antigravityBehind("1.0.0", "1.1.0")]], changelog });
+
+      expect(result.request).toContain("### 1.1.0\n· Added a thing.");
+      expect(result.request).toContain("### 1.0.5\n· Fixed a thing.");
+      expect(result.request).not.toContain("### 1.0.0");
+      expect(result.request).not.toContain("0.9.0");
+      expect(result.status).toBe(0);
+    });
+
+    it("fails the run when the changelog command fails", () => {
+      const result = runJob({
+        reads: [[antigravityBehind("1.0.0", "1.1.0")]],
+        changelogExit: 1,
+      });
+
+      expect(result.log).toContain(
+        "antigravity: release notes from `agy changelog` could not be read",
+      );
+      expect(result.request).toContain(
+        "The job could not read the release notes from `agy changelog`",
+      );
+      expect(result.request).toContain("Run it yourself.");
+      expect(result.status).toBe(1);
+    });
+
+    it.each([
+      ["free text with no version heading", "some free text\nmore text"],
+      ["an empty print", ""],
+    ])("treats a changelog that is %s as a broken format, not an empty range", (_label, text) => {
+      const result = runJob({ reads: [[antigravityBehind("1.0.0", "1.1.0")]], changelog: text });
+
+      expect(result.log).toContain("no version section could be parsed");
+      expect(result.request).toContain(
+        "The job could not read the release notes from `agy changelog`",
+      );
+      expect(result.status).toBe(1);
+    });
+
+    it("a heading the format never uses stays body text: a miss, never a misread", () => {
+      const changelog = [
+        "1.1.0:",
+        "· Backported to 0.9.5: not a section boundary.",
+        "1.2.0-beta.1: not a pure dotted version either.",
+        "1.2.0: trailing text after the colon is not a heading.",
+        "",
+        "1.0.5:",
+        "· Fixed a thing.",
+      ].join("\n");
+
+      const result = runJob({ reads: [[antigravityBehind("1.0.0", "1.1.0")]], changelog });
+
+      // The 1.1.0 body keeps the heading-like lines verbatim, and none of
+      // them becomes its own section (0.9.5 and 1.2.0 are outside the range
+      // and would otherwise vanish, or appear, as sections).
+      expect(result.request).toContain("Backported to 0.9.5");
+      expect(result.request).toContain("1.2.0-beta.1: not a pure dotted version");
+      expect(result.request).toContain("trailing text after the colon is not a heading");
+      expect(result.request).not.toContain("### 1.2.0");
+      expect(result.status).toBe(0);
+    });
+
+    it("cuts long notes to the shared budget, newest release first", () => {
+      const big = "· ".concat("x".repeat(20_000));
+      const changelog = ["1.1.0:", big, "", "1.0.5:", big].join("\n");
+
+      const result = runJob({ reads: [[antigravityBehind("1.0.0", "1.1.0")]], changelog });
+
+      expect(result.request).toContain("[this release's notes are cut here]");
+      expect(result.request).toContain("### 1.1.0");
+      expect(result.request).toContain("### 1.0.5");
+      expect(result.status).toBe(0);
+    });
+
+    it("a changelog with nothing in range is not a problem", () => {
+      const changelog = ["1.0.0:", "· The anchor release.", "", "0.9.0:", "· Older."].join("\n");
+
+      const result = runJob({ reads: [[antigravityBehind("1.0.0", "1.1.0")]], changelog });
+
+      expect(result.request).toContain(
+        "No stable release in `agy changelog` between 1.0.0 and 1.1.0.",
+      );
+      expect(result.status).toBe(0);
+    });
   });
 
   it.each(["claude", "pi"])("upgrades %s while it is running", (harness) => {

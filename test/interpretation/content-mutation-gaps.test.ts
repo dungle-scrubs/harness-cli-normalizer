@@ -264,6 +264,7 @@ describe("muse tool_result and run_terminal boundaries", () => {
         callId: "call_019fee59fcad7133b98224aac3a6d1e0",
         result: bashResult.text,
         isError: false,
+        exitCode: 0,
       },
     ]);
   });

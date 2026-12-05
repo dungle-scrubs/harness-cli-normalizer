@@ -162,6 +162,9 @@ describe("capture redaction check", () => {
     ".pi/agents/helper.md",
     ".agents/PORTS.md",
     ".agents/skills/purple-deploy/references/hosts.md",
+    ".claude/rules/deploy.md",
+    ".gemini/extensions/deploy/GEMINI.md",
+    ".config/opencode/agent/reviewer.md",
   ])("reads %s too", (file) => {
     const rule = "the staging database lives on the small machine under the desk";
     put(home, file, `${rule}\n`);

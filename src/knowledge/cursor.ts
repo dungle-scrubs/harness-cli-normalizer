@@ -41,13 +41,13 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   name: "cursor",
   transcript: CURSOR_TRANSCRIPT,
   bin: "agent",
-  verifiedAgainst: "1.5.3",
+  verifiedAgainst: "1.5.4",
   versionSource: { kind: "npm", package: "@cursor/sdk" },
   // Headless SDK qualification: all seven scenarios and question escalation
-  // passed on 1.5.3 (2026-12-02; captures in test/fixtures/cursor-sdk-1.5.3,
-  // the 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The native
-  // CLI grammar and historical transcript/model corpus below remain facts
-  // captured on agent 2026.10.01-e373342.
+  // passed on 1.5.4 (2026-12-04; captures in test/fixtures/cursor-sdk-1.5.4,
+  // the 1.5.3, 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The
+  // native CLI grammar and historical transcript/model corpus below remain
+  // facts captured on agent 2026.10.01-e373342.
   launch: {
     // Every headless probe runs `-p` (print mode, with write and shell).
     baseFlags: ["-p"],
@@ -711,7 +711,11 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // again on the SDK 1.5.3 backend with the same fifteen-turn ladder
   // (input tokens peaking at ~1.01M once and ~730k three times, each time
   // dropping back to ~330k) plus cross-process LANTERN-1153 recall
-  // (test/fixtures/cursor-sdk-1.5.3).
+  // (test/fixtures/cursor-sdk-1.5.3), and
+  // again on the SDK 1.5.4 backend with the same fifteen-turn ladder
+  // (input tokens peaking at ~1.01M twice and ~730k twice, each time
+  // dropping back to ~330k) plus cross-process LANTERN-1154 recall
+  // (test/fixtures/cursor-sdk-1.5.4).
   // The stream itself
   // carries no compaction record - the print-mode emitter has no such code
   // path - so this is a curated fact, not a decoded signal. result.usage token
@@ -733,8 +737,25 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   },
   // A positional prompt plus open stdin emits `result` then never exits,
   // so stdin is closed at spawn (notes 07).
-  // No setting-source selection flag (issue #457 is claude-only).
-  settingSources: null,
+  // Issue #521: the SDK-backed setting-source selection. No native CLI flag
+  // exists (the CLI grammar above is parse-only legacy), so the selection
+  // rides the worker's private open line as AgentOptions.settingSources -
+  // the same `--setting-sources` CLI surface claude exposes, validated in
+  // the same place. Values are the two scopes the worker pins on the SDK
+  // lane; the SDK's own team/mdm/plugins/all scopes stay unexposed - no
+  // current caller asked for them. `defaults` is the worker's pinned
+  // selection, project plus user, so a bare run keeps loading exactly what
+  // it loaded before the fact existed. Verified live on 1.5.3 (worker
+  // driven per open-line selection): `project` alone registers no
+  // user-level hooks (0 vs 7 [hooks] lines with the user source on).
+  // User skills still load. A rule file in ~/.cursor/rules loaded under
+  // neither scope while a workspace rule loaded under both (2026-12-04,
+  // .evidence/cursor-user-rules); account-level User Rules are untested.
+  settingSources: {
+    kind: "sdk-open-line",
+    values: ["project", "user"],
+    defaults: ["project", "user"],
+  },
   stdin: "close-required",
   presence: {
     headlessMarkers: ["-p"],
@@ -755,14 +776,14 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
     session: true,
   },
   // The SDK question and suite snapshot are retained alongside its
-  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.3.
+  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.4.
   escalation: {
     supported: true,
     observedOn: {
       harness: "cursor",
       model: "grok-4.7-high",
-      version: "1.5.3",
-      date: "2026-12-02",
+      version: "1.5.4",
+      date: "2026-12-04",
     },
   },
   turnOptions: {

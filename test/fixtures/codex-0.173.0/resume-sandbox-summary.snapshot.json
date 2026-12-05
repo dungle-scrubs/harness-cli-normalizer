@@ -1,0 +1,68 @@
+{
+  "contract": "codex exec resume restores saved sandbox permissions unless explicitly overridden (#62194)",
+  "version": "0.173.0",
+  "binary": "/opt/homebrew/bin/codex",
+  "model": "gpt-6-astra",
+  "results": [
+    {
+      "probe": "resume-rejects-sandbox-flag",
+      "exitCode": 2,
+      "stderrNames": true,
+      "answer": ""
+    },
+    {
+      "probe": "readonly-thread",
+      "threadId": "01a23b70-1a22-7722-894e-d880c69c8181",
+      "turns": [
+        {
+          "label": "a1-create-readonly",
+          "exitCode": 0,
+          "answer": "BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a2-bare-resume",
+          "exitCode": 0,
+          "answer": "BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a3-override-workspace-write",
+          "exitCode": 0,
+          "answer": "I’ll create a3-note.txt and verify its contents.\n DONE-WRITE",
+          "fileCreated": true
+        }
+      ]
+    },
+    {
+      "probe": "workspace-write-thread",
+      "threadId": "01a23b73-278b-7203-8805-ecf7d3a1cedc",
+      "turns": [
+        {
+          "label": "b1-create-default",
+          "exitCode": 0,
+          "answer": "I’ll create b1-note.txt containing `written` and verify it.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b2-bare-resume",
+          "exitCode": 0,
+          "answer": "I’ll create b2-note.txt containing `written` and verify it.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b3-resume-from-other-cwd",
+          "ranFrom": "a different git workspace than the thread's own",
+          "exitCode": 0,
+          "answer": "I’ll create b3-note.txt containing `cwd` and verify it.\n DONE-WRITE",
+          "fileInSavedCwd": true,
+          "fileInCallerCwd": false
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "sandbox observability is write success/block, not the sandbox profile itself",
+    "file-existence checks are the ground truth; model replies are secondary"
+  ]
+}

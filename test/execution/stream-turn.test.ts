@@ -468,7 +468,29 @@ describe("harness fixture replay (F-20)", () => {
     identities?: number;
   }> = [
     { file: "claude.ndjson", harness: "claude", exitCode: 0, nonError: true },
+    // #519: mock-429 excerpt omits init and hooks, so it has no identity.
+    {
+      file: "claude-spend-limit.ndjson",
+      harness: "claude",
+      exitCode: 1,
+      nonError: false,
+      identities: 0,
+    },
     { file: "codex.ndjson", harness: "codex", exitCode: 0, nonError: true },
+    {
+      file: "codex-spend-limit.ndjson",
+      harness: "codex",
+      exitCode: 1,
+      nonError: false,
+      identities: 0,
+    },
+    {
+      file: "codex-spend-limit-session.ndjson",
+      harness: "codex",
+      exitCode: 1,
+      nonError: false,
+      identities: 0,
+    },
     { file: "codex-tool.ndjson", harness: "codex", exitCode: 0, nonError: true },
     { file: "codex-filetool.ndjson", harness: "codex", exitCode: 0, nonError: true },
     { file: "pi.ndjson", harness: "pi", exitCode: 0, nonError: true, identities: 2 },

@@ -11,11 +11,13 @@
  * restriction the parent already computed onto AgentOptions, forwards the
  * SDK observations the shared decoder consumes (token deltas once, one
  * complete assistant message per onStep - the stream's own assistant
- * records are token fragments, not messages - and tool_call / usage /
- * task records), and settles every run from Run.wait's own status, never
- * from assistant text. Everything the SDK logs goes to stderr: stdout is
- * the wire, and the console guard below is installed before the SDK is
- * imported so its own output cannot corrupt a record.
+ * records are token fragments, not messages - live shell output chunks
+ * and tool_call / usage / task records), reports the SDK's own
+ * connection-state changes as wire records, and settles every run from
+ * Run.wait's own status, never from assistant text. Everything the SDK
+ * logs goes to stderr: stdout is the wire, and the console guard below is
+ * installed before the SDK is imported so its own output cannot corrupt
+ * a record.
  *
  * Every teardown source - stdin EOF, SIGTERM, SIGINT, a stdout error, a
  * failed wire write - runs one idempotent finish/dispose path in main:
@@ -38,6 +40,7 @@ import {
   type CursorSdkRunStatus,
   cursorSdkErrorKindOf,
   encodeCursorSdkAbortReceipt,
+  encodeCursorSdkConnection,
   encodeCursorSdkEvent,
   encodeCursorSdkOpened,
   encodeCursorSdkOpenFailed,
@@ -84,6 +87,20 @@ export interface CursorSdkAgentHandle {
         readonly update: Record<string, unknown>;
       }) => void | Promise<void>;
       readonly onStep?: (args: { readonly step: Record<string, unknown> }) => void | Promise<void>;
+      /** Issue #521: the per-send local options the SDK takes. Only the
+       * connection-state callback is used today - the SDK commits
+       * transport retries itself (enableAgentRetries defaults on) and
+       * the worker forwards each state change as a wire record. */
+      readonly local?: {
+        readonly onConnectionStateChange?: (state: {
+          readonly state: "connected" | "reconnecting";
+          readonly attempt?: number;
+          readonly trigger?: {
+            readonly errorClass?: string;
+            readonly stallAborted?: boolean;
+          };
+        }) => void;
+      };
     },
   ) => Promise<CursorSdkRunHandle>;
   readonly close?: () => void;
@@ -102,6 +119,12 @@ export interface CursorSdkOpenRequest {
   readonly tools?: readonly string[];
   readonly disallowedTools?: readonly string[];
   readonly sandbox?: boolean;
+  /** Issue #521: the ambient-settings scopes the agent loads. Absent
+   * keeps the SDK-lane default below (project plus user); `project`
+   * alone registers no user-level hooks. Skills still load. A
+   * ~/.cursor/rules file loaded under neither scope; account-level
+   * User Rules are untested. */
+  readonly settingSources?: readonly string[];
 }
 
 export interface CursorSdkWorker {
@@ -214,7 +237,13 @@ export const createCursorSdkWorker = (io: {
         : { disallowedTools: request.disallowedTools }),
       local: {
         cwd: io.cwd,
-        settingSources: io.settingSources ?? ["project", "user"],
+        // Issue #521: the open line's selection (the run/session runners
+        // resolve the descriptor's default onto it) beats the injected
+        // default, which beats the SDK-lane fallback. The wire is the
+        // parent's decision; the fallback matches the descriptor's
+        // documented default and only serves an open line that named
+        // none (an older parent, a direct probe).
+        settingSources: request.settingSources ?? io.settingSources ?? ["project", "user"],
         ...(request.sandbox === false ? { sandboxOptions: { enabled: false } } : {}),
       },
     };
@@ -285,7 +314,11 @@ export const createCursorSdkWorker = (io: {
     const send = agent.send(message, {
       onDelta: async ({ update }) => {
         if (disposed) return;
-        if (update.type !== "text-delta") return;
+        // text-delta streams the assistant tokens once; shell-tool-call-delta
+        // streams a running shell call's output chunk by chunk (issue #521).
+        // Both ride the same delta envelope verbatim; everything else
+        // (thinking, step markers, per-model-call usage) stays dropped.
+        if (update.type !== "text-delta" && update.type !== "shell-tool-call-delta") return;
         try {
           await io.write(encodeCursorSdkEvent({ delta: update }));
         } catch {
@@ -295,6 +328,16 @@ export const createCursorSdkWorker = (io: {
           // an uncontrolled exception mid-dispose - the one path that
           // must not exist.
         }
+      },
+      // Issue #521: the SDK commits transport retries itself; each state
+      // change it reports rides the wire as a connection record and the
+      // parent surfaces the reconnect warning. No policy lives here -
+      // the SDK's own retry engine stays the only decision maker.
+      local: {
+        onConnectionStateChange: (state) => {
+          if (disposed) return;
+          emit(encodeCursorSdkConnection(state));
+        },
       },
       onStep: async ({ step }) => {
         if (disposed) return;
@@ -669,6 +712,10 @@ const main = async (): Promise<void> => {
           ? { disallowedTools: parsed.disallowedTools as readonly string[] }
           : {}),
         ...(parsed.sandbox === false ? { sandbox: false } : {}),
+        ...(Array.isArray(parsed.settingSources) &&
+        parsed.settingSources.every((t) => typeof t === "string")
+          ? { settingSources: parsed.settingSources as readonly string[] }
+          : {}),
       };
       void worker.open(request).catch((error) => {
         stderrLine(`hcn cursor-sdk worker: open failed: ${messageOf(error)}`);

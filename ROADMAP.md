@@ -80,6 +80,10 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   call identifiers and error flags, and report native tokens/costs as scoped
   observations. Clean completion is not a tool-success verdict. See the
   [event contract](docs/reference.md#tool-results-and-usage).
+- **Shell exit codes (ADR 0015)** - built 2026-12-03: a shell tool's
+  `tool-result.exitCode` where Codex, Cursor or Muse states it, and on a
+  Claude failure that states `Exit code N`; Claude never reports 0, and
+  absent means unknown.
 - **Cursor access (#373)** - built on the native CLI: read selected native
   ask mode, write rendered `--force`. Write was explicitly unconfined; normalized sandbox
   options remained unsupported. The SDK backend (#440) replaced these renders; the probes
@@ -96,6 +100,12 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   write and bare autonomy run unconfined. Bare runs and sessions use the SDK's
   native defaults, without hcn tool restrictions. SDK authentication is separate
   from the native CLI login.
+- **Cursor SDK observations and settings (#521)** - built: live shell tool
+  output streams as lossless `tool-output` chunks. A committed native SDK
+  retry emits a reconnect warning without changing retry or timeout policy.
+  `--setting-sources project` selects project settings on run and session,
+  suppressing user hook registrations. The SDK still discovers user skills
+  regardless of this setting. Per-model-call step events remain excluded.
 - **Claude read access (#411)** - built: `--access read` renders a closed
   inventory (`--tools Read,Grep,Glob,WebFetch,WebSearch`) plus
   `--permission-mode dontAsk` and an explicit `--disallowedTools mcp__*`
@@ -164,6 +174,14 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   unsupported `--env` entries rather than silently ignoring account choices.
   Transcript and interactive commands continue to use the native environment
   variable; older hcn callers sharing the user config need upgrading first.
+
+- **Pi 1.7.0 follow-ups (#524), checked on 1.8.0** - run guards and
+  resume-last diagnostics honor native `--agent-dir` passthrough. Dialog
+  labels remain blocked upstream: Pi's RPC select/input records omit
+  `blockedKind`, including when the extension supplies it. Program resume
+  stays native, as recorded below. A hosted codemode probe found no eligible
+  authenticated image model, so image generation remains unverified and no
+  image API was added. See the [probe findings](.evidence/pi-follow-ups/findings.md).
 
 ## Provider configurations
 
@@ -255,6 +273,15 @@ re-verification.
 ADR 0008 closed the supervising list in `CONTEXT.md`. A supervising candidate
 declined under that rule is recorded here with its date and reason, so the next
 session that thinks of it reads the answer instead of judging it from scratch.
+
+### Register Pi terminal resume commands in hcn
+
+Declined 2026-12-04 while checking #524 on Pi 1.8.0. A live PTY probe
+observed Pi register an OSC 7577 command with its session, profile and
+restriction flags, then clear it on exit. Terminal trust and relaunch policy
+belongs to the caller across processes. An hcn registrar would duplicate Pi's
+native mechanism and widen frozen supervision. See the
+[probe findings](.evidence/pi-follow-ups/findings.md).
 
 ### Probe the public output channel for a vanished consumer
 

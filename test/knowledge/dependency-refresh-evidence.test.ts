@@ -129,8 +129,22 @@ const freshQuestionCaptures: {
     directory: "codex-0.172.0",
     version: "0.172.0",
     date: "2026-12-02",
-    current: true,
+    current: false,
     latest: "0.173.0",
+  },
+  {
+    harness: codexCli,
+    directory: "codex-0.173.0",
+    version: "0.173.0",
+    date: "2026-12-03",
+    current: false,
+  },
+  {
+    harness: codexCli,
+    directory: "codex-0.174.0",
+    version: "0.174.0",
+    date: "2026-12-04",
+    current: true,
   },
   {
     harness: piCli,
@@ -144,6 +158,13 @@ const freshQuestionCaptures: {
     directory: "pi-1.7.0",
     version: "1.7.0",
     date: "2026-12-02",
+    current: false,
+  },
+  {
+    harness: piCli,
+    directory: "pi-1.8.0",
+    version: "1.8.0",
+    date: "2026-12-04",
     current: true,
   },
   {
@@ -165,8 +186,23 @@ const freshQuestionCaptures: {
     directory: "claude-2.1.333",
     version: "2.1.333",
     date: "2026-12-02",
-    current: true,
+    current: false,
     latest: "2.1.334",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.334",
+    version: "2.1.334",
+    date: "2026-12-03",
+    current: false,
+    latest: "2.1.335",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.336",
+    version: "2.1.336",
+    date: "2026-12-04",
+    current: true,
   },
 ];
 
@@ -237,6 +273,7 @@ test.each([
   { harness: piCli, directory: "pi-1.4.0", version: "1.4.0", marker: "HERON-PI-420" },
   { harness: piCli, directory: "pi-1.6.0", version: "1.6.0", marker: "HERON-PI-1121" },
   { harness: piCli, directory: "pi-1.7.0", version: "1.7.0", marker: "HERON-PI-1130" },
+  { harness: piCli, directory: "pi-1.8.0", version: "1.8.0", marker: "HERON-PI-1204" },
   {
     harness: claudeCode,
     directory: "claude-2.1.329",
@@ -253,6 +290,18 @@ test.each([
     harness: claudeCode,
     directory: "claude-2.1.333",
     version: "2.1.333",
+    marker: "HERON-CLAUDE-442",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.334",
+    version: "2.1.334",
+    marker: "HERON-CLAUDE-442",
+  },
+  {
+    harness: claudeCode,
+    directory: "claude-2.1.336",
+    version: "2.1.336",
     marker: "HERON-CLAUDE-442",
   },
 ])(
@@ -313,6 +362,7 @@ test.each([
   { directory: "pi-1.4.0", installed: true, marker: "HERON-PI-420" },
   { directory: "pi-1.6.0", installed: true, marker: "HERON-PI-1121" },
   { directory: "pi-1.7.0", installed: true, marker: "HERON-PI-1130" },
+  { directory: "pi-1.8.0", installed: true, marker: "HERON-PI-1204" },
 ])("$directory RPC compaction still reports one completion", ({ directory, installed, marker }) => {
   const events = decoded(piCli, directory, "compaction-rpc.ndjson");
   expect(
@@ -326,6 +376,18 @@ test.each([
     expect(installedCompactions.length).toBeGreaterThanOrEqual(1);
     for (const entry of installedCompactions) expect(entry.summary).toContain(marker);
   }
+});
+
+test("pi 1.8.0 RPC replacement survives a later process", () => {
+  const directory = "pi-1.8.0";
+  const installed = JSON.parse(read(directory, "installed-compactions-rpc.snapshot.json"));
+  expect(installed).toHaveLength(1);
+  expect(installed[0]).toMatchObject({
+    type: "compaction",
+    firstKeptEntryId: expect.any(String),
+    summary: expect.stringContaining("HERON-PI-1204"),
+  });
+  expect(textOf(decoded(piCli, directory, "later-recall-rpc.ndjson"))).toBe("HERON-PI-1204");
 });
 
 // Claude native accounting, every generation; the 2.1.304 and later rows
@@ -361,6 +423,22 @@ test.each([
     window: 1000000,
     limit: 967000,
     resumedTotalTokens: 12487,
+  },
+  {
+    directory: "claude-2.1.334",
+    totalTokens: 3155,
+    hashes: true,
+    window: 1000000,
+    limit: 967000,
+    resumedTotalTokens: 12872,
+  },
+  {
+    directory: "claude-2.1.336",
+    totalTokens: 3117,
+    hashes: true,
+    window: 1000000,
+    limit: 967000,
+    resumedTotalTokens: 12837,
   },
 ])(
   "$directory native accounting preserves the used count and input limit",
@@ -514,11 +592,14 @@ test("pi-1.4.0 compaction carries the native before and after token counts", () 
 });
 
 // The payload-nested compaction schema, every generation that has it
-// (0.165.0, 0.171.0 and 0.172.0), each with its own literal marker.
+// (0.165.0, 0.171.0, 0.172.0, 0.173.0 and 0.174.0), each with its own
+// literal marker.
 test.each([
   { directory: "codex-0.165.0", marker: "HERON-CODEX-420" },
   { directory: "codex-0.171.0", marker: "HERON-CODEX-1121" },
   { directory: "codex-0.172.0", marker: "HERON-CODEX-1202" },
+  { directory: "codex-0.173.0", marker: "HERON-CODEX-1303" },
+  { directory: "codex-0.174.0", marker: "HERON-CODEX-1404" },
 ])(
   "$directory local store metadata reads the payload-nested compaction schema",
   ({ directory, marker }) => {
@@ -563,6 +644,8 @@ test.each([
   ["claude-2.1.329", stagedAccountingPrompt442],
   ["claude-2.1.330", stagedAccountingPrompt442],
   ["claude-2.1.333", stagedAccountingPrompt442],
+  ["claude-2.1.334", stagedAccountingPrompt442],
+  ["claude-2.1.336", stagedAccountingPrompt442],
 ])(
   "%s accounting proofs stage the exact prompt without assistant execution",
   (directory, stagedPrompt) => {

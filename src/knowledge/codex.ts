@@ -1,8 +1,8 @@
 /**
  * The codex descriptor: facts about the `codex` CLI as data, verified
- * against codex-cli 0.172.0. Current native capability, question, and bounded
- * compaction evidence lives in test/fixtures/codex-0.172.0 (0.171.0, 0.165.0,
- * 0.163.0 and 0.162.1 kept as the prior anchors).
+ * against codex-cli 0.174.0. Current native capability, question, and bounded
+ * compaction evidence lives in test/fixtures/codex-0.174.0 (0.173.0, 0.172.0,
+ * 0.165.0, 0.163.0 and 0.162.1 kept as the prior anchors).
  */
 import { deepFreeze, type HarnessDescriptor, type OptionRender, UUID_SHAPE } from "./descriptor.js";
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
@@ -20,7 +20,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   name: "codex",
   transcript: CODEX_TRANSCRIPT,
   bin: "codex",
-  verifiedAgainst: "0.172.0",
+  verifiedAgainst: "0.174.0",
   versionSource: { kind: "npm", package: "@openai/codex" },
   launch: {
     // exec --json emits structured item events; without --json, identity
@@ -108,7 +108,15 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     authority: "harness-minted",
     announce: { match: { type: "thread.started" }, idField: "thread_id" },
   },
-  limitMatchers: [...SHARED_LIMIT_MATCHERS],
+  limitMatchers: [
+    // Native 0.174.0 exec wording from synthetic 429 captures.
+    // test/fixtures/harnesses/codex-spend-limit.ndjson
+    {
+      code: "usage-limit",
+      pattern: "\\bYour API (?:key|project|organization) has reached its spend limit\\.",
+    },
+    ...SHARED_LIMIT_MATCHERS,
+  ],
   authMatchers: [
     { pattern: "run codex login", flags: "i", kind: "not-logged-in" },
     ...SHARED_AUTH_MATCHERS,
@@ -117,14 +125,18 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--yolo" },
   vocabulary: {
     modelFlag: "--model",
-    // Current native roster and effort probes: test/fixtures/codex-0.172.0
-    // (2026-12-02). That catalog is identical to the 0.171.0 one: the same
-    // ten visible models in the same order, gpt-reserve and codex-auto-review
-    // hidden, and the same per-model ladders (the 6.2/6.1/6 generation and
-    // gpt-5.6-sol/terra carry low..max plus ultra; gpt-6-luna and
-    // gpt-5.6-luna stop at max). The catalog omits gpt-5.5 from both its
-    // visible and includeHidden lists (0.162.1 showed it hidden with a
-    // 2026-10-14 retirement date), but that model's historical ladder -
+    // Current native roster and effort probes: test/fixtures/codex-0.174.0
+    // (2026-12-04). The 0.174.0 catalog is identical to the 0.173.0 one: the
+    // visible set is the eight models gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra,
+    // gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna and gpt-5.6-luna;
+    // gpt-reserve, gpt-5.6-sol, gpt-5.6-terra and codex-auto-review stay hidden
+    // (gpt-5.6-sol and gpt-5.6-terra moved there in 0.173.0, still offered
+    // through includeHidden, same ladders), and the per-model ladders are
+    // unchanged (the 6.2/6.1/6 generation and gpt-5.6-sol/terra carry low..max
+    // plus ultra; gpt-6-luna and gpt-5.6-luna stop at max). Hidden models stay
+    // selectable, so the curated roster keeps them. The catalog omits gpt-5.5
+    // from both its visible and includeHidden lists (0.162.1 showed it hidden
+    // with a 2026-10-14 retirement date), but that model's historical ladder -
     // captured native on 0.160.0 - stays so older compatible codex installs
     // keep working. Native "ultra" and "none" remain outside hcn's closed
     // effort vocabulary; the curated ladders stop at max.
@@ -171,8 +183,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live
   // compaction and later-process recall captured on 0.160.0, re-probed on
-  // 0.165.0, 0.171.0 and again on 0.172.0 (test/fixtures/codex-0.172.0) at
-  // a lowered model_auto_compact_token_limit of 20000, a probe setting and
+  // 0.165.0, 0.171.0, 0.172.0, 0.173.0 and again on 0.174.0
+  // (test/fixtures/codex-0.174.0) at a lowered
+  // model_auto_compact_token_limit of 20000, a probe setting and
   // not an HCN default. Since 0.165.0 the rollout's `compacted` rows nest
   // their content under `payload`; the row-level shape the 0.163.0 extractor
   // read is gone. Both snapshots are kept, each with its own assertions.
@@ -183,9 +196,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   // Codex compacts natively and reports nothing hcn can read: no record
   // on its stream marks the boundary. Null, so a caller knows silence
   // here is absence of reporting, not absence of compaction. Re-probed on
-  // 0.165.0, 0.171.0 and 0.172.0: the compacting turn's stdout carried only
-  // thread.started, turn.started, item.completed and turn.completed, the
-  // same vocabulary as a non-compacting turn.
+  // 0.165.0, 0.171.0, 0.172.0, 0.173.0 and 0.174.0: the compacting turn's
+  // stdout carried only thread.started, turn.started, item.completed and
+  // turn.completed, the same vocabulary as a non-compacting turn.
   compactionReporting: null,
   resumeLast: {
     flag: "--last",
@@ -225,8 +238,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     observedOn: {
       harness: "codex",
       model: "gpt-6-astra",
-      version: "0.172.0",
-      date: "2026-12-02",
+      version: "0.174.0",
+      date: "2026-12-04",
     },
   },
   turnOptions: {
@@ -272,7 +285,10 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       // (file written), and the saved working directory is restored when the
       // resume runs from another cwd (evidence: test/fixtures/codex-0.172.0
       // resume-sandbox captures). Both directions hold: overrides win, saved
-      // mode otherwise.
+      // mode otherwise. Re-verified 2026-12-03 on 0.173.0 and 2026-12-04 on
+      // 0.174.0 (test/fixtures/codex-0.174.0 resume-sandbox captures; 0.174.0
+      // release note #64829 also preserves read-only restrictions across
+      // repeated resumes): unchanged.
       resumeRender: { kind: "config-kv", flag: "-c", key: "sandbox_mode" },
     },
     // The preset maps onto the sandbox dimension and therefore CLAIMS it:

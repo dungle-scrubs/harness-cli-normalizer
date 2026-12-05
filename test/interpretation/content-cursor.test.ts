@@ -259,6 +259,7 @@ describe("cursor interaction queries", () => {
         callId: "tool-new",
         result: { success: { exitCode: 0 } },
         isError: false,
+        exitCode: 0,
       },
     ]);
   });
@@ -296,6 +297,7 @@ describe("cursor reader state", () => {
         callId: "tool-t",
         result: { success: { exitCode: 0 } },
         isError: false,
+        exitCode: 0,
       },
     ]);
     // A duplicate completion for the settled id emits nothing on success...
@@ -352,6 +354,7 @@ describe("cursor reader state", () => {
           callId: `c${i}`,
           result: { success: { exitCode: 0 } },
           isError: false,
+          exitCode: 0,
         },
       ]);
       state = cursorState(out.state);
@@ -364,6 +367,7 @@ describe("cursor reader state", () => {
         callId: "c0",
         result: { success: { exitCode: 0 } },
         isError: false,
+        exitCode: 0,
       },
     ]);
   });

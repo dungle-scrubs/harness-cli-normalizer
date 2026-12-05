@@ -21,6 +21,7 @@ import {
 } from "../interpretation/argv.js";
 import {
   cursorSdkAccessRestriction,
+  cursorSdkSettingSources,
   cursorSdkTurnEndOf,
   cursorSdkWireKindOf,
   encodeCursorSdkAbort,
@@ -360,6 +361,11 @@ export async function* streamCursorSdkTurn(
     access: opts.access,
     autonomy: opts.autonomy,
   });
+  // Issue #521: the setting-source selection rides the open line - the
+  // descriptor's SDK arm resolves the effective scopes (explicit selection
+  // or the curated project+user default), validated upstream by the argv
+  // builders through the same fact.
+  const settingSources = cursorSdkSettingSources(h, opts.settingSources);
   const openLine = encodeCursorSdkOpen({
     id: IDENTITY_PROBE_ID,
     ...(opts.resume !== undefined ? { resume: opts.resume } : {}),
@@ -370,6 +376,7 @@ export async function* streamCursorSdkTurn(
       ? {}
       : { disallowedTools: restriction.disallowedTools }),
     ...(restriction.sandbox === undefined ? {} : { sandbox: restriction.sandbox }),
+    ...(settingSources === undefined ? {} : { settingSources }),
   });
   const promptLine = encodeCursorSdkPrompt(RUN_SEND_ID, promptText);
   try {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { decodeLine, freshDecodeState } from "../../src/execution/decode.js";
@@ -9,7 +10,7 @@ const readHistorical = (file: string): string =>
   readFileSync(new URL(`../fixtures/pi-1.0.0/${file}`, import.meta.url), "utf8");
 
 const readCurrent = (file: string): string =>
-  readFileSync(new URL(`../fixtures/pi-1.7.0/${file}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../fixtures/pi-1.8.0/${file}`, import.meta.url), "utf8");
 
 const decoded = (file: string): HarnessEvent[] => {
   const state = freshDecodeState(null);
@@ -35,6 +36,32 @@ test("pi's verification anchor has passing native capability and question captur
     kind: "npm",
     package: "@earendil-works/pi-coding-agent",
   });
+});
+
+test("pi 1.8.0 installed entries preserve native tool and rule prompt sections", () => {
+  // These digests were derived from the installed 1.8.0 SDK prompt, with
+  // extensions, instruction-file and skill discovery disabled. The docs
+  // section carries machine-local paths and may be redacted; these native
+  // sections may not.
+  const nativeSections = {
+    tools: "c29eddfbf6a69dc28b8e8ad65642577c14430ef6b4fe0c6b9e53dc36751d6e8c",
+    rules: "bf9668cf4d172444d3c18f52f0ef12d3b133b479a981b7990a2c0d50236b7893",
+  };
+  for (const file of [
+    "installed-compactions.snapshot.json",
+    "installed-compactions-rpc.snapshot.json",
+  ]) {
+    const entries = JSON.parse(readCurrent(file));
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      for (const [field, digest] of Object.entries(nativeSections)) {
+        expect(
+          createHash("sha256").update(entry.systemMessage.sections[field]).digest("hex"),
+          `${file}: preserve the native Pi ${field} section; redact only operator configuration`,
+        ).toBe(digest);
+      }
+    }
+  }
 });
 
 // The 0.85.1 anchor needed a second question run: a locally installed pi

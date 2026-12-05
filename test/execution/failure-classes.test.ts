@@ -12,6 +12,7 @@ import {
   retryableOf,
 } from "../../src/execution/failure.js";
 import { streamTurn } from "../../src/execution/stream-turn.js";
+import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
@@ -476,5 +477,86 @@ describe("failureFromNativeRejection", () => {
     const failure = failureFromNativeRejection(piCli, "WebSocket closed 1006");
     expect(failure.class).toBe("transport");
     expect(failure.retryable).toBe(true);
+  });
+});
+
+// Issue #523: since antigravity 1.5.20 a headless run with an unknown
+// conversation id exits with `conversation "<id>" not found` BEFORE creating
+// a session (num_turns 0, zero usage), reported on the stream as a status
+// ERROR result. No work ran, so the task fallthrough's work verdict is
+// wrong; codex ("no rollout found for thread id") and opencode ("Session not
+// found") reach the native class for the same condition through their
+// process exit. The decoder message below is the captured 1.5.23 form.
+describe("failureFromTerminalError resume refusal (issue #523)", () => {
+  const unknownId = "11111111-2222-3333-4444-555555555555";
+  const terminal = `antigravity turn ended with status ERROR: conversation "${unknownId}" not found`;
+
+  test("the unknown-conversation-id refusal classifies native, not task", () => {
+    const failure = failureFromTerminalError(antigravityCli, terminal);
+    expect(failure).toMatchObject({ class: "native", retryable: false });
+    expect(failure.message).toContain(`conversation "${unknownId}" not found`);
+    expect(failure.message).toContain("this is not an hcn error");
+  });
+
+  test("a stream-reported refusal carries no native exit code", () => {
+    const failure = failureFromTerminalError(antigravityCli, terminal);
+    expect(failure.nativeExitCode).toBeUndefined();
+  });
+
+  test("a status ERROR after real work keeps its task verdict", () => {
+    const failure = failureFromTerminalError(
+      antigravityCli,
+      "antigravity turn ended with status ERROR: the model exceeded the maximum turn budget",
+    );
+    expect(failure.class).toBe("task");
+    expect(failure.retryable).toBe(false);
+  });
+
+  test("harnesses without resumeRefusalMatchers never detect", () => {
+    const failure = failureFromTerminalError(codexCli, "Session not found");
+    expect(failure.class).toBe("task");
+  });
+
+  test("failureFromNativeRejection keeps the native verdict unchanged", () => {
+    const failure = failureFromNativeRejection(antigravityCli, terminal);
+    expect(failure).toMatchObject({ class: "native", retryable: false });
+  });
+
+  test("replaying the captured 1.5.23 result line ends the turn as native", async () => {
+    const proc = new FakeProcess();
+    const d = deps(proc);
+    const turn = streamTurn(antigravityCli, { prompt: "hi", resume: unknownId }, d);
+    proc.emitLine(
+      JSON.stringify({
+        event: "result",
+        result: {
+          conversation_id: unknownId,
+          status: "ERROR",
+          response: "",
+          error: `conversation "${unknownId}" not found`,
+          duration_seconds: 0.000094666,
+          num_turns: 0,
+          usage: {
+            input_tokens: 0,
+            output_tokens: 0,
+            thinking_tokens: 0,
+            cache_read_tokens: 0,
+            total_tokens: 0,
+          },
+          finished_reason: "error",
+        },
+      }),
+    );
+    proc.exit(1);
+    const events = await collect(turn);
+    const done = events.find((e) => e.kind === "done") as unknown as {
+      cause?: string;
+      failure?: { class: string; retryable: boolean; message: string };
+    };
+    // A native failure on a nonzero exit keeps cause crash, exactly as
+    // codex's unknown-session-id refusal does through the process exit.
+    expect(done.cause).toBe("crash");
+    expect(done.failure).toMatchObject({ class: "native", retryable: false });
+    expect(done.failure?.message).toContain(`conversation "${unknownId}" not found`);
   });
 });

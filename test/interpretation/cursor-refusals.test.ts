@@ -114,14 +114,25 @@ describe("cursor refusals", () => {
     expect(err.message).toContain("declares no session permission channel");
   });
 
-  test("a session setting-source selection refuses through the shared validator (#457/#440)", () => {
-    const err = refusalOf(() =>
+  test("a session setting-source selection validates against the SDK fact's values (#457/#521)", () => {
+    // `user` alone is a valid cursor scope, so the session grammar accepts
+    // it (the open line carries the selection; argv renders none of it).
+    expect(
       buildSessionArgv(cursorCli, {
         sessionId: "agent-0199a4c5-1111-4222-8333-444455556666",
         settingSources: ["user"],
       }),
+    ).toEqual(["hcn-cursor-sdk-worker"]);
+    // A value outside the fact's closed selection still refuses, the same
+    // shared validator every harness runs.
+    const err = refusalOf(() =>
+      buildSessionArgv(cursorCli, {
+        sessionId: "agent-0199a4c5-1111-4222-8333-444455556666",
+        settingSources: ["local"],
+      }),
     );
-    expect(err.issue).toBe("unsupported-option");
+    expect(err.issue).toBe("invalid-option-value");
     expect(err.option).toBe("settingSources");
+    expect(err.message).toContain("project");
   });
 });
