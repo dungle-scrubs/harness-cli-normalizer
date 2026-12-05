@@ -73,6 +73,33 @@ test("Antigravity refuses gaps, repeats, a nonzero start and truncated steps", (
   );
 });
 
+test("Antigravity keeps a native compaction checkpoint as an unknown record", () => {
+  // Observed 2026-12-05 on 1.5.24: a native compaction writes a CHECKPOINT
+  // step into the step log, and the reader keeps it whole instead of
+  // failing on the type it does not know.
+  const checkpoint = step(2, {
+    source: "SYSTEM",
+    type: "CHECKPOINT",
+    input_tokens: 22331,
+    cache_read_tokens: 494441,
+    output_tokens: 930,
+    content: "# Resuming from a compaction",
+  });
+  const source = jsonl([steps[0], steps[1], checkpoint]);
+  const records = parseAntigravityHistory(source).entries.map((entry) =>
+    normalizeAntigravity(entry, id),
+  );
+  expect(records.map((record) => record.normalized.kind)).toEqual([
+    "message",
+    "message",
+    "unknown",
+  ]);
+  expect(records[2]?.normalized.role).toBeNull();
+  expect(records[2]?.normalized.parts).toEqual([]);
+  expect(records[2]?.original).toMatchObject({ type: "CHECKPOINT" });
+  expect(encodeJson(records[2]?.original)).toContain('"step_index":2');
+});
+
 test("Antigravity identity comes only from the brain directory layout", () => {
   expect(
     antigravityConversationId(

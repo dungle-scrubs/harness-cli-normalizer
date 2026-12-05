@@ -9,6 +9,9 @@ const read = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.2.16/${file}`, import.meta.url), "utf8");
 
 const readCurrent = (file: string): string =>
+  readFileSync(new URL(`../fixtures/antigravity-1.5.24/${file}`, import.meta.url), "utf8");
+
+const read1521 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.5.21/${file}`, import.meta.url), "utf8");
 
 const read1513 = (file: string): string =>
@@ -183,16 +186,31 @@ test("the verified antigravity public model roster matches the descriptor vocabu
   const labels = Object.fromEntries(
     lines.filter((cells) => cells.length === 2).map((cells) => [cells[0], cells[1]]),
   );
-  // 1.5.21 replaced the free-plan roster with the four gemini-4-hydrogen
-  // slugs; the descriptor follows the current native capture, and the
-  // historical six-slug (1.5.13) and fourteen-slug (1.3.3) rosters stay in
-  // their fixtures below.
-  expect(nativeSlugs).toHaveLength(4);
+  // The roster is plan-dependent: the 1.5.24 capture (2026-12-05, the
+  // signed-in account's "Google AI Pro" tier) offers twenty slugs across
+  // the gemini-4-neon, gemini-4-carbon and gemini-4-hydrogen generations,
+  // the three orchestrator slugs and the two Claude model families (Opus
+  // 5.5 and Sonnet 5.5); the descriptor follows the current native capture,
+  // and the
+  // historical four-slug (1.5.21), six-slug (1.5.13) and fourteen-slug
+  // (1.3.3) rosters stay in their fixtures below.
+  expect(nativeSlugs).toHaveLength(20);
   for (const slug of nativeSlugs) {
     expect(labels[slug]).toBeTruthy();
   }
   expect(new Set(nativeSlugs)).toEqual(new Set(antigravityCli.vocabulary.models));
   expect(antigravityCli.vocabulary.extensible).toBe(true);
+});
+
+test("the historical 1.5.21 model roster retains its four hydrogen slugs", () => {
+  const slugs = read1521("models.txt")
+    .split("\n")
+    .map((line) => line.split("\t"))
+    .filter((cells) => cells.length === 2)
+    .map((cells) => cells[0]);
+  expect(slugs).toHaveLength(4);
+  expect(slugs).toContain("gemini-4-hydrogen-medium");
+  expect(slugs).not.toContain("gemini-4-neon-high");
 });
 
 test("the historical 1.5.13 model roster retains its six slugs", () => {
