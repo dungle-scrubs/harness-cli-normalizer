@@ -73,8 +73,13 @@ export const dispatch = async (raw: string[]): Promise<void> => {
   // though the command never ran (standards-cli: parser errors join the
   // output contract). Read the way the command's parser will: a prompt whose
   // text is "--json", or `--json=false`, does not ask for JSON.
-  const { hasHcnFlag } = await import("./args.js");
-  const jsonOutput = hasHcnFlag(raw, "--json");
+  const { readFlagsLeniently } = await import("./args.js");
+  const jsonOutput =
+    readFlagsLeniently(raw, {
+      nativeSettings: true,
+      nativeSettingsFingerprint: true,
+      nativeApprovals: true,
+    }).json === true;
   // Shared dispatch for programmatic use (tests) - mirrors main but takes argv slice
   // Global --help / --version without command
   if (raw.length === 0 || raw[0] === "--help" || raw[0] === "-h") {

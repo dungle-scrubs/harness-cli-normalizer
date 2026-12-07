@@ -7,7 +7,7 @@ import {
   TURN_OPTION_KEYS,
 } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
-import { hasHcnFlag, parseCommonFlags } from "./args.js";
+import { type FlagTableOptions, parseCommonFlags, readFlagsLeniently } from "./args.js";
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { markJsonCrashStream } from "./crash.js";
 import { inspectContextCommand } from "./inspect-context.js";
@@ -39,17 +39,22 @@ const extensionOptionsOf = (
   return Object.keys(out).length > 0 ? out : null;
 };
 
+const INSPECT_FLAG_TABLE: FlagTableOptions = {
+  nativeSettings: true,
+  nativeSettingsFingerprint: true,
+};
+
 export const inspect = async (harnessName: string, rawArgs: string[]): Promise<void> => {
   const h = resolveHarness(harnessName);
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, { nativeSettings: true, nativeSettingsFingerprint: true });
+    parsed = parseCommonFlags(rawArgs, INSPECT_FLAG_TABLE);
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not
     // parse is its own `invalid-request` result, as for any invalid one.
     // `--native-settings=<v>` still names this mode, so it gets the mode's
     // own invalid-request answer.
-    if (hasHcnFlag(rawArgs, "--native-settings", { withValue: true })) {
+    if (readFlagsLeniently(rawArgs, INSPECT_FLAG_TABLE)["native-settings"] !== undefined) {
       writeNativeSettingsInvalidRequest(h.name);
       return;
     }

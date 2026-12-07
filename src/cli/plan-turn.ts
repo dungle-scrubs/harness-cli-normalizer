@@ -45,10 +45,11 @@ import { NATIVE_SETTINGS_SOURCES } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
   detectPositionalPromptInjection,
-  hasHcnFlag,
+  type FlagTableOptions,
   parseCommonFlags,
   parseRunExtra,
   parseTurnOptions,
+  readFlagsLeniently,
   resolvePromptAsync,
   splitPassthrough,
 } from "./args.js";
@@ -170,6 +171,11 @@ const unknownFlagRefusal = (
   };
 };
 
+const PLAN_FLAG_TABLE: FlagTableOptions = {
+  nativeSettingsFingerprint: true,
+  nativeApprovals: true,
+};
+
 export const planTurn = async (
   h: HarnessDescriptor,
   rawArgs: readonly string[],
@@ -177,21 +183,18 @@ export const planTurn = async (
   deps: PlanDeps = defaultPlanDeps,
 ): Promise<PlanOutcome> => {
   const { passthrough } = splitPassthrough(rawArgs);
-  // Once parsing succeeds, the parsed values decide. Before that, a refusal
-  // reads the flags the way the parser will, so a prompt whose text is
-  // "--json" or "--native-approvals" is not the flag.
-  let parsedFlags: { readonly json: boolean; readonly nativeApprovals: boolean } | undefined;
+  // Once the strict parse succeeds, its values decide. A refusal before that
+  // reads the same table leniently, so it never mistakes a prompt for a flag.
+  let parsedValues: Readonly<Record<string, unknown>> | undefined;
   const refusal = (r: Refusal): PlanOutcome => {
-    const flags = parsedFlags ?? {
-      json: hasHcnFlag(rawArgs, "--json"),
-      nativeApprovals: hasHcnFlag(rawArgs, "--native-approvals"),
-    };
+    const flags = parsedValues ?? readFlagsLeniently(rawArgs, PLAN_FLAG_TABLE);
     return {
       kind: "refusal",
-      refusal: flags.nativeApprovals
-        ? { ...r, nativeApproval: nativeApprovalPreflightEvidence(r.issue) }
-        : r,
-      wantJson: flags.json,
+      refusal:
+        flags["native-approvals"] === true
+          ? { ...r, nativeApproval: nativeApprovalPreflightEvidence(r.issue) }
+          : r,
+      wantJson: flags.json === true,
     };
   };
   const refused = (err: ArgvRefusalError): PlanOutcome => refusal(refusalOf(err));
@@ -210,17 +213,14 @@ export const planTurn = async (
 
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags([...rawArgs], {
-      nativeSettingsFingerprint: true,
-      nativeApprovals: true,
-    });
+    parsed = parseCommonFlags([...rawArgs], PLAN_FLAG_TABLE);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return refusal(unknownFlagRefusal(message, rawArgs, request.command));
   }
   const values = parsed.values as Record<string, unknown>;
+  parsedValues = values;
   const wantJson = values.json === true;
-  parsedFlags = { json: wantJson, nativeApprovals: values["native-approvals"] === true };
   if (
     values["native-settings-fingerprint"] !== undefined &&
     values.mode !== undefined &&
