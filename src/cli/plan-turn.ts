@@ -45,6 +45,7 @@ import { NATIVE_SETTINGS_SOURCES } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
   detectPositionalPromptInjection,
+  hasHcnFlag,
   parseCommonFlags,
   parseRunExtra,
   parseTurnOptions,
@@ -176,7 +177,10 @@ export const planTurn = async (
   deps: PlanDeps = defaultPlanDeps,
 ): Promise<PlanOutcome> => {
   const { normalized, passthrough } = splitPassthrough(rawArgs);
-  const wantJson = normalized.includes("--json");
+  // Before parsing, read --json the way the parser will (a prompt whose text
+  // is "--json" is not the flag); once parsing succeeds, the parsed value
+  // decides. `refusal` reads the current value when it builds an outcome.
+  let wantJson = hasHcnFlag(rawArgs, "--json");
   const refusal = (r: Refusal): PlanOutcome => ({
     kind: "refusal",
     refusal: normalized.includes("--native-approvals")
@@ -212,6 +216,7 @@ export const planTurn = async (
     return refusal(unknownFlagRefusal(message, rawArgs, request.command));
   }
   const values = parsed.values as Record<string, unknown>;
+  wantJson = values.json === true;
   if (
     values["native-settings-fingerprint"] !== undefined &&
     values.mode !== undefined &&

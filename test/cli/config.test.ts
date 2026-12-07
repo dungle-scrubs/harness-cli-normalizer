@@ -51,7 +51,9 @@ describe("parseUserConfig", () => {
   });
 
   it("every refusal names the offending key and the file's scope, never the value", () => {
-    const cases: ReadonlyArray<readonly [string, ConfigScope, string]> = [
+    const cases: ReadonlyArray<readonly [string, ConfigScope, string | null]> = [
+      ["[1]", "user", null],
+      ['"VALUE"', "project", null],
       ['{"version":1,"sandboxx":"VALUE"}', "user", "sandboxx"],
       ['{"version":1,"claudeConfigDir":"VALUE"}', "user", "claudeConfigDir"],
       ['{"version":1,"claudeConfigDir":"/abs/VALUE"}', "project", "claudeConfigDir"],

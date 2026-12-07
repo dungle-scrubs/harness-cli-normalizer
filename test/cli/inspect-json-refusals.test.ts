@@ -55,8 +55,11 @@ const hcn = (args: readonly string[]) => {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
-/** The stream must be exactly the failure and its terminal done. */
-const failurePair = (stdout: string): Record<string, unknown> => {
+/** The stream must be exactly the failure and its terminal event. */
+const failurePair = (
+  stdout: string,
+  terminal: "done" | "closed" = "done",
+): Record<string, unknown> => {
   const lines = stdout.split("\n").filter((line) => line.length > 0);
   expect(lines, stdout).toHaveLength(2);
   const failure = JSON.parse(lines[0] as string) as Record<string, unknown>;
@@ -66,7 +69,7 @@ const failurePair = (stdout: string): Record<string, unknown> => {
   expect(failure.retryable).toBe(false);
   expect(typeof failure.issue).toBe("string");
   const { kind: _kind, ...summary } = failure;
-  expect(done).toEqual({ kind: "done", exitCode: null, cause: "failed", failure: summary });
+  expect(done).toEqual({ kind: terminal, exitCode: null, cause: "failed", failure: summary });
   return failure;
 };
 
@@ -186,18 +189,11 @@ test("hcn session reports config-invalid and ends with closed", () => {
   writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
   const result = hcn(["session", "claude", "--json"]);
   expect(result.status).toBe(2);
-  const lines = result.stdout.split("\n").filter((line) => line.length > 0);
-  expect(lines).toHaveLength(2);
-  const failure = JSON.parse(lines[0] as string) as Record<string, unknown>;
-  const closed = JSON.parse(lines[1] as string) as Record<string, unknown>;
-  expect(failure).toMatchObject({
-    kind: "failure",
+  expect(failurePair(result.stdout, "closed")).toMatchObject({
     issue: "config-invalid",
     configKey: "claudeConfigDir",
     configScope: "user",
   });
-  const { kind: _kind, ...summary } = failure;
-  expect(closed).toEqual({ kind: "closed", exitCode: null, cause: "failed", failure: summary });
   expect(result.stdout).not.toContain(SECRET);
   expect(result.stderr).toBe(
     'config error: config key "claudeConfigDir" must be a non-empty absolute path\n',
@@ -217,13 +213,15 @@ test.each([
     "--prompt",
     "--json",
   ],
+  ["inspect", "claude", "--context", "--model", "nope", "--prompt", "--json"],
+  ["run", "claude", "--model", "nope", "--prompt", "--json"],
 ])("a prompt whose text is --json does not switch on JSON output: %s", (...args) => {
   const result = hcn(args);
   expect(result.status, result.stderr).toBe(2);
   expect(result.stdout).toBe("");
 });
 
-test.each([["--bogus"], ["--resume"], ["--memory", "--no-memory"]])(
+test.each([["--bogus"], ["--resume"], ["--memory", "--no-memory"], ["--native-settings=true"]])(
   "--native-settings answers unparseable options with its own result: %s",
   (...extra) => {
     for (const json of [[], ["--json"]]) {
@@ -238,6 +236,26 @@ test.each([["--bogus"], ["--resume"], ["--memory", "--no-memory"]])(
     }
   },
 );
+
+test("a prompt whose text is --json does not switch a parse failure to JSON", () => {
+  const result = hcn(["inspect", "claude", "--argv", "--prompt", "--json", "--bogus"]);
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+});
+
+test("a prompt whose text is --native-settings is not the native settings mode", () => {
+  const result = hcn([
+    "inspect",
+    "claude",
+    "--argv",
+    "--prompt",
+    "--native-settings",
+    "--bogus",
+    "--json",
+  ]);
+  expect(result.status).toBe(2);
+  expect(failurePair(result.stdout).issue).toBe("invalid-option-value");
+});
 
 test("an unknown --capabilities mode lists the modes as supported", () => {
   const result = hcn(["inspect", "claude", "--capabilities", "--mode", "bogus", "--json"]);
@@ -260,12 +278,28 @@ describe("config errors without --json are unchanged", () => {
   });
 });
 
+const HARNESSES = ["claude", "codex", "pi", "muse", "cursor", "antigravity", "opencode"];
+
+test("inspect --help documents the --json refusal contract", () => {
+  const result = hcn(["inspect", "--help"]);
+  expect(result.status).toBe(0);
+  for (const fact of ["config-invalid", "configKey", "configScope", "transcript-inspection-error"])
+    expect(result.stdout).toContain(fact);
+});
+
 const OTHER_REFUSALS: ReadonlyArray<{
   readonly name: string;
   readonly args: readonly string[];
   readonly issue: RefusalIssue;
   readonly stderr: string;
+  readonly supported?: readonly string[];
 }> = [
+  {
+    name: "--context outside headless-turn (already a pair at base)",
+    args: ["inspect", "claude", "--context", "--mode", "headless-session", "--prompt", "x"],
+    issue: "invalid-option-value",
+    stderr: "--context supports headless-turn only\n",
+  },
   {
     name: "--capabilities with an unknown --mode",
     args: ["inspect", "claude", "--capabilities", "--mode", "bogus"],
@@ -338,6 +372,7 @@ const OTHER_REFUSALS: ReadonlyArray<{
     name: "a missing harness",
     args: ["inspect"],
     issue: "invalid-option-value",
+    supported: HARNESSES,
     stderr:
       "inspect requires <harness>; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n",
   },
@@ -345,17 +380,23 @@ const OTHER_REFUSALS: ReadonlyArray<{
     name: "an unknown harness",
     args: ["inspect", "nope"],
     issue: "unsupported-option",
+    supported: HARNESSES,
     stderr:
       'unknown harness "nope"; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n',
   },
 ];
 
 describe("other inspect refusals", () => {
-  test.each(OTHER_REFUSALS)("$name: one failure with its issue under --json", ({ args, issue }) => {
-    const result = hcn([...args, "--json"]);
-    expect(result.status, result.stderr).toBe(2);
-    expect(failurePair(result.stdout).issue).toBe(issue);
-  });
+  test.each(OTHER_REFUSALS)(
+    "$name: one failure with its issue under --json",
+    ({ args, issue, supported }) => {
+      const result = hcn([...args, "--json"]);
+      expect(result.status, result.stderr).toBe(2);
+      const failure = failurePair(result.stdout);
+      expect(failure.issue).toBe(issue);
+      if (supported !== undefined) expect(failure.supported).toEqual(supported);
+    },
+  );
 
   test.each(OTHER_REFUSALS)("$name: unchanged without --json", ({ args, stderr }) => {
     const result = hcn(args);

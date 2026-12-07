@@ -345,20 +345,8 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       refuse(configRefusal(configErr), jsonMode, "closed");
       return;
     }
-    process.stderr.write(`config error: ${(configErr as Error).message}\n`);
-    if (jsonMode) {
-      const { writeFailurePair } = await import("./refuse.js");
-      const { failureFromRejected } = await import("../execution/failure.js");
-      writeFailurePair(
-        failureFromRejected({
-          issue: "invalid-option-value",
-          detail: `config error: ${(configErr as Error).message}`,
-        }),
-        "closed",
-      );
-    }
-    process.exitCode = 2;
-    return;
+    // Anything else is an hcn bug: the crash tier reports it (exit 4).
+    throw configErr;
   }
   process.stderr.write(`provenance: questions = ${questionMode} (${questionTier})\n`);
 

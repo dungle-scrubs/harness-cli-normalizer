@@ -11,9 +11,16 @@ const writeResult = (result: NativeSettingsResult): void => {
   process.exitCode = result.status === "available" ? 0 : 2;
 };
 
+const invalidRequest = (harness: HarnessName): NativeSettingsResult => ({
+  harness,
+  reason: "invalid-request",
+  status: "unavailable",
+  v: 1,
+});
+
 /** A native settings request whose options did not parse. */
 export const writeNativeSettingsInvalidRequest = (harness: HarnessName): void => {
-  writeResult({ harness, reason: "invalid-request", status: "unavailable", v: 1 });
+  writeResult(invalidRequest(harness));
 };
 
 export function inspectNativeSettingsCommand(
@@ -33,9 +40,9 @@ export function inspectNativeSettingsCommand(
       typeof values.cwd === "string" &&
       sessionId
         ? nodeNativeSettingsInspector({ cwd: values.cwd, harness, sessionId })
-        : { harness, reason: "invalid-request", status: "unavailable", v: 1 };
+        : invalidRequest(harness);
   } catch {
-    result = { harness, reason: "invalid-request", status: "unavailable", v: 1 };
+    result = invalidRequest(harness);
   }
   writeResult(result);
 }

@@ -7,7 +7,7 @@ import {
   TURN_OPTION_KEYS,
 } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
-import { parseCommonFlags, splitPassthrough } from "./args.js";
+import { hasHcnFlag, parseCommonFlags } from "./args.js";
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { markJsonCrashStream } from "./crash.js";
 import { inspectContextCommand } from "./inspect-context.js";
@@ -47,7 +47,7 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not
     // parse is its own `invalid-request` result, as for any invalid one.
-    if (splitPassthrough(rawArgs).normalized.includes("--native-settings")) {
+    if (hasHcnFlag(rawArgs, "--native-settings")) {
       writeNativeSettingsInvalidRequest(h.name);
       return;
     }
