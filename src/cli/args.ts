@@ -472,6 +472,34 @@ const preprocessPromptArgs = (argv: string[]): string[] => {
   return out;
 };
 
+/** Whether hcn's own option tokens carry `flag` as a bare switch, for paths
+ * where the strict parse failed or has not run. It agrees with
+ * parseCommonFlags wherever that parse succeeds, and where it fails keeps
+ * every bare switch the caller wrote:
+ * - tokens after the `--` separator belong to the harness;
+ * - with `foldPrompt` (the default, for run, inspect and session) a
+ *   `--prompt` value is folded in, so a prompt whose text is `--json` is not
+ *   the flag;
+ * - any other option's detached value never hides a switch: strict parseArgs
+ *   refuses `--model --json` as ambiguous rather than reading `--json` as
+ *   the model, so the switch stands;
+ * - only the bare token counts (`--json=false` is a parse error, not a
+ *   request for JSON, and does not cancel a bare `--json`) unless
+ *   `withValue` also accepts `flag=...`. */
+export const hasHcnFlag = (
+  argv: readonly string[],
+  flag: `--${string}`,
+  {
+    withValue = false,
+    foldPrompt = true,
+  }: { readonly withValue?: boolean; readonly foldPrompt?: boolean } = {},
+): boolean => {
+  const own = splitPassthrough(argv).normalized;
+  return (foldPrompt ? preprocessPromptArgs(own) : own).some(
+    (token) => token === flag || (withValue && token.startsWith(`${flag}=`)),
+  );
+};
+
 /**
  * Wrapper around node:util parseArgs for the common flag table.
  * Throws with exit code 2 on unknown flag.
@@ -508,18 +536,14 @@ export const memoryFlagOf = (values: Record<string, unknown>): boolean | undefin
   return values.memory === true ? true : values["no-memory"] === true ? false : undefined;
 };
 
-/** The optional rows of the common flag table, per command. */
-export interface FlagTableOptions {
-  readonly nativeSettings?: boolean;
-  readonly nativeSettingsFingerprint?: boolean;
-  readonly nativeApprovals?: boolean;
-}
-
-/** Runs node:util parseArgs over hcn's own tokens with the common flag table. */
-const parseFlagTable = (
-  argv: readonly string[],
-  opts: FlagTableOptions,
-  strict: boolean,
+export const parseCommonFlags = (
+  argv: string[],
+  opts: {
+    strict?: boolean;
+    nativeSettings?: boolean;
+    nativeSettingsFingerprint?: boolean;
+    nativeApprovals?: boolean;
+  } = {},
 ): ReturnType<typeof parseArgs> => {
   // The separator itself never reaches parseArgs: passthrough tokens may
   // be unknown to hcn by design (that is their purpose).
@@ -527,7 +551,7 @@ const parseFlagTable = (
   const normalized = preprocessPromptArgs(withoutPassthrough);
   const config = {
     allowPositionals: true,
-    strict,
+    strict: opts.strict ?? true,
     options: {
       prompt: { type: "string" as const },
       "prompt-file": { type: "string" as const },
@@ -583,26 +607,8 @@ const parseFlagTable = (
       version: { type: "boolean" as const },
     },
   } as const;
-  return parseArgs({ ...config, args: normalized });
-};
-
-export const parseCommonFlags = (
-  argv: string[],
-  opts: FlagTableOptions & { readonly strict?: boolean } = {},
-): ReturnType<typeof parseArgs> => {
   // parseArgs throws on unknown flag when strict true - we let it bubble and caller maps to exit 2
-  const parsed = parseFlagTable(argv, opts, opts.strict ?? true);
+  const parsed = parseArgs({ ...config, args: normalized });
   memoryFlagOf(parsed.values);
   return parsed;
 };
-
-/** hcn's option values as parseCommonFlags reads them, for a refusal that
- * happens before (or because) the strict parse fails. Same parser, same
- * table, same `--` split and `--prompt` folding; only the strict checks are
- * off, so it never throws. An unknown option is ignored, a prompt whose text
- * is `--json` stays the prompt, and `--json=false` reads as the string
- * "false", never as `true`. */
-export const readFlagsLeniently = (
-  argv: readonly string[],
-  opts: FlagTableOptions = {},
-): Readonly<Record<string, unknown>> => parseFlagTable(argv, opts, false).values;

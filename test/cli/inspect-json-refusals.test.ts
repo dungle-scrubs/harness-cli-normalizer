@@ -225,6 +225,9 @@ test.each([
   ["--native-settings", "--bogus"],
   ["--native-settings", "--resume"],
   ["--native-settings", "--memory", "--no-memory"],
+  // An option missing its value does not swallow the mode flag.
+  ["--resume", "--native-settings"],
+  ["--model", "--native-settings"],
   // The value form alone, with no bare flag, still selects the mode.
   ["--native-settings=true"],
   ["--native-settings=false"],
@@ -241,15 +244,47 @@ test.each([
   }
 });
 
+// Strict parseArgs refuses `--model --json` as ambiguous instead of reading
+// `--json` as the model, so the switch stands; a malformed `--json=<v>` does
+// not cancel a bare `--json`. Each wrote the pair in 0.10.4.
+test.each([
+  ["inspect", "claude", "--argv", "--model", "--json"],
+  ["inspect", "claude", "--argv", "--json", "--json=false"],
+  ["inspect", "claude", "--capabilities", "--mode", "--json"],
+  ["inspect", "claude", "--context", "--model", "--json"],
+  ["inspect", "nope", "--model", "--json"],
+  ["inspect", "--model", "--json"],
+  ["run", "claude", "--model", "--json"],
+  ["run", "claude", "--cwd", "--json"],
+  // ls takes no prompt, so `--prompt --json` is two switches there.
+  ["ls", "--prompt", "--json"],
+  ["ls", "--model", "--json"],
+])("a bare --json beside a valueless or malformed option still asks for JSON: %s", (...args) => {
+  const result = hcn(args);
+  expect(result.status).toBe(2);
+  // The pair only: an `ls` usage failure carries no issue code (issues/04).
+  const kinds = result.stdout
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => (JSON.parse(line) as { kind: string }).kind);
+  expect(kinds).toEqual(["failure", "done"]);
+});
+
 test.each([
   ["inspect", "claude", "--argv", "--bogus", "--json=false"],
   ["inspect", "nope", "--argv", "--prompt", "--json"],
+  ["inspect", "claude", "--argv", "--bogus", "--", "--json"],
   ["run", "nope", "--prompt", "--json"],
-])("neither --json=<v> nor a --json prompt switches on JSON output: %s", (...args) => {
-  const result = hcn(args);
-  expect(result.status).toBe(2);
-  expect(result.stdout).toBe("");
-});
+  ["session", "claude", "--prompt", "--json", "--bogus"],
+  ["session", "claude", "--bogus", "--", "--json"],
+])(
+  "neither --json=<v>, a --json prompt nor a passthrough --json switches on JSON output: %s",
+  (...args) => {
+    const result = hcn(args);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+  },
+);
 
 test("a prompt whose text is --native-approvals attaches no approval evidence", () => {
   const literal = hcn([
@@ -263,9 +298,26 @@ test("a prompt whose text is --native-approvals attaches no approval evidence", 
   ]);
   expect(literal.status).toBe(2);
   expect(failurePair(literal.stdout)).not.toHaveProperty("nativeApproval");
-  const flag = hcn(["inspect", "claude", "--argv", "--native-approvals", "--bogus", "--json"]);
-  expect(flag.status).toBe(2);
-  expect(failurePair(flag.stdout)).toHaveProperty("nativeApproval");
+  const passthrough = hcn([
+    "inspect",
+    "claude",
+    "--argv",
+    "--bogus",
+    "--json",
+    "--",
+    "--native-approvals",
+  ]);
+  expect(passthrough.status).toBe(2);
+  expect(failurePair(passthrough.stdout)).not.toHaveProperty("nativeApproval");
+  for (const flagArgs of [
+    ["--native-approvals", "--bogus"],
+    // An option missing its value does not swallow the flag.
+    ["--resume", "--native-approvals"],
+  ]) {
+    const flag = hcn(["inspect", "claude", "--argv", ...flagArgs, "--json"]);
+    expect(flag.status).toBe(2);
+    expect(failurePair(flag.stdout)).toHaveProperty("nativeApproval");
+  }
 });
 
 test("a prompt whose text is --json does not switch a parse failure to JSON", () => {

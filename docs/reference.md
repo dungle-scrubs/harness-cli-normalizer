@@ -705,8 +705,10 @@ stderr carries the message and stack; a `--json` stream additionally gets
 `{"kind":"done","exitCode":4,"cause":"crash",...}` (a session stream ends
 with `closed` instead); the process exits **4**, a code no ordinary class
 uses. A dispatch-level usage error (unknown command, unknown harness,
-missing harness) exits 2 and, when `--json` is anywhere in argv, writes the
-same `failure`/terminal pair so a parser never sees an empty stream. An
+missing harness) exits 2 and, when the command's own options carry `--json`,
+writes the same `failure`/terminal pair so a parser never sees an empty stream.
+Only a bare `--json` counts: `--json=<value>`, a `--prompt` whose text is
+`--json` (on `run`, `inspect` and `session`), and anything after `--` do not. An
 unknown harness carries `issue: "unsupported-option"` and a missing
 `inspect` harness `issue: "invalid-option-value"`, each with the harness list
 in `supported`.
