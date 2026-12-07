@@ -176,7 +176,7 @@ export const planTurn = async (
   request: PlanRequest,
   deps: PlanDeps = defaultPlanDeps,
 ): Promise<PlanOutcome> => {
-  const { normalized, passthrough } = splitPassthrough(rawArgs);
+  const { passthrough } = splitPassthrough(rawArgs);
   // Once parsing succeeds, the parsed values decide. Before that, a refusal
   // reads the flags the way the parser will, so a prompt whose text is
   // "--json" or "--native-approvals" is not the flag.
