@@ -95,11 +95,17 @@ describe("buildLaunchArgv (claude)", () => {
     expect(argv[argv.indexOf("--model") + 1]).toBe(model);
   });
 
-  test.each(["claude-fable-5-1", "fable"])("routes %s to Fable 5.1", (model) => {
+  test.each(["claude-fable-5-2", "fable"])("routes %s to Fable 5.2", (model) => {
     const launch = buildLaunchArgv(claudeCode, { model, prompt: "hello" });
     const session = buildSessionArgv(claudeCode, { model, sessionId: "fable-check" });
-    expect(launch[launch.indexOf("--model") + 1]).toBe("claude-fable-5-1");
-    expect(session[session.indexOf("--model") + 1]).toBe("claude-fable-5-1");
+    expect(launch[launch.indexOf("--model") + 1]).toBe("claude-fable-5-2");
+    expect(session[session.indexOf("--model") + 1]).toBe("claude-fable-5-2");
+  });
+
+  test("keeps explicit Fable 5.1 selection available", () => {
+    const model = "claude-fable-5-1";
+    const argv = buildLaunchArgv(claudeCode, { model, prompt: "hello" });
+    expect(argv[argv.indexOf("--model") + 1]).toBe(model);
   });
 
   test("places the positional prompt before --allowedTools", () => {
