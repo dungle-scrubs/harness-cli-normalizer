@@ -59,7 +59,7 @@ import {
 } from "./extension-gate.js";
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
-import { type Refusal, refusalOf } from "./refuse.js";
+import { configRefusal, type Refusal, refusalOf } from "./refuse.js";
 import { listKnownSkills, resolveSkillNames } from "./skills-root.js";
 
 /** The impure edges a plan reads through, injectable for tests. */
@@ -379,7 +379,7 @@ export const planTurn = async (
     if (project !== null) tiers.project = project.config;
   } catch (err) {
     if (err instanceof ConfigError) {
-      return refusal({ message: `config error: ${err.message}`, issue: "invalid-option-value" });
+      return refusal(configRefusal(err));
     }
     throw err;
   }

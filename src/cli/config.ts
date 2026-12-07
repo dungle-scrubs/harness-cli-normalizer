@@ -21,6 +21,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { TurnOptions } from "../interpretation/argv.js";
 import { isQuestionMode, QUESTION_MODES } from "../interpretation/question.js";
+import type { ConfigScope } from "../interpretation/refusal.js";
 import type { ConfigTier } from "../interpretation/resolve-options.js";
 import { CLEAN_SELECTOR, validateAccess } from "../interpretation/vocabulary.js";
 import { HARNESS_NAMES } from "../knowledge/descriptor.js";
@@ -28,8 +29,17 @@ import { defaultDescriptors } from "../knowledge/overrides.js";
 
 const SCHEMA_VERSION = 1;
 
+/** A config file hcn refuses to load. `key` names the offending key path
+ * (`"claudeConfigDir"`, `"toolMap.pi"`) when one is at fault and null when
+ * the file as a whole is (unreadable, not JSON, not an object); `scope`
+ * names which file. Neither field, nor the message, carries a config
+ * VALUE: values can be secrets, and the message reaches --json callers. */
 export class ConfigError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly key: string | null,
+    readonly scope: ConfigTierName,
+  ) {
     super(message);
     this.name = "ConfigError";
   }
@@ -102,38 +112,44 @@ const BOOL_KEYS = new Set(["autonomy", "write", "shell", "memory"]);
 
 /** Which file a config text belongs to. The one key whose legality
  * depends on the tier (claudeConfigDir) is checked against this. */
-export type ConfigTierName = "user" | "project";
+export type ConfigTierName = ConfigScope;
 
 /** Parse + validate config text. Throws ConfigError with the offending key
  * named on any violation - never warns and continues. The tier names which
  * file is being parsed: a key a project config must not set refuses there
  * even when another harness runs, because config loads on every path. */
 export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): ConfigTier => {
+  const fail = (message: string, key: string | null): ConfigError =>
+    new ConfigError(message, key, tier);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
-  } catch (e) {
-    throw new ConfigError(`config is not valid JSON: ${(e as Error).message}`);
+  } catch {
+    // The parser's own message quotes the file around the error (Node
+    // prints a source excerpt), which can carry a secret. Say only that
+    // the file is not JSON.
+    throw fail("config is not valid JSON", null);
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    throw new ConfigError("config root must be a JSON object");
+    throw fail("config root must be a JSON object", null);
   }
   const obj = raw as Record<string, unknown>;
 
   if (obj.version === undefined) {
-    throw new ConfigError("config missing required field: version");
+    throw fail("config missing required field: version", "version");
   }
   if (obj.version !== SCHEMA_VERSION) {
-    throw new ConfigError(
-      `config version ${JSON.stringify(obj.version)} not supported (expected ${SCHEMA_VERSION})`,
-    );
+    // A number is echoed so the operator sees which schema they wrote;
+    // anything else is a value hcn will not repeat.
+    const written = typeof obj.version === "number" ? `${obj.version} ` : "";
+    throw fail(`config version ${written}not supported (expected ${SCHEMA_VERSION})`, "version");
   }
   delete obj.version;
 
   const out: MutableTurnOptions = {};
   for (const [key, value] of Object.entries(obj)) {
     if (!KNOWN_KEYS.has(key)) {
-      throw new ConfigError(`unknown config key: ${JSON.stringify(key)}`);
+      throw fail(`unknown config key: ${JSON.stringify(key)}`, key);
     }
     if (key === "claudeConfigDir") {
       // A project config is code-reviewed with the repo, but this key names
@@ -141,8 +157,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
       // login and state - it is a user-level choice by ratification, so the
       // project tier refuses it outright rather than ignoring it.
       if (tier === "project") {
-        throw new ConfigError(
+        throw fail(
           'config key "claudeConfigDir" is a user-level setting; the project config cannot set it',
+          "claudeConfigDir",
         );
       }
       // Shape mirrors Claude's own rule for CLAUDE_CONFIG_DIR in a settings
@@ -155,15 +172,19 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
         value.includes("\0") ||
         !isAbsolute(value)
       ) {
-        throw new ConfigError('config key "claudeConfigDir" must be a non-empty absolute path');
+        throw fail(
+          'config key "claudeConfigDir" must be a non-empty absolute path',
+          "claudeConfigDir",
+        );
       }
       (out as Record<string, unknown>)[key] = value;
       continue;
     }
     if (key === "toolMap") {
       if (typeof value !== "object" || value === null || Array.isArray(value)) {
-        throw new ConfigError(
+        throw fail(
           'config key "toolMap" must be an object of harness -> canonical -> native',
+          "toolMap",
         );
       }
       const toolMapObj = value as Record<string, unknown>;
@@ -172,7 +193,10 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
       const harnessNames = HARNESS_NAMES as readonly string[];
       for (const [harness, inner] of Object.entries(toolMapObj)) {
         if (!(harnessNames as readonly string[]).includes(harness)) {
-          throw new ConfigError(`unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`);
+          throw fail(
+            `unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`,
+            `toolMap.${harness}`,
+          );
         }
         const desc = (
           descSet as Record<
@@ -189,11 +213,15 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
           desc && (desc.tools.includeFlag !== null || desc.tools.categories.length > 0);
         const hasListOrCats = canTakeToolMap;
         if (!hasListOrCats) {
-          throw new ConfigError(`unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`);
+          throw fail(
+            `unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`,
+            `toolMap.${harness}`,
+          );
         }
         if (typeof inner !== "object" || inner === null || Array.isArray(inner)) {
-          throw new ConfigError(
+          throw fail(
             `config key ${JSON.stringify(`toolMap.${harness}`)} must be an object of canonical -> native string`,
+            `toolMap.${harness}`,
           );
         }
         const innerObj = inner as Record<string, unknown>;
@@ -204,23 +232,27 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
           : null;
         for (const [canonical, nativeVal] of Object.entries(innerObj)) {
           if (isCategoryOnly && allowedForCategoryOnly && !allowedForCategoryOnly.has(canonical)) {
-            throw new ConfigError(
+            throw fail(
               `unknown config key: ${JSON.stringify(`toolMap.${harness}.${canonical}`)}`,
+              `toolMap.${harness}.${canonical}`,
             );
           }
           if (!SEL.test(canonical)) {
-            throw new ConfigError(
+            throw fail(
               `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must match ${SEL.source}`,
+              `toolMap.${harness}.${canonical}`,
             );
           }
           if (typeof nativeVal !== "string") {
-            throw new ConfigError(
+            throw fail(
               `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must be a non-empty string, got ${typeof nativeVal}`,
+              `toolMap.${harness}.${canonical}`,
             );
           }
           if (nativeVal.trim() === "") {
-            throw new ConfigError(
+            throw fail(
               `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must be a non-empty string`,
+              `toolMap.${harness}.${canonical}`,
             );
           }
         }
@@ -237,8 +269,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
           ([, v]) => !Array.isArray(v) || v.some((t) => typeof t !== "string" || t.trim() === ""),
         )
       ) {
-        throw new ConfigError(
+        throw fail(
           'config key "toolsets" must be an object of name -> non-empty string array',
+          "toolsets",
         );
       }
       (out as Record<string, unknown>)[key] = value;
@@ -246,8 +279,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
     }
     if (key === "timeout") {
       if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-        throw new ConfigError(
+        throw fail(
           'config key "timeout" must be a whole number of seconds, >= 0 (0 disables)',
+          "timeout",
         );
       }
       (out as Record<string, unknown>)[key] = value;
@@ -256,22 +290,23 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
     if (key === "access") {
       const v = validateAccess(String(value));
       if (!v.ok) {
-        throw new ConfigError('config key "access" must be "read" or "write"');
+        throw fail('config key "access" must be "read" or "write"', "access");
       }
       (out as Record<string, unknown>)[key] = value;
       continue;
     }
     if (LIST_KEYS.has(key)) {
       if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) {
-        throw new ConfigError(`config key ${JSON.stringify(key)} must be an array of strings`);
+        throw fail(`config key ${JSON.stringify(key)} must be an array of strings`, key);
       }
       (out as Record<string, unknown>)[key] = value;
       continue;
     }
     if (key === "questions") {
       if (typeof value !== "string" || !isQuestionMode(value)) {
-        throw new ConfigError(
+        throw fail(
           `config key ${JSON.stringify(key)} must be one of ${QUESTION_MODES.join(", ")}`,
+          key,
         );
       }
       (out as Record<string, unknown>).questions = value;
@@ -279,14 +314,15 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
     }
     if (BOOL_KEYS.has(key)) {
       if (typeof value !== "boolean") {
-        throw new ConfigError(`config key ${JSON.stringify(key)} must be a boolean`);
+        throw fail(`config key ${JSON.stringify(key)} must be a boolean`, key);
       }
       (out as Record<string, unknown>)[key] = value;
       continue;
     }
     if (typeof value !== "string" && typeof value !== "number") {
-      throw new ConfigError(
+      throw fail(
         `config key ${JSON.stringify(key)} must be a string or number, got ${typeof value}`,
+        key,
       );
     }
     (out as Record<string, unknown>)[key] = value;
@@ -318,7 +354,7 @@ const loadConfigAt = (
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return null;
-    throw new ConfigError(`cannot read config at ${path}: ${(e as Error).message}`);
+    throw new ConfigError(`cannot read config at ${path}: ${(e as Error).message}`, null, tier);
   }
   return { config: parseUserConfig(text, tier), path };
 };

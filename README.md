@@ -278,7 +278,9 @@ hcn runs any harness and model you give it, and model-router ranks routes withou
 ### Refusal and divergence
 
 If you pass an option the harness cannot express, hcn exits 2 without starting the harness and
-lists the harnesses that support the option. If the option comes from hcn's defaults instead of
+lists the harnesses that support the option. With `--json`, every refusal, `hcn inspect` included,
+also writes a `failure` event with an `issue` code, then `done`. A config file hcn cannot load
+refuses with `issue: "config-invalid"`, naming the key in `configKey` and never its value. If the option comes from hcn's defaults instead of
 from you, hcn prints a `divergence:` line to stderr, and the harness uses its own default.
 
 ## Reference

@@ -511,6 +511,11 @@ Options:
   --resume-last
   --resume <uuid>
   -h, --help                Show help
+
+Refusals exit 2 with the reason on stderr. With --json, every inspection
+mode also writes one failure event with an issue code, then done. A config
+file hcn cannot load is issue config-invalid, naming the key in configKey
+and the file (user or project) in configScope, never the key's value.
 `;
 
 export const LS_HELP = `hcn ls - List harnesses

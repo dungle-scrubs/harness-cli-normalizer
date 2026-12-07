@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { FailureSummary } from "../execution/failure.js";
+import type { RefusalIssue } from "../interpretation/refusal.js";
 import { HARNESS_NAMES } from "../knowledge/descriptor.js";
 import { installCrashHandlers, reportMainCrash } from "./crash.js";
 import { EXIT_REFUSAL } from "./exit-codes.js";
@@ -31,22 +32,40 @@ const printTopHelp = (): void => {
 };
 
 /** Dispatch-level usage failure: stderr for humans, the structured pair a
- * --json stream is owed when --json is in argv, exit 2 either way. */
-const usageFailureSummary = (message: string): FailureSummary => ({
+ * --json stream is owed when --json is in argv, exit 2 either way. A
+ * failure that maps to a refusal issue carries it, and its supported list,
+ * as fields; stderr is the message alone either way. */
+interface UsageRefusal {
+  readonly issue: RefusalIssue;
+  readonly supported?: readonly string[];
+}
+
+const usageFailureSummary = (message: string, refusal?: UsageRefusal): FailureSummary => ({
   class: "rejected",
   retryable: false,
   message,
+  ...refusal,
 });
 
-const usageFailure = (message: string, json: boolean, help = false): void => {
+const usageFailure = (
+  message: string,
+  json: boolean,
+  help = false,
+  refusal?: UsageRefusal,
+): void => {
   process.stderr.write(`${message}\n`);
   if (help) process.stderr.write(TOP_LEVEL_HELP);
-  if (json) writeFailurePair(usageFailureSummary(message));
+  if (json) writeFailurePair(usageFailureSummary(message, refusal));
   process.exitCode = EXIT_REFUSAL;
 };
 
 export const failUnknownHarness = (name: string, json = false): void => {
-  usageFailure(`unknown harness ${JSON.stringify(name)}; supported: ${SUPPORTED.join(", ")}`, json);
+  usageFailure(
+    `unknown harness ${JSON.stringify(name)}; supported: ${SUPPORTED.join(", ")}`,
+    json,
+    false,
+    { issue: "unsupported-option", supported: SUPPORTED },
+  );
 };
 
 export const dispatch = async (raw: string[]): Promise<void> => {
@@ -132,7 +151,12 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       }
       const harness = raw[1];
       if (!harness || harness.startsWith("-")) {
-        usageFailure(`inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`, jsonOutput);
+        usageFailure(
+          `inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`,
+          jsonOutput,
+          false,
+          { issue: "invalid-option-value", supported: SUPPORTED },
+        );
         return;
       }
       if (!(SUPPORTED as readonly string[]).includes(harness)) {

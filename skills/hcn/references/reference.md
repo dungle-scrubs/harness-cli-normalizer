@@ -869,7 +869,10 @@ Keys mirror the arg surface (`questions` selects the preamble;
 `contextWindow` sets the Codex context window). Project tools = default
 grant + floor.
 Whole-key precedence; nothing deep-merges. Hard-fail on anything
-unknown or malformed, exit 2 naming the key.
+unknown or malformed, exit 2 naming the key. Under `--json` (inspect
+included) the refusal is `issue: "config-invalid"` with `configKey` (the
+key path, null for the whole file) and `configScope` (`user` | `project`),
+never the value.
 
 `claudeConfigDir` is a user-only launch setting (issue #446): a
 non-empty absolute path, written resolved because hcn does no shell

@@ -14,7 +14,7 @@ import {
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
-import { refusalOf, refuse } from "./refuse.js";
+import { configRefusal, refusalOf, refuse } from "./refuse.js";
 import { runtimeCompatibility } from "./runtime-compatibility.js";
 
 /** The id a session preview names when the caller names none: a stable,
@@ -56,6 +56,9 @@ export async function inspectSessionRuntime(
   harness: HarnessDescriptor,
   args: string[],
 ): Promise<boolean> {
+  // Read the way planTurn reads it, so a refusal raised before (or by)
+  // option parsing still answers --json with the failure pair.
+  const wantJson = splitPassthrough(args).normalized.includes("--json");
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
     parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true });
@@ -65,7 +68,7 @@ export async function inspectSessionRuntime(
         issue: "invalid-option-value",
         message: error instanceof Error ? error.message : String(error),
       },
-      false,
+      wantJson,
     );
     return true;
   }
@@ -88,7 +91,7 @@ export async function inspectSessionRuntime(
         issue: "invalid-option-value",
         message: `Unsupported persistent session preview options: ${unsupported.join(", ") || "positional or passthrough arguments"}`,
       },
-      false,
+      wantJson,
     );
     return true;
   }
@@ -103,7 +106,7 @@ export async function inspectSessionRuntime(
     resumeId = resumeIdOf(values);
   } catch (error) {
     if (!(error instanceof ArgvRefusalError)) throw error;
-    refuse(refusalOf(error), false);
+    refuse(refusalOf(error), wantJson);
     return true;
   }
   if (wantRuntime) {
@@ -114,7 +117,7 @@ export async function inspectSessionRuntime(
           issue: "invalid-option-value",
           message: "Persistent session runtime inspection requires a valid --resume ID",
         },
-        false,
+        wantJson,
       );
       return true;
     }
@@ -130,7 +133,7 @@ export async function inspectSessionRuntime(
             message: `${flag} ${JSON.stringify(resumeId.slice(0, 64))} is not a ${harness.name} session id`,
             supported: [`a session id matching ${String(harness.resume.idShape)}`],
           },
-          false,
+          wantJson,
         );
         return true;
       }
@@ -192,11 +195,11 @@ export async function inspectSessionRuntime(
     process.stdout.write(`${JSON.stringify(argv)}\n`);
   } catch (error) {
     if (error instanceof ConfigError) {
-      refuse({ issue: "invalid-option-value", message: `config error: ${error.message}` }, false);
+      refuse(configRefusal(error), wantJson);
       return true;
     }
     if (!(error instanceof ArgvRefusalError)) throw error;
-    refuse(refusalOf(error), false);
+    refuse(refusalOf(error), wantJson);
   }
   return true;
 }

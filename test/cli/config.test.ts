@@ -6,6 +6,16 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, parseUserConfig, userConfigPath } from "../../src/cli/config.js";
 
+const thrown = (fn: () => unknown): ConfigError => {
+  try {
+    fn();
+  } catch (err) {
+    if (err instanceof ConfigError) return err;
+    throw err;
+  }
+  throw new Error("expected a ConfigError");
+};
+
 describe("parseUserConfig", () => {
   it("isolation remains invocation-only", () => {
     expect(() => parseUserConfig('{"version":1,"isolation":"tool-free"}')).toThrow(
@@ -20,6 +30,13 @@ describe("parseUserConfig", () => {
     expect(() => parseUserConfig("{not json")).toThrow(ConfigError);
   });
 
+  it("malformed JSON quotes none of the file's text", () => {
+    const err = thrown(() => parseUserConfig('{"version":1,"model":sk-secretsecret}'));
+    expect(err.message).toBe("config is not valid JSON");
+    expect(err.key).toBeNull();
+    expect(err.scope).toBe("user");
+  });
+
   it("missing version refuses", () => {
     expect(() => parseUserConfig('{"effort":"high"}')).toThrow(/missing required field: version/);
   });
@@ -28,6 +45,33 @@ describe("parseUserConfig", () => {
     expect(() => parseUserConfig('{"version":99,"effort":"high"}')).toThrow(
       /version 99 not supported \(expected 1\)/,
     );
+  });
+
+  it("a non-number version is not echoed", () => {
+    const err = thrown(() => parseUserConfig('{"version":"sk-secretsecret"}'));
+    expect(err.message).toBe("config version not supported (expected 1)");
+    expect(err.key).toBe("version");
+  });
+
+  it("every refusal names the offending key and the file's scope, never the value", () => {
+    const cases: ReadonlyArray<readonly [string, string, string]> = [
+      ['{"version":1,"sandboxx":"VALUE"}', "user", "sandboxx"],
+      ['{"version":1,"claudeConfigDir":"VALUE"}', "user", "claudeConfigDir"],
+      ['{"version":1,"claudeConfigDir":"/abs/VALUE"}', "project", "claudeConfigDir"],
+      ['{"version":1,"toolMap":{"nope":{}}}', "user", "toolMap.nope"],
+      ['{"version":1,"toolMap":{"pi":{"web-search":"  "}}}', "project", "toolMap.pi.web-search"],
+      ['{"version":1,"timeout":"VALUE"}', "user", "timeout"],
+      ['{"version":1,"access":"VALUE"}', "user", "access"],
+      ['{"version":1,"questions":"VALUE"}', "user", "questions"],
+      ['{"version":1,"autonomy":"VALUE"}', "user", "autonomy"],
+      ['{"version":1,"effort":{"v":"VALUE"}}', "user", "effort"],
+    ];
+    for (const [text, tier, key] of cases) {
+      const err = thrown(() => parseUserConfig(text, tier as "user" | "project"));
+      expect(err.key, text).toBe(key);
+      expect(err.scope, text).toBe(tier);
+      expect(err.message, text).not.toContain("VALUE");
+    }
   });
 
   it("unknown key refuses with the key named", () => {

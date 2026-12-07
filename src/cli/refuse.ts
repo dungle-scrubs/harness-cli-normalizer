@@ -1,6 +1,7 @@
 import type { FailureSummary } from "../execution/failure.js";
 import { failureFromRejected } from "../execution/failure.js";
-import type { ArgvRefusalError, RefusalIssue } from "../interpretation/refusal.js";
+import type { ArgvRefusalError, ConfigScope, RefusalIssue } from "../interpretation/refusal.js";
+import type { ConfigError } from "./config.js";
 import { markJsonCrashStream } from "./crash.js";
 import { EXIT_REFUSAL } from "./exit-codes.js";
 import type { RunEvent, SessionClosedEvent } from "./protocol.js";
@@ -16,6 +17,9 @@ export interface Refusal {
   readonly supportedBy?: ArgvRefusalError["supportedBy"];
   readonly hint?: string;
   readonly trailer?: readonly string[];
+  /** Set by configRefusal only: see FailureSummary.configKey. */
+  readonly configKey?: string | null;
+  readonly configScope?: ConfigScope | null;
 }
 
 export const refusalOf = (err: ArgvRefusalError): Refusal => ({
@@ -26,6 +30,17 @@ export const refusalOf = (err: ArgvRefusalError): Refusal => ({
   supported: err.supported,
   supportedBy: err.supportedBy,
   hint: err.hint,
+});
+
+/** The one refusal a config file hcn will not load becomes, on every
+ * command: issue `config-invalid`, naming the key and the file's scope as
+ * fields. The message keeps the long-standing `config error:` prose, which
+ * names keys and never values. */
+export const configRefusal = (err: ConfigError): Refusal => ({
+  issue: "config-invalid",
+  message: `config error: ${err.message}`,
+  configKey: err.key,
+  configScope: err.scope,
 });
 
 /** Write the terminal pair a --json stream is owed when it ends before the
@@ -69,6 +84,8 @@ export const refuse = (r: Refusal, json: boolean, terminal: "done" | "closed" = 
           supportedBy: r.supportedBy,
           hint: r.hint,
           detail: r.message,
+          configKey: r.configKey,
+          configScope: r.configScope,
         }),
         ...(r.nativeApproval ? { nativeApproval: r.nativeApproval } : {}),
       },

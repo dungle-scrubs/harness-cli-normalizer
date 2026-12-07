@@ -1,0 +1,267 @@
+/**
+ * Every `hcn inspect` refusal answers `--json` with exactly one `failure`
+ * event carrying an `issue` code, then the terminal `done`, and exits 2.
+ * Without `--json` the refusal stays stderr prose with an empty stdout.
+ * A config file hcn refuses to load is `issue: "config-invalid"` naming the
+ * offending key and the file's scope, never the key's value.
+ *
+ * Drives the built binary, as a caller does.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
+
+const CLI = resolve("dist/cli.js");
+const SECRET = "s3cret-VALUE-do-not-echo";
+const RESUME = "11111111-1111-4111-8111-111111111111";
+
+let root: string;
+let configDir: string;
+let cwd: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(cliFixtureTmpdir(), "hcn-inspect-json-refusals-"));
+  configDir = join(root, "config");
+  cwd = join(root, "work");
+  mkdirSync(configDir, { recursive: true });
+  // A git root stops project-config discovery inside the fixture.
+  mkdirSync(join(cwd, ".git"), { recursive: true });
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+const writeUserConfig = (text: string): void => {
+  writeFileSync(join(configDir, "config.json"), text);
+};
+
+const hcn = (args: readonly string[]) => {
+  const result = spawnSync(process.execPath, [CLI, ...args], {
+    cwd,
+    encoding: "utf8",
+    timeout: 30_000,
+    env: {
+      HOME: root,
+      XDG_CONFIG_HOME: root,
+      HCN_CONFIG_DIR: configDir,
+      // No harness binaries: every case here refuses before any probe.
+      PATH: dirname(process.execPath),
+    },
+  });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+
+/** The stream must be exactly the failure and its terminal done. */
+const failurePair = (stdout: string): Record<string, unknown> => {
+  const lines = stdout.split("\n").filter((line) => line.length > 0);
+  expect(lines, stdout).toHaveLength(2);
+  const failure = JSON.parse(lines[0] as string) as Record<string, unknown>;
+  const done = JSON.parse(lines[1] as string) as Record<string, unknown>;
+  expect(failure.kind).toBe("failure");
+  expect(failure.class).toBe("rejected");
+  expect(failure.retryable).toBe(false);
+  expect(typeof failure.issue).toBe("string");
+  const { kind: _kind, ...summary } = failure;
+  expect(done).toEqual({ kind: "done", exitCode: null, cause: "failed", failure: summary });
+  return failure;
+};
+
+const INSPECT_PATHS: ReadonlyArray<{ readonly name: string; readonly args: readonly string[] }> = [
+  { name: "default dump", args: ["inspect", "claude"] },
+  { name: "--argv", args: ["inspect", "claude", "--argv", "--prompt", "x"] },
+  { name: "--runtime", args: ["inspect", "claude", "--runtime", "--prompt", "x"] },
+  {
+    name: "--argv session preview",
+    args: ["inspect", "claude", "--argv", "--mode", "headless-session"],
+  },
+  {
+    name: "--runtime session",
+    args: ["inspect", "claude", "--runtime", "--mode", "headless-session", "--resume", RESUME],
+  },
+  { name: "--context", args: ["inspect", "claude", "--context", "--prompt", "x"] },
+];
+
+describe("config-invalid under --json", () => {
+  test.each(INSPECT_PATHS)("$name names the key and scope, never the value", ({ args }) => {
+    writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
+    const result = hcn([...args, "--json"]);
+    expect(result.status, result.stderr).toBe(2);
+    const failure = failurePair(result.stdout);
+    expect(failure).toMatchObject({
+      issue: "config-invalid",
+      configKey: "claudeConfigDir",
+      configScope: "user",
+    });
+    expect(failure.message).toContain('config key "claudeConfigDir"');
+    expect(result.stdout).not.toContain(SECRET);
+    expect(result.stderr).not.toContain(SECRET);
+  });
+
+  test("an unknown key is named as configKey", () => {
+    writeUserConfig(JSON.stringify({ version: 1, claudeConfigDirr: SECRET }));
+    const result = hcn(["inspect", "claude", "--runtime", "--prompt", "x", "--json"]);
+    expect(result.status).toBe(2);
+    expect(failurePair(result.stdout)).toMatchObject({
+      issue: "config-invalid",
+      configKey: "claudeConfigDirr",
+      configScope: "user",
+    });
+    expect(result.stdout).not.toContain(SECRET);
+  });
+
+  test("a nested key path is named whole", () => {
+    writeUserConfig(JSON.stringify({ version: 1, toolMap: { pi: { "web-search": 7 } } }));
+    const result = hcn(["inspect", "pi", "--json"]);
+    expect(result.status).toBe(2);
+    expect(failurePair(result.stdout)).toMatchObject({
+      issue: "config-invalid",
+      configKey: "toolMap.pi.web-search",
+      configScope: "user",
+    });
+  });
+
+  test("a project config names the project scope", () => {
+    mkdirSync(join(cwd, ".hcn"));
+    writeFileSync(
+      join(cwd, ".hcn", "config.json"),
+      JSON.stringify({ version: 1, claudeConfigDir: `/abs/${SECRET}` }),
+    );
+    const result = hcn(["inspect", "claude", "--argv", "--prompt", "x", "--json"]);
+    expect(result.status).toBe(2);
+    expect(failurePair(result.stdout)).toMatchObject({
+      issue: "config-invalid",
+      configKey: "claudeConfigDir",
+      configScope: "project",
+    });
+    expect(result.stdout).not.toContain(SECRET);
+  });
+
+  test("a file that is not JSON has a null key and quotes none of its text", () => {
+    writeUserConfig(`{"version":1,"model":${SECRET}}`);
+    const result = hcn(["inspect", "claude", "--json"]);
+    expect(result.status).toBe(2);
+    const failure = failurePair(result.stdout);
+    expect(failure).toMatchObject({
+      issue: "config-invalid",
+      configKey: null,
+      configScope: "user",
+    });
+    expect(failure.message).toContain("config is not valid JSON");
+    expect(result.stdout).not.toContain("s3cret");
+    expect(result.stderr).not.toContain("s3cret");
+  });
+
+  test("hcn run reports the same config-invalid refusal", () => {
+    writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
+    const result = hcn(["run", "claude", "x", "--json"]);
+    expect(result.status).toBe(2);
+    expect(failurePair(result.stdout)).toMatchObject({
+      issue: "config-invalid",
+      configKey: "claudeConfigDir",
+      configScope: "user",
+    });
+    expect(result.stdout).not.toContain(SECRET);
+  });
+});
+
+describe("config errors without --json are unchanged", () => {
+  test.each(INSPECT_PATHS)("$name: stderr prose, empty stdout, exit 2", ({ args }) => {
+    writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
+    const result = hcn(args);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe(
+      'config error: config key "claudeConfigDir" must be a non-empty absolute path\n',
+    );
+  });
+});
+
+const OTHER_REFUSALS: ReadonlyArray<{
+  readonly name: string;
+  readonly args: readonly string[];
+  readonly issue: string;
+  readonly stderr: string;
+}> = [
+  {
+    name: "--capabilities with an unknown --mode",
+    args: ["inspect", "claude", "--capabilities", "--mode", "bogus"],
+    issue: "invalid-option-value",
+    stderr: 'invalid --mode "bogus"; supported: headless-turn, headless-session, interactive\n',
+  },
+  {
+    name: "--capabilities with --argv",
+    args: ["inspect", "claude", "--capabilities", "--argv"],
+    issue: "invalid-option-value",
+    stderr:
+      "--capabilities, --context and --models are mutually exclusive with other inspection modes\n",
+  },
+  {
+    name: "--runtime session without --resume",
+    args: ["inspect", "claude", "--runtime", "--mode", "headless-session"],
+    issue: "invalid-option-value",
+    stderr: "Persistent session runtime inspection requires a valid --resume ID\n",
+  },
+  {
+    name: "--argv session preview with an unsupported option",
+    args: ["inspect", "claude", "--argv", "--mode", "headless-session", "--timeout", "5"],
+    issue: "invalid-option-value",
+    stderr: "Unsupported persistent session preview options: timeout\n",
+  },
+  {
+    name: "--argv session preview on a harness without a session mode",
+    args: ["inspect", "muse", "--argv", "--mode", "headless-session"],
+    issue: "no-session-mode",
+    stderr: "",
+  },
+  {
+    name: "--models on a harness without stores",
+    args: ["inspect", "codex", "--models"],
+    issue: "invalid-option-value",
+    stderr: "--models is supported for pi only; codex has no installed-model stores\n",
+  },
+  {
+    name: "--native-settings-fingerprint without --argv or --runtime",
+    args: ["inspect", "claude", "--native-settings-fingerprint", "abc"],
+    issue: "invalid-option-value",
+    stderr: "--native-settings-fingerprint requires --argv or --runtime for inspection\n",
+  },
+  {
+    name: "an unknown flag",
+    args: ["inspect", "claude", "--argv", "--bogus-flag"],
+    issue: "invalid-option-value",
+    stderr: "",
+  },
+  {
+    name: "a missing harness",
+    args: ["inspect"],
+    issue: "invalid-option-value",
+    stderr:
+      "inspect requires <harness>; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n",
+  },
+  {
+    name: "an unknown harness",
+    args: ["inspect", "nope"],
+    issue: "unsupported-option",
+    stderr:
+      'unknown harness "nope"; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n',
+  },
+];
+
+describe("other inspect refusals", () => {
+  test.each(OTHER_REFUSALS)("$name: one failure with its issue under --json", ({ args, issue }) => {
+    const result = hcn([...args, "--json"]);
+    expect(result.status, result.stderr).toBe(2);
+    expect(failurePair(result.stdout).issue).toBe(issue);
+  });
+
+  test.each(OTHER_REFUSALS)("$name: unchanged without --json", ({ args, stderr }) => {
+    const result = hcn(args);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stdout).toBe("");
+    if (stderr !== "") expect(result.stderr).toBe(stderr);
+    else expect(result.stderr.length).toBeGreaterThan(0);
+  });
+});
