@@ -3,6 +3,19 @@ import type { HarnessName } from "../knowledge/descriptor.js";
 import type { NativeSettingsResult } from "../knowledge/native-settings.js";
 import { type parseCommonFlags, resumeIdOf } from "./args.js";
 
+/** Answer a native settings request: one result object on stdout, with
+ * or without --json, exit 0 only when available. This mode has no refusal:
+ * an invalid request is `unavailable` with reason `invalid-request`. */
+const writeResult = (result: NativeSettingsResult): void => {
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+  process.exitCode = result.status === "available" ? 0 : 2;
+};
+
+/** A native settings request whose options did not parse. */
+export const writeNativeSettingsInvalidRequest = (harness: HarnessName): void => {
+  writeResult({ harness, reason: "invalid-request", status: "unavailable", v: 1 });
+};
+
 export function inspectNativeSettingsCommand(
   harness: HarnessName,
   parsed: ReturnType<typeof parseCommonFlags>,
@@ -24,6 +37,5 @@ export function inspectNativeSettingsCommand(
   } catch {
     result = { harness, reason: "invalid-request", status: "unavailable", v: 1 };
   }
-  process.stdout.write(`${JSON.stringify(result)}\n`);
-  process.exitCode = result.status === "available" ? 0 : 2;
+  writeResult(result);
 }

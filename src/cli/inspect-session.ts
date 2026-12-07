@@ -55,10 +55,10 @@ const SESSION_PREVIEW_OPTIONS = new Set([
 export async function inspectSessionRuntime(
   harness: HarnessDescriptor,
   args: string[],
+  /** The caller's parsed --json flag: a prompt whose text is "--json" is
+   * not a request for JSON output. */
+  wantJson: boolean,
 ): Promise<boolean> {
-  // Read the way planTurn reads it, so a refusal raised before (or by)
-  // option parsing still answers --json with the failure pair.
-  const wantJson = splitPassthrough(args).normalized.includes("--json");
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
     parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true });

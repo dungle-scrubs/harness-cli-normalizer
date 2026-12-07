@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import type { RefusalIssue } from "../../src/interpretation/refusal.js";
 import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
 
 const CLI = resolve("dist/cli.js");
@@ -154,6 +155,20 @@ describe("config-invalid under --json", () => {
     expect(result.stderr).not.toContain("s3cret");
   });
 
+  test("an unreadable config file has a null key", () => {
+    // A directory where the file belongs: the read fails, not the parse.
+    mkdirSync(join(configDir, "config.json"));
+    const result = hcn(["inspect", "claude", "--argv", "--prompt", "x", "--json"]);
+    expect(result.status).toBe(2);
+    const failure = failurePair(result.stdout);
+    expect(failure).toMatchObject({
+      issue: "config-invalid",
+      configKey: null,
+      configScope: "user",
+    });
+    expect(failure.message).toContain("cannot read config at");
+  });
+
   test("hcn run reports the same config-invalid refusal", () => {
     writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
     const result = hcn(["run", "claude", "x", "--json"]);
@@ -165,6 +180,72 @@ describe("config-invalid under --json", () => {
     });
     expect(result.stdout).not.toContain(SECRET);
   });
+});
+
+test("hcn session reports config-invalid and ends with closed", () => {
+  writeUserConfig(JSON.stringify({ version: 1, claudeConfigDir: `relative/${SECRET}` }));
+  const result = hcn(["session", "claude", "--json"]);
+  expect(result.status).toBe(2);
+  const lines = result.stdout.split("\n").filter((line) => line.length > 0);
+  expect(lines).toHaveLength(2);
+  const failure = JSON.parse(lines[0] as string) as Record<string, unknown>;
+  const closed = JSON.parse(lines[1] as string) as Record<string, unknown>;
+  expect(failure).toMatchObject({
+    kind: "failure",
+    issue: "config-invalid",
+    configKey: "claudeConfigDir",
+    configScope: "user",
+  });
+  const { kind: _kind, ...summary } = failure;
+  expect(closed).toEqual({ kind: "closed", exitCode: null, cause: "failed", failure: summary });
+  expect(result.stdout).not.toContain(SECRET);
+  expect(result.stderr).toBe(
+    'config error: config key "claudeConfigDir" must be a non-empty absolute path\n',
+  );
+});
+
+test.each([
+  ["inspect", "claude", "--argv", "--model", "nope", "--prompt", "--json"],
+  [
+    "inspect",
+    "claude",
+    "--argv",
+    "--mode",
+    "headless-session",
+    "--timeout",
+    "5",
+    "--prompt",
+    "--json",
+  ],
+])("a prompt whose text is --json does not switch on JSON output: %s", (...args) => {
+  const result = hcn(args);
+  expect(result.status, result.stderr).toBe(2);
+  expect(result.stdout).toBe("");
+});
+
+test.each([["--bogus"], ["--resume"], ["--memory", "--no-memory"]])(
+  "--native-settings answers unparseable options with its own result: %s",
+  (...extra) => {
+    for (const json of [[], ["--json"]]) {
+      const result = hcn(["inspect", "codex", "--native-settings", ...extra, ...json]);
+      expect(result.status).toBe(2);
+      expect(JSON.parse(result.stdout)).toEqual({
+        harness: "codex",
+        reason: "invalid-request",
+        status: "unavailable",
+        v: 1,
+      });
+    }
+  },
+);
+
+test("an unknown --capabilities mode lists the modes as supported", () => {
+  const result = hcn(["inspect", "claude", "--capabilities", "--mode", "bogus", "--json"]);
+  expect(failurePair(result.stdout).supported).toEqual([
+    "headless-turn",
+    "headless-session",
+    "interactive",
+  ]);
 });
 
 describe("config errors without --json are unchanged", () => {
@@ -182,14 +263,14 @@ describe("config errors without --json are unchanged", () => {
 const OTHER_REFUSALS: ReadonlyArray<{
   readonly name: string;
   readonly args: readonly string[];
-  readonly issue: string;
+  readonly issue: RefusalIssue;
   readonly stderr: string;
 }> = [
   {
     name: "--capabilities with an unknown --mode",
     args: ["inspect", "claude", "--capabilities", "--mode", "bogus"],
     issue: "invalid-option-value",
-    stderr: 'invalid --mode "bogus"; supported: headless-turn, headless-session, interactive\n',
+    stderr: 'invalid --mode "bogus"\nsupported: headless-turn, headless-session, interactive\n',
   },
   {
     name: "--capabilities with --argv",
@@ -227,6 +308,25 @@ const OTHER_REFUSALS: ReadonlyArray<{
     args: ["inspect", "claude", "--native-settings-fingerprint", "abc"],
     issue: "invalid-option-value",
     stderr: "--native-settings-fingerprint requires --argv or --runtime for inspection\n",
+  },
+  {
+    name: "--argv session preview with a malformed --resume id",
+    args: ["inspect", "claude", "--argv", "--mode", "headless-session", "--resume", "bogus"],
+    issue: "invalid-option-value",
+    stderr:
+      '--resume "bogus" is not a claude session id\nsupported: a session id matching /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i\n',
+  },
+  {
+    name: "--runtime with --mode interactive",
+    args: ["inspect", "claude", "--runtime", "--mode", "interactive", "--prompt", "x"],
+    issue: "invalid-option-value",
+    stderr: "",
+  },
+  {
+    name: "--runtime with an unknown --mode",
+    args: ["inspect", "claude", "--runtime", "--mode", "weird", "--prompt", "x"],
+    issue: "invalid-option-value",
+    stderr: "",
   },
   {
     name: "an unknown flag",

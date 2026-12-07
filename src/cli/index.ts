@@ -50,12 +50,11 @@ const usageFailureSummary = (message: string, refusal?: UsageRefusal): FailureSu
 const usageFailure = (
   message: string,
   json: boolean,
-  help = false,
-  refusal?: UsageRefusal,
+  options: { readonly help?: boolean; readonly refusal?: UsageRefusal } = {},
 ): void => {
   process.stderr.write(`${message}\n`);
-  if (help) process.stderr.write(TOP_LEVEL_HELP);
-  if (json) writeFailurePair(usageFailureSummary(message, refusal));
+  if (options.help === true) process.stderr.write(TOP_LEVEL_HELP);
+  if (json) writeFailurePair(usageFailureSummary(message, options.refusal));
   process.exitCode = EXIT_REFUSAL;
 };
 
@@ -63,8 +62,7 @@ export const failUnknownHarness = (name: string, json = false): void => {
   usageFailure(
     `unknown harness ${JSON.stringify(name)}; supported: ${SUPPORTED.join(", ")}`,
     json,
-    false,
-    { issue: "unsupported-option", supported: SUPPORTED },
+    { refusal: { issue: "unsupported-option", supported: SUPPORTED } },
   );
 };
 
@@ -151,12 +149,9 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       }
       const harness = raw[1];
       if (!harness || harness.startsWith("-")) {
-        usageFailure(
-          `inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`,
-          jsonOutput,
-          false,
-          { issue: "invalid-option-value", supported: SUPPORTED },
-        );
+        usageFailure(`inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`, jsonOutput, {
+          refusal: { issue: "invalid-option-value", supported: SUPPORTED },
+        });
         return;
       }
       if (!(SUPPORTED as readonly string[]).includes(harness)) {
@@ -217,10 +212,12 @@ export const dispatch = async (raw: string[]): Promise<void> => {
     }
     default: {
       if ((SUPPORTED as readonly string[]).includes(cmd)) {
-        usageFailure(`missing command; did you mean 'hcn run ${cmd} <prompt>'?`, jsonOutput, true);
+        usageFailure(`missing command; did you mean 'hcn run ${cmd} <prompt>'?`, jsonOutput, {
+          help: true,
+        });
         return;
       }
-      usageFailure(`unknown command ${JSON.stringify(cmd)}`, jsonOutput, true);
+      usageFailure(`unknown command ${JSON.stringify(cmd)}`, jsonOutput, { help: true });
       return;
     }
   }

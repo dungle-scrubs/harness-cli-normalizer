@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { ConfigError, parseUserConfig, userConfigPath } from "../../src/cli/config.js";
+import type { ConfigScope } from "../../src/interpretation/refusal.js";
 
 const thrown = (fn: () => unknown): ConfigError => {
   try {
@@ -41,20 +42,16 @@ describe("parseUserConfig", () => {
     expect(() => parseUserConfig('{"effort":"high"}')).toThrow(/missing required field: version/);
   });
 
-  it("wrong version refuses with both versions named", () => {
-    expect(() => parseUserConfig('{"version":99,"effort":"high"}')).toThrow(
-      /version 99 not supported \(expected 1\)/,
-    );
-  });
-
-  it("a non-number version is not echoed", () => {
-    const err = thrown(() => parseUserConfig('{"version":"sk-secretsecret"}'));
-    expect(err.message).toBe("config version not supported (expected 1)");
-    expect(err.key).toBe("version");
+  it("wrong version refuses naming the expected version, never the written one", () => {
+    for (const text of ['{"version":99,"effort":"high"}', '{"version":"sk-secretsecret"}']) {
+      const err = thrown(() => parseUserConfig(text));
+      expect(err.message).toBe("config version not supported (expected 1)");
+      expect(err.key).toBe("version");
+    }
   });
 
   it("every refusal names the offending key and the file's scope, never the value", () => {
-    const cases: ReadonlyArray<readonly [string, string, string]> = [
+    const cases: ReadonlyArray<readonly [string, ConfigScope, string]> = [
       ['{"version":1,"sandboxx":"VALUE"}', "user", "sandboxx"],
       ['{"version":1,"claudeConfigDir":"VALUE"}', "user", "claudeConfigDir"],
       ['{"version":1,"claudeConfigDir":"/abs/VALUE"}', "project", "claudeConfigDir"],
@@ -65,9 +62,13 @@ describe("parseUserConfig", () => {
       ['{"version":1,"questions":"VALUE"}', "user", "questions"],
       ['{"version":1,"autonomy":"VALUE"}', "user", "autonomy"],
       ['{"version":1,"effort":{"v":"VALUE"}}', "user", "effort"],
+      ['{"version":1,"toolsets":{"good":["read"],"broken":"VALUE"}}', "user", "toolsets.broken"],
+      ['{"version":1,"toolsets":"VALUE"}', "user", "toolsets"],
+      ['{"version":1,"access":{"toString":null}}', "user", "access"],
+      ['{"version":1,"access":["read"]}', "user", "access"],
     ];
     for (const [text, tier, key] of cases) {
-      const err = thrown(() => parseUserConfig(text, tier as "user" | "project"));
+      const err = thrown(() => parseUserConfig(text, tier));
       expect(err.key, text).toBe(key);
       expect(err.scope, text).toBe(tier);
       expect(err.message, text).not.toContain("VALUE");

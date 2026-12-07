@@ -339,6 +339,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     questionMode = behavior.questions.value;
     questionTier = behavior.questions.tier;
   } catch (configErr) {
+    const { ConfigError } = await import("./config.js");
+    if (configErr instanceof ConfigError) {
+      const { configRefusal, refuse } = await import("./refuse.js");
+      refuse(configRefusal(configErr), jsonMode, "closed");
+      return;
+    }
     process.stderr.write(`config error: ${(configErr as Error).message}\n`);
     if (jsonMode) {
       const { writeFailurePair } = await import("./refuse.js");

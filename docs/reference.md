@@ -674,12 +674,14 @@ type RefusalIssue = "unsupported-option" | "unsupported-option-facet" | "extensi
 
 Every refusal names an alternative in `supported` and `message`, not only a negation.
 
-The same holds for `hcn inspect`: under `--json`, every inspection mode
-(the descriptor dump, `--argv`, `--runtime`, `--capabilities`, `--context`
-and `--models`) writes the refusal as one `failure` and then `done`, and
-exits 2. Without `--json`, stdout stays empty and stderr carries the prose.
-`--native-settings` is the exception: it has no refusal and answers every
-request with its own result object, `unavailable` for an invalid one.
+The same holds for `hcn inspect`: under `--json`, a refusal from the
+descriptor dump, `--argv`, `--runtime`, `--capabilities`, `--context` or
+`--models` is one `failure` and then `done`, with exit 2. Without `--json`,
+stdout stays empty and stderr carries the prose. Two modes keep their own
+shapes. `--transcript` reports errors as a `transcript-inspection-error`
+object (see [Transcripts](transcripts.md)). `--native-settings` answers every
+request with its own result object, `unavailable` with reason
+`invalid-request` for an invalid one, unparseable options included.
 
 A user or project config file hcn cannot load refuses with
 `issue: "config-invalid"` on every command. Two fields always come with it:

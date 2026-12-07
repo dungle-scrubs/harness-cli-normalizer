@@ -139,10 +139,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
     throw fail("config missing required field: version", "version");
   }
   if (obj.version !== SCHEMA_VERSION) {
-    // A number is echoed so the operator sees which schema they wrote;
-    // anything else is a value hcn will not repeat.
-    const written = typeof obj.version === "number" ? `${obj.version} ` : "";
-    throw fail(`config version ${written}not supported (expected ${SCHEMA_VERSION})`, "version");
+    // The written version is a config value; the message names the key and
+    // the expected schema, never what the file holds.
+    throw fail(`config version not supported (expected ${SCHEMA_VERSION})`, "version");
   }
   delete obj.version;
 
@@ -192,11 +191,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
       const descSet = defaultDescriptors();
       const harnessNames = HARNESS_NAMES as readonly string[];
       for (const [harness, inner] of Object.entries(toolMapObj)) {
+        const harnessKey = `toolMap.${harness}`;
         if (!(harnessNames as readonly string[]).includes(harness)) {
-          throw fail(
-            `unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`,
-            `toolMap.${harness}`,
-          );
+          throw fail(`unknown config key: ${JSON.stringify(harnessKey)}`, harnessKey);
         }
         const desc = (
           descSet as Record<
@@ -213,15 +210,12 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
           desc && (desc.tools.includeFlag !== null || desc.tools.categories.length > 0);
         const hasListOrCats = canTakeToolMap;
         if (!hasListOrCats) {
-          throw fail(
-            `unknown config key: ${JSON.stringify(`toolMap.${harness}`)}`,
-            `toolMap.${harness}`,
-          );
+          throw fail(`unknown config key: ${JSON.stringify(harnessKey)}`, harnessKey);
         }
         if (typeof inner !== "object" || inner === null || Array.isArray(inner)) {
           throw fail(
-            `config key ${JSON.stringify(`toolMap.${harness}`)} must be an object of canonical -> native string`,
-            `toolMap.${harness}`,
+            `config key ${JSON.stringify(harnessKey)} must be an object of canonical -> native string`,
+            harnessKey,
           );
         }
         const innerObj = inner as Record<string, unknown>;
@@ -231,28 +225,26 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
           ? new Set(desc.tools.categories.flatMap((c) => [...c.canonical]))
           : null;
         for (const [canonical, nativeVal] of Object.entries(innerObj)) {
+          const canonicalKey = `${harnessKey}.${canonical}`;
           if (isCategoryOnly && allowedForCategoryOnly && !allowedForCategoryOnly.has(canonical)) {
-            throw fail(
-              `unknown config key: ${JSON.stringify(`toolMap.${harness}.${canonical}`)}`,
-              `toolMap.${harness}.${canonical}`,
-            );
+            throw fail(`unknown config key: ${JSON.stringify(canonicalKey)}`, canonicalKey);
           }
           if (!SEL.test(canonical)) {
             throw fail(
-              `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must match ${SEL.source}`,
-              `toolMap.${harness}.${canonical}`,
+              `config key ${JSON.stringify(canonicalKey)} must match ${SEL.source}`,
+              canonicalKey,
             );
           }
           if (typeof nativeVal !== "string") {
             throw fail(
-              `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must be a non-empty string, got ${typeof nativeVal}`,
-              `toolMap.${harness}.${canonical}`,
+              `config key ${JSON.stringify(canonicalKey)} must be a non-empty string, got ${typeof nativeVal}`,
+              canonicalKey,
             );
           }
           if (nativeVal.trim() === "") {
             throw fail(
-              `config key ${JSON.stringify(`toolMap.${harness}.${canonical}`)} must be a non-empty string`,
-              `toolMap.${harness}.${canonical}`,
+              `config key ${JSON.stringify(canonicalKey)} must be a non-empty string`,
+              canonicalKey,
             );
           }
         }
@@ -261,19 +253,15 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
       continue;
     }
     if (key === "toolsets") {
-      if (
-        typeof value !== "object" ||
-        value === null ||
-        Array.isArray(value) ||
-        Object.entries(value).some(
-          ([, v]) => !Array.isArray(v) || v.some((t) => typeof t !== "string" || t.trim() === ""),
-        )
-      ) {
-        throw fail(
-          'config key "toolsets" must be an object of name -> non-empty string array',
-          "toolsets",
-        );
+      const toolsetsMessage =
+        'config key "toolsets" must be an object of name -> non-empty string array';
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw fail(toolsetsMessage, "toolsets");
       }
+      const broken = Object.entries(value).find(
+        ([, v]) => !Array.isArray(v) || v.some((t) => typeof t !== "string" || t.trim() === ""),
+      );
+      if (broken !== undefined) throw fail(toolsetsMessage, `toolsets.${broken[0]}`);
       (out as Record<string, unknown>)[key] = value;
       continue;
     }
@@ -288,8 +276,9 @@ export const parseUserConfig = (text: string, tier: ConfigTierName = "user"): Co
       continue;
     }
     if (key === "access") {
-      const v = validateAccess(String(value));
-      if (!v.ok) {
+      // Only a string can name a preset: String() on an object can throw
+      // (a null toString) or coerce (["read"] -> "read").
+      if (typeof value !== "string" || !validateAccess(value).ok) {
         throw fail('config key "access" must be "read" or "write"', "access");
       }
       (out as Record<string, unknown>)[key] = value;

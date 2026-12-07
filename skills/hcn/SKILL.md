@@ -94,8 +94,8 @@ done cause `awaiting-input`), **1** any failure (native, timeout, limit,
 transport), **2** hcn refused the invocation itself (structured - the hint
 and support list are fields), **4** hcn's own crash: an `internal` failure
 plus a `done` pair with cause `crash` reach stdout when `--json` was set.
-A usage error or `inspect` refusal with `--json` also writes the `failure`/terminal
-pair (exit 2). A bad config is `issue: "config-invalid"` ([reference](references/reference.md)).
+A usage error or `inspect` refusal (not `--transcript`) with `--json` also writes the
+`failure`/terminal pair (exit 2); a bad config is `config-invalid` ([reference](references/reference.md)).
 
 ## Reading events
 
