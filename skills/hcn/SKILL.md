@@ -94,8 +94,8 @@ done cause `awaiting-input`), **1** any failure (native, timeout, limit,
 transport), **2** hcn refused the invocation itself (structured - the hint
 and support list are fields), **4** hcn's own crash: an `internal` failure
 plus a `done` pair with cause `crash` reach stdout when `--json` was set.
-A dispatch-level usage error with `--json` in argv also writes the
-`failure`/terminal pair (exit 2), so a parser never sees an empty stream.
+A usage error or `inspect` refusal with `--json` also writes the `failure`/terminal pair (exit 2;
+`--transcript`, `--native-settings` keep own shapes); bad config: `config-invalid` ([ref](references/reference.md)).
 
 ## Reading events
 

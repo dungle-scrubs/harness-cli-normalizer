@@ -45,6 +45,7 @@ import { NATIVE_SETTINGS_SOURCES } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
   detectPositionalPromptInjection,
+  hasHcnFlag,
   parseCommonFlags,
   parseRunExtra,
   parseTurnOptions,
@@ -59,7 +60,7 @@ import {
 } from "./extension-gate.js";
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
-import { type Refusal, refusalOf } from "./refuse.js";
+import { configRefusal, type Refusal, refusalOf } from "./refuse.js";
 import { listKnownSkills, resolveSkillNames } from "./skills-root.js";
 
 /** The impure edges a plan reads through, injectable for tests. */
@@ -175,18 +176,24 @@ export const planTurn = async (
   request: PlanRequest,
   deps: PlanDeps = defaultPlanDeps,
 ): Promise<PlanOutcome> => {
-  const { normalized, passthrough } = splitPassthrough(rawArgs);
-  const wantJson = normalized.includes("--json");
-  const refusal = (r: Refusal): PlanOutcome => ({
-    kind: "refusal",
-    refusal: normalized.includes("--native-approvals")
-      ? {
-          ...r,
-          nativeApproval: nativeApprovalPreflightEvidence(r.issue),
-        }
-      : r,
-    wantJson,
-  });
+  const { passthrough } = splitPassthrough(rawArgs);
+  // Once parsing succeeds, the parsed values decide. Before that, a refusal
+  // reads the flags the way the parser will, so a prompt whose text is
+  // "--json" or "--native-approvals" is not the flag.
+  let parsedFlags: { readonly json: boolean; readonly nativeApprovals: boolean } | undefined;
+  const refusal = (r: Refusal): PlanOutcome => {
+    const flags = parsedFlags ?? {
+      json: hasHcnFlag(rawArgs, "--json"),
+      nativeApprovals: hasHcnFlag(rawArgs, "--native-approvals"),
+    };
+    return {
+      kind: "refusal",
+      refusal: flags.nativeApprovals
+        ? { ...r, nativeApproval: nativeApprovalPreflightEvidence(r.issue) }
+        : r,
+      wantJson: flags.json,
+    };
+  };
   const refused = (err: ArgvRefusalError): PlanOutcome => refusal(refusalOf(err));
 
   const injection = detectPositionalPromptInjection([...rawArgs]);
@@ -212,6 +219,8 @@ export const planTurn = async (
     return refusal(unknownFlagRefusal(message, rawArgs, request.command));
   }
   const values = parsed.values as Record<string, unknown>;
+  const wantJson = values.json === true;
+  parsedFlags = { json: wantJson, nativeApprovals: values["native-approvals"] === true };
   if (
     values["native-settings-fingerprint"] !== undefined &&
     values.mode !== undefined &&
@@ -379,7 +388,7 @@ export const planTurn = async (
     if (project !== null) tiers.project = project.config;
   } catch (err) {
     if (err instanceof ConfigError) {
-      return refusal({ message: `config error: ${err.message}`, issue: "invalid-option-value" });
+      return refusal(configRefusal(err));
     }
     throw err;
   }

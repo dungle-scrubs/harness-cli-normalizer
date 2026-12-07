@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { FailureSummary } from "../execution/failure.js";
+import type { RefusalIssue } from "../interpretation/refusal.js";
 import { HARNESS_NAMES } from "../knowledge/descriptor.js";
 import { installCrashHandlers, reportMainCrash } from "./crash.js";
 import { EXIT_REFUSAL } from "./exit-codes.js";
@@ -31,30 +32,53 @@ const printTopHelp = (): void => {
 };
 
 /** Dispatch-level usage failure: stderr for humans, the structured pair a
- * --json stream is owed when --json is in argv, exit 2 either way. */
-const usageFailureSummary = (message: string): FailureSummary => ({
+ * --json stream is owed when --json is in argv, exit 2 either way. A
+ * failure that maps to a refusal issue carries it, and its supported list,
+ * as fields; stderr is the message alone either way. */
+interface UsageRefusal {
+  readonly issue: RefusalIssue;
+  readonly supported?: readonly string[];
+}
+
+const usageFailureSummary = (message: string, refusal?: UsageRefusal): FailureSummary => ({
   class: "rejected",
   retryable: false,
   message,
+  ...refusal,
 });
 
-const usageFailure = (message: string, json: boolean, help = false): void => {
+const usageFailure = (
+  message: string,
+  json: boolean,
+  options: { readonly help?: boolean; readonly refusal?: UsageRefusal } = {},
+): void => {
   process.stderr.write(`${message}\n`);
-  if (help) process.stderr.write(TOP_LEVEL_HELP);
-  if (json) writeFailurePair(usageFailureSummary(message));
+  if (options.help === true) process.stderr.write(TOP_LEVEL_HELP);
+  if (json) writeFailurePair(usageFailureSummary(message, options.refusal));
   process.exitCode = EXIT_REFUSAL;
 };
 
 export const failUnknownHarness = (name: string, json = false): void => {
-  usageFailure(`unknown harness ${JSON.stringify(name)}; supported: ${SUPPORTED.join(", ")}`, json);
+  usageFailure(
+    `unknown harness ${JSON.stringify(name)}; supported: ${SUPPORTED.join(", ")}`,
+    json,
+    { refusal: { issue: "unsupported-option", supported: SUPPORTED } },
+  );
 };
 
 export const dispatch = async (raw: string[]): Promise<void> => {
   strictOutput = raw[0] === "transcript" || (raw[0] === "inspect" && raw.includes("--transcript"));
   // Dispatch-level usage failures must join the output contract too: when
-  // --json is anywhere in argv, the pair goes to stdout even though the
-  // command never ran (standards-cli: parser errors join the output contract).
-  const jsonOutput = raw.includes("--json");
+  // the command's own options carry --json, the pair goes to stdout even
+  // though the command never ran (standards-cli: parser errors join the
+  // output contract). Read with the command's grammar: only run, inspect and
+  // session take a prompt, whose text "--json" is not the flag. Read only
+  // when a usage failure needs it, so a valid command pays nothing.
+  const jsonOutput = async (): Promise<boolean> => {
+    const { hasHcnFlag } = await import("./args.js");
+    const foldPrompt = raw[0] === "run" || raw[0] === "inspect" || raw[0] === "session";
+    return hasHcnFlag(raw, "--json", { foldPrompt });
+  };
   // Shared dispatch for programmatic use (tests) - mirrors main but takes argv slice
   // Global --help / --version without command
   if (raw.length === 0 || raw[0] === "--help" || raw[0] === "-h") {
@@ -106,7 +130,7 @@ export const dispatch = async (raw: string[]): Promise<void> => {
         const extra = raw.slice(1);
         const hasUnknown = extra.some((a) => a.startsWith("-"));
         if (hasUnknown) {
-          usageFailure(`unknown flag for ls: ${extra.join(" ")}`, jsonOutput);
+          usageFailure(`unknown flag for ls: ${extra.join(" ")}`, await jsonOutput());
           return;
         }
       }
@@ -132,11 +156,17 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       }
       const harness = raw[1];
       if (!harness || harness.startsWith("-")) {
-        usageFailure(`inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`, jsonOutput);
+        usageFailure(
+          `inspect requires <harness>; supported: ${SUPPORTED.join(", ")}`,
+          await jsonOutput(),
+          {
+            refusal: { issue: "invalid-option-value", supported: SUPPORTED },
+          },
+        );
         return;
       }
       if (!(SUPPORTED as readonly string[]).includes(harness)) {
-        failUnknownHarness(harness, jsonOutput);
+        failUnknownHarness(harness, await jsonOutput());
         return;
       }
       const { inspect } = await import("./inspect.js");
@@ -155,11 +185,14 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       }
       const harness = raw[1];
       if (!harness || harness.startsWith("-")) {
-        usageFailure(`run requires <harness>; supported: ${SUPPORTED.join(", ")}`, jsonOutput);
+        usageFailure(
+          `run requires <harness>; supported: ${SUPPORTED.join(", ")}`,
+          await jsonOutput(),
+        );
         return;
       }
       if (!(SUPPORTED as readonly string[]).includes(harness)) {
-        failUnknownHarness(harness, jsonOutput);
+        failUnknownHarness(harness, await jsonOutput());
         return;
       }
       const { run } = await import("./run.js");
@@ -174,11 +207,14 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       }
       const harness = raw[1];
       if (!harness || harness.startsWith("-")) {
-        usageFailure(`session requires <harness>; supported: ${SUPPORTED.join(", ")}`, jsonOutput);
+        usageFailure(
+          `session requires <harness>; supported: ${SUPPORTED.join(", ")}`,
+          await jsonOutput(),
+        );
         return;
       }
       if (!(SUPPORTED as readonly string[]).includes(harness)) {
-        failUnknownHarness(harness, jsonOutput);
+        failUnknownHarness(harness, await jsonOutput());
         return;
       }
       const { session } = await import("./session.js");
@@ -193,10 +229,16 @@ export const dispatch = async (raw: string[]): Promise<void> => {
     }
     default: {
       if ((SUPPORTED as readonly string[]).includes(cmd)) {
-        usageFailure(`missing command; did you mean 'hcn run ${cmd} <prompt>'?`, jsonOutput, true);
+        usageFailure(
+          `missing command; did you mean 'hcn run ${cmd} <prompt>'?`,
+          await jsonOutput(),
+          {
+            help: true,
+          },
+        );
         return;
       }
-      usageFailure(`unknown command ${JSON.stringify(cmd)}`, jsonOutput, true);
+      usageFailure(`unknown command ${JSON.stringify(cmd)}`, await jsonOutput(), { help: true });
       return;
     }
   }

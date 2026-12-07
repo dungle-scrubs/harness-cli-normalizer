@@ -472,6 +472,34 @@ const preprocessPromptArgs = (argv: string[]): string[] => {
   return out;
 };
 
+/** Whether hcn's own option tokens carry `flag` as a bare switch, for paths
+ * where the strict parse failed or has not run. It agrees with
+ * parseCommonFlags wherever that parse succeeds, and where it fails keeps
+ * every bare switch the caller wrote:
+ * - tokens after the `--` separator belong to the harness;
+ * - with `foldPrompt` (the default, for run, inspect and session) a
+ *   `--prompt` value is folded in, so a prompt whose text is `--json` is not
+ *   the flag;
+ * - any other option's detached value never hides a switch: strict parseArgs
+ *   refuses `--model --json` as ambiguous rather than reading `--json` as
+ *   the model, so the switch stands;
+ * - only the bare token counts (`--json=false` is a parse error, not a
+ *   request for JSON, and does not cancel a bare `--json`) unless
+ *   `withValue` also accepts `flag=...`. */
+export const hasHcnFlag = (
+  argv: readonly string[],
+  flag: `--${string}`,
+  {
+    withValue = false,
+    foldPrompt = true,
+  }: { readonly withValue?: boolean; readonly foldPrompt?: boolean } = {},
+): boolean => {
+  const own = splitPassthrough(argv).normalized;
+  return (foldPrompt ? preprocessPromptArgs(own) : own).some(
+    (token) => token === flag || (withValue && token.startsWith(`${flag}=`)),
+  );
+};
+
 /**
  * Wrapper around node:util parseArgs for the common flag table.
  * Throws with exit code 2 on unknown flag.

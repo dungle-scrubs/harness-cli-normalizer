@@ -18,6 +18,7 @@ import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
+  hasHcnFlag,
   parseSessionPermissionOptions,
   parseSettingSourcesValue,
   splitPassthrough,
@@ -48,7 +49,9 @@ const RUN_ONLY_PERMISSION_OPTIONS: ReadonlyArray<{
 export const session = async (harnessName: string, rawArgs: string[]): Promise<void> => {
   // Decided before any refusal can fire: a refused --json session still owes
   // the stream a failure and a terminal `closed` (RFC-01 rule 3).
-  const jsonMode = rawArgs.includes("--json");
+  // Read with the parser's rules (a prompt whose text is --json, or a token
+  // after --, is not the flag), so it agrees with the parsed value.
+  const jsonMode = hasHcnFlag(rawArgs, "--json");
   markJsonCrashStream(jsonMode);
   // issue #44: the gate is the descriptor's sessionMode (claude stream-json,
   // pi --mode rpc), not a hardcoded name list - a harness that grows a
@@ -339,20 +342,14 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     questionMode = behavior.questions.value;
     questionTier = behavior.questions.tier;
   } catch (configErr) {
-    process.stderr.write(`config error: ${(configErr as Error).message}\n`);
-    if (jsonMode) {
-      const { writeFailurePair } = await import("./refuse.js");
-      const { failureFromRejected } = await import("../execution/failure.js");
-      writeFailurePair(
-        failureFromRejected({
-          issue: "invalid-option-value",
-          detail: `config error: ${(configErr as Error).message}`,
-        }),
-        "closed",
-      );
+    const { ConfigError } = await import("./config.js");
+    if (configErr instanceof ConfigError) {
+      const { configRefusal, refuse } = await import("./refuse.js");
+      refuse(configRefusal(configErr), jsonMode, "closed");
+      return;
     }
-    process.exitCode = 2;
-    return;
+    // Anything else is an hcn bug: the crash tier reports it (exit 4).
+    throw configErr;
   }
   process.stderr.write(`provenance: questions = ${questionMode} (${questionTier})\n`);
 

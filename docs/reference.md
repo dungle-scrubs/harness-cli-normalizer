@@ -223,7 +223,9 @@ The project `tools` key is both the default grant and the FLOOR: a `--tools`
 arg exceeding it refuses with exit 2 naming both sets - never a silent
 clamp. An empty floor refuses every grant (the turn-everything-off
 workflow). Config parsing is hard-fail: unknown keys, malformed JSON, or a
-version mismatch exit 2 naming the offender.
+version mismatch exit 2 naming the offender. Under `--json` the refusal is
+`issue: "config-invalid"` with the key in `configKey` and the file in
+`configScope` (see [Refusals](#refusals)).
 
 Every resolved setting prints its provenance to stderr:
 
@@ -597,7 +599,7 @@ Every failure - provider, work, transport, or refusal - arrives as a typed `fail
 
 ```ts
 type FailureClass = "rate-limit" | "usage-limit" | "quota" | "auth" | "budget" | "task" | "transport" | "unavailable" | "rejected" | "native" | "timeout" | "trust-refused" | "internal";
-interface FailureSummary { class: FailureClass; retryable: boolean; message: string; code?: LimitCode; authKind?: AuthFailureKind; resetsAt?: number; issue?: RefusalIssue; option?: TurnOptionKey; facet?: DiscoveryFacet; supported?: readonly string[]; supportedBy?: ReadonlyArray<{ harness: string; spelling: string }>; hint?: string; nativeExitCode?: number; }
+interface FailureSummary { class: FailureClass; retryable: boolean; message: string; code?: LimitCode; authKind?: AuthFailureKind; resetsAt?: number; issue?: RefusalIssue; option?: TurnOptionKey; facet?: DiscoveryFacet; supported?: readonly string[]; supportedBy?: ReadonlyArray<{ harness: string; spelling: string }>; hint?: string; nativeExitCode?: number; configKey?: string | null; configScope?: "user" | "project" | null; }
 type TurnCompletion = "native-terminal" | "message-delivered";
 type HarnessEvent = ... | ({ kind: "failure" } & FailureSummary) | { kind: "done"; exitCode: number | null; cause: ExitCause; failure?: FailureSummary; completion?: TurnCompletion };
 type ExitCause = "clean" | "limit" | "crash" | "stall" | "killed" | "failed" | "awaiting-input";
@@ -667,10 +669,32 @@ prose goes to stderr; under `--json`, stdout carries a `failure` with class
 from a closed set (`src/interpretation/refusal.ts`):
 
 ```ts
-type RefusalIssue = "unsupported-option" | "unsupported-option-facet" | "extension-option-unavailable" | "unsupported-on-resume" | "invalid-option-value" | "unknown-effort" | "unknown-model" | "invalid-env" | "invalid-tool-grant" | "unknown-tool-name" | "mutually-exclusive-options" | "prompt-flag-injection" | "no-autonomy-mode" | "no-session-mode" | "native-settings-unavailable" | "native-settings-changed" | "unsupported-passthrough";
+type RefusalIssue = "unsupported-option" | "unsupported-option-facet" | "extension-option-unavailable" | "unsupported-on-resume" | "invalid-option-value" | "unknown-effort" | "unknown-model" | "invalid-env" | "invalid-tool-grant" | "unknown-tool-name" | "mutually-exclusive-options" | "prompt-flag-injection" | "no-autonomy-mode" | "no-session-mode" | "native-settings-unavailable" | "native-settings-changed" | "unsupported-passthrough" | "config-invalid";
 ```
 
 Every refusal names an alternative in `supported` and `message`, not only a negation.
+
+The same holds for `hcn inspect`: under `--json`, a refusal from the
+descriptor dump, `--argv`, `--runtime`, `--capabilities`, `--context` or
+`--models` is one `failure` and then `done`, with exit 2. Without `--json`,
+stdout stays empty and stderr carries the prose. Two modes keep their own
+shapes. `--transcript` reports errors as a `transcript-inspection-error`
+object (see [Transcripts](transcripts.md)). `--native-settings` answers every
+request with its own result object, `unavailable` with reason
+`invalid-request` for an invalid one, unparseable options included.
+
+A user or project config file hcn cannot load refuses with
+`issue: "config-invalid"` on every command. Two fields always come with it:
+`configKey`, the offending key path (`"claudeConfigDir"`,
+`"toolMap.pi.web-search"`), or null when the file as a whole is at fault
+(unreadable, not JSON, not an object); and `configScope`, `"user"` or
+`"project"`. No field carries a config value, and the message never quotes
+the file's text:
+
+```json
+{"kind":"failure","class":"rejected","retryable":false,"message":"Request rejected (config error: config key \"claudeConfigDir\" must be a non-empty absolute path) - change options or harness","issue":"config-invalid","configKey":"claudeConfigDir","configScope":"user"}
+{"kind":"done","exitCode":null,"cause":"failed","failure":{"class":"rejected","retryable":false,"message":"Request rejected (config error: config key \"claudeConfigDir\" must be a non-empty absolute path) - change options or harness","issue":"config-invalid","configKey":"claudeConfigDir","configScope":"user"}}
+```
 
 ### Crash tier and the command ledger
 
@@ -681,8 +705,13 @@ stderr carries the message and stack; a `--json` stream additionally gets
 `{"kind":"done","exitCode":4,"cause":"crash",...}` (a session stream ends
 with `closed` instead); the process exits **4**, a code no ordinary class
 uses. A dispatch-level usage error (unknown command, unknown harness,
-missing harness) exits 2 and, when `--json` is anywhere in argv, writes the
-same `failure`/terminal pair so a parser never sees an empty stream.
+missing harness) exits 2 and, when the command's own options carry `--json`,
+writes the same `failure`/terminal pair so a parser never sees an empty stream.
+Only a bare `--json` counts: `--json=<value>`, a `--prompt` whose text is
+`--json` (on `run`, `inspect` and `session`), and anything after `--` do not. An
+unknown harness carries `issue: "unsupported-option"` and a missing
+`inspect` harness `issue: "invalid-option-value"`, each with the harness list
+in `supported`.
 
 Every invocation also appends two lines to a durable command ledger at
 `$HCN_STATE_DIR`/`$XDG_STATE_HOME`/`~/.local/state` + `hcn/commands.jsonl`:

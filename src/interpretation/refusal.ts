@@ -26,8 +26,15 @@ export const REFUSAL_ISSUES = deepFreeze([
   "native-settings-unavailable",
   "native-settings-changed",
   "unsupported-passthrough",
+  // A user or project config file hcn refuses to load. The refusal names
+  // the offending key and the file's scope as fields, never a value.
+  "config-invalid",
 ] as const);
 export type RefusalIssue = (typeof REFUSAL_ISSUES)[number];
+
+/** The config file a `config-invalid` refusal names: the user tier or the
+ * project tier (`.hcn/config.json` at the git root). */
+export type ConfigScope = "user" | "project";
 
 /** The option a refusal names: turn-option spec keys (descriptor tables)
  * plus the tool-list dimensions and autonomy, which render via dedicated
@@ -138,6 +145,8 @@ export const buildRefusalMessage = (
         bin === undefined ? "invoke the harness binary directly" : `invoke ${bin} directly`;
       return `${who} joins tokens after the -- separator into the prompt as text${detailSuffix}; ${supportedStr} - remove the tokens after -- and re-run; to pass native flags, ${invoke}`;
     }
+    case "config-invalid":
+      return `invalid hcn config${detailSuffix}; fix or remove the named key in the config file and re-run`;
     default: {
       const exhaustive: never = issue;
       return `${exhaustive as string}${forHarness}${optionPart}${detailSuffix}; ${supportedStr}`;

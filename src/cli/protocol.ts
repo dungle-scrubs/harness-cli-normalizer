@@ -42,7 +42,7 @@ import type {
 } from "../interpretation/capabilities.js";
 import type { ToolDenial } from "../interpretation/content.js";
 import type { QuestionMode } from "../interpretation/question.js";
-import type { RefusalIssue, RefusalOption } from "../interpretation/refusal.js";
+import type { ConfigScope, RefusalIssue, RefusalOption } from "../interpretation/refusal.js";
 import type { SessionApprovalDecision } from "../interpretation/session-approvals.js";
 import type {
   AuthFailureKind,
@@ -64,6 +64,7 @@ export type {
   CapabilityResult,
   CompactionState,
   CompactionTrigger,
+  ConfigScope,
   DiscoveryFacet,
   EscalationDetection,
   EscalationMode,

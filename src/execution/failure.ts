@@ -23,7 +23,7 @@ import {
   resetHintInLine,
   resolveResetHint,
 } from "../interpretation/limits.js";
-import type { RefusalIssue } from "../interpretation/refusal.js";
+import type { ConfigScope, RefusalIssue } from "../interpretation/refusal.js";
 import type {
   AuthFailureKind,
   DiscoveryFacet,
@@ -74,6 +74,13 @@ export interface FailureSummary {
    * because native conventions differ from hcn's (codex usage errors exit
    * 2, which hcn reserves for refusals). */
   readonly nativeExitCode?: number;
+  /** Set on an `issue: "config-invalid"` refusal, always together with
+   * `configScope`: the offending config key path, or null when the file
+   * as a whole is at fault (unreadable, not JSON). Never a config value. */
+  readonly configKey?: string | null;
+  /** Which config file a `config-invalid` refusal names, or null when
+   * unknown. */
+  readonly configScope?: ConfigScope | null;
 }
 
 export const retryableOf = (cls: FailureClass): boolean =>
@@ -503,6 +510,8 @@ export const failureFromRejected = (opts: {
   supportedBy?: ReadonlyArray<{ harness: string; spelling: string }>;
   hint?: string;
   detail?: string;
+  configKey?: string | null;
+  configScope?: ConfigScope | null;
 }): FailureSummary => ({
   class: "rejected",
   retryable: retryableOf("rejected"),
@@ -516,6 +525,8 @@ export const failureFromRejected = (opts: {
   supported: opts.supported,
   supportedBy: opts.supportedBy,
   hint: opts.hint,
+  configKey: opts.configKey,
+  configScope: opts.configScope,
 });
 
 /** Precedence for reduction: lower number = higher priority (wins). */

@@ -7,15 +7,17 @@ import {
   TURN_OPTION_KEYS,
 } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
-import { parseCommonFlags } from "./args.js";
+import { hasHcnFlag, parseCommonFlags } from "./args.js";
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { markJsonCrashStream } from "./crash.js";
-import { EXIT_REFUSAL } from "./exit-codes.js";
 import { inspectContextCommand } from "./inspect-context.js";
-import { inspectNativeSettingsCommand } from "./inspect-native-settings.js";
+import {
+  inspectNativeSettingsCommand,
+  writeNativeSettingsInvalidRequest,
+} from "./inspect-native-settings.js";
 import { inspectSessionRuntime } from "./inspect-session.js";
 import { planTurn, writePlanDiagnostics } from "./plan-turn.js";
-import { refuse } from "./refuse.js";
+import { configRefusal, refuse } from "./refuse.js";
 import { resolveHarness } from "./resolve-harness.js";
 import { runtimeCompatibility } from "./runtime-compatibility.js";
 
@@ -43,10 +45,19 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   try {
     parsed = parseCommonFlags(rawArgs, { nativeSettings: true, nativeSettingsFingerprint: true });
   } catch (err) {
+    // --native-settings has no refusal: a request whose options do not
+    // parse is its own `invalid-request` result, as for any invalid one.
+    // `--native-settings=<v>` still names this mode, so it gets the mode's
+    // own invalid-request answer.
+    if (hasHcnFlag(rawArgs, "--native-settings", { withValue: true })) {
+      writeNativeSettingsInvalidRequest(h.name);
+      return;
+    }
     // Preserve the shared prompt-injection and native-spelling diagnostics.
+    // Every other inspection mode answers a --json refusal with the pair.
     const outcome = await planTurn(h, rawArgs, { command: "inspect" });
     if (outcome.kind === "refusal") {
-      refuse(outcome.refusal, outcome.wantJson && rawArgs.includes("--context"));
+      refuse(outcome.refusal, outcome.wantJson);
       return;
     }
     throw err;
@@ -90,7 +101,7 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
         message:
           "--capabilities, --context and --models are mutually exclusive with other inspection modes",
       },
-      (values.context === true || values.models === true) && values.json === true,
+      values.json === true,
     );
     return;
   }
@@ -116,11 +127,11 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
     // owner the spawn uses. --runtime with --mode headless-session keeps
     // its own format (the installed-harness report).
     if (values.runtime === true || (values.argv === true && values.mode === "headless-session")) {
-      if (await inspectSessionRuntime(h, rawArgs)) return;
+      if (await inspectSessionRuntime(h, rawArgs, values.json === true)) return;
     }
     const outcome = await planTurn(h, rawArgs, { command: "inspect" });
     if (outcome.kind === "refusal") {
-      refuse(outcome.refusal, false);
+      refuse(outcome.refusal, values.json === true);
       return;
     }
     writePlanDiagnostics(h, outcome.plan, "argv");
@@ -133,7 +144,7 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
             issue: "invalid-option-value",
             supported: ["headless-turn", "headless-session"],
           },
-          false,
+          values.json === true,
         );
         return;
       }
@@ -150,10 +161,14 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   if (values.capabilities === true) {
     const mode = values.mode === undefined ? "headless-turn" : String(values.mode);
     if (!(HARNESS_MODES as readonly string[]).includes(mode)) {
-      process.stderr.write(
-        `invalid --mode ${JSON.stringify(mode)}; supported: ${HARNESS_MODES.join(", ")}\n`,
+      refuse(
+        {
+          issue: "invalid-option-value",
+          message: `invalid --mode ${JSON.stringify(mode)}`,
+          supported: HARNESS_MODES,
+        },
+        values.json === true,
       );
-      process.exitCode = EXIT_REFUSAL;
       return;
     }
     const model = values.model === undefined ? "" : String(values.model);
@@ -171,7 +186,7 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
     projectMap = loadProjectConfig();
   } catch (e) {
     if (e instanceof ConfigError) {
-      refuse({ message: `config error: ${e.message}`, issue: "invalid-option-value" }, false);
+      refuse(configRefusal(e), values.json === true);
       return;
     }
     throw e;
