@@ -22,7 +22,11 @@ describe("validateModel / validateEffort (claude)", () => {
     });
     expect(validateModel(claudeCode, "claude-opus-5")).toEqual({ ok: true, id: "claude-opus-5" });
     expect(validateModel(claudeCode, "opus")).toEqual({ ok: true, id: "claude-opus-5-5" });
-    expect(validateModel(claudeCode, "fable")).toEqual({ ok: true, id: "claude-fable-5-1" });
+    expect(validateModel(claudeCode, "fable")).toEqual({ ok: true, id: "claude-fable-5-2" });
+    expect(validateModel(claudeCode, "claude-fable-5-1")).toEqual({
+      ok: true,
+      id: "claude-fable-5-1",
+    });
     expect(validateModel(claudeCode, "claude-fable-5")).toEqual({ ok: true, id: "claude-fable-5" });
   });
 
