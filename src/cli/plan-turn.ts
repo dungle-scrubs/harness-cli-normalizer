@@ -177,20 +177,23 @@ export const planTurn = async (
   deps: PlanDeps = defaultPlanDeps,
 ): Promise<PlanOutcome> => {
   const { normalized, passthrough } = splitPassthrough(rawArgs);
-  // Before parsing, read --json the way the parser will (a prompt whose text
-  // is "--json" is not the flag); once parsing succeeds, the parsed value
-  // decides. `refusal` reads the current value when it builds an outcome.
-  let wantJson = hasHcnFlag(rawArgs, "--json");
-  const refusal = (r: Refusal): PlanOutcome => ({
-    kind: "refusal",
-    refusal: normalized.includes("--native-approvals")
-      ? {
-          ...r,
-          nativeApproval: nativeApprovalPreflightEvidence(r.issue),
-        }
-      : r,
-    wantJson,
-  });
+  // Once parsing succeeds, the parsed values decide. Before that, a refusal
+  // reads the flags the way the parser will, so a prompt whose text is
+  // "--json" or "--native-approvals" is not the flag.
+  let parsedFlags: { readonly json: boolean; readonly nativeApprovals: boolean } | undefined;
+  const refusal = (r: Refusal): PlanOutcome => {
+    const flags = parsedFlags ?? {
+      json: hasHcnFlag(rawArgs, "--json"),
+      nativeApprovals: hasHcnFlag(rawArgs, "--native-approvals"),
+    };
+    return {
+      kind: "refusal",
+      refusal: flags.nativeApprovals
+        ? { ...r, nativeApproval: nativeApprovalPreflightEvidence(r.issue) }
+        : r,
+      wantJson: flags.json,
+    };
+  };
   const refused = (err: ArgvRefusalError): PlanOutcome => refusal(refusalOf(err));
 
   const injection = detectPositionalPromptInjection([...rawArgs]);
@@ -216,7 +219,8 @@ export const planTurn = async (
     return refusal(unknownFlagRefusal(message, rawArgs, request.command));
   }
   const values = parsed.values as Record<string, unknown>;
-  wantJson = values.json === true;
+  const wantJson = values.json === true;
+  parsedFlags = { json: wantJson, nativeApprovals: values["native-approvals"] === true };
   if (
     values["native-settings-fingerprint"] !== undefined &&
     values.mode !== undefined &&

@@ -221,21 +221,52 @@ test.each([
   expect(result.stdout).toBe("");
 });
 
-test.each([["--bogus"], ["--resume"], ["--memory", "--no-memory"], ["--native-settings=true"]])(
-  "--native-settings answers unparseable options with its own result: %s",
-  (...extra) => {
-    for (const json of [[], ["--json"]]) {
-      const result = hcn(["inspect", "codex", "--native-settings", ...extra, ...json]);
-      expect(result.status).toBe(2);
-      expect(JSON.parse(result.stdout)).toEqual({
-        harness: "codex",
-        reason: "invalid-request",
-        status: "unavailable",
-        v: 1,
-      });
-    }
-  },
-);
+test.each([
+  ["--native-settings", "--bogus"],
+  ["--native-settings", "--resume"],
+  ["--native-settings", "--memory", "--no-memory"],
+  // The value form alone, with no bare flag, still selects the mode.
+  ["--native-settings=true"],
+  ["--native-settings=false"],
+])("--native-settings answers unparseable options with its own result: %s", (...modeArgs) => {
+  for (const json of [[], ["--json"]]) {
+    const result = hcn(["inspect", "codex", ...modeArgs, ...json]);
+    expect(result.status).toBe(2);
+    expect(JSON.parse(result.stdout)).toEqual({
+      harness: "codex",
+      reason: "invalid-request",
+      status: "unavailable",
+      v: 1,
+    });
+  }
+});
+
+test.each([
+  ["inspect", "claude", "--argv", "--bogus", "--json=false"],
+  ["inspect", "nope", "--argv", "--prompt", "--json"],
+  ["run", "nope", "--prompt", "--json"],
+])("neither --json=<v> nor a --json prompt switches on JSON output: %s", (...args) => {
+  const result = hcn(args);
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+});
+
+test("a prompt whose text is --native-approvals attaches no approval evidence", () => {
+  const literal = hcn([
+    "inspect",
+    "claude",
+    "--argv",
+    "--prompt",
+    "--native-approvals",
+    "--bogus",
+    "--json",
+  ]);
+  expect(literal.status).toBe(2);
+  expect(failurePair(literal.stdout)).not.toHaveProperty("nativeApproval");
+  const flag = hcn(["inspect", "claude", "--argv", "--native-approvals", "--bogus", "--json"]);
+  expect(flag.status).toBe(2);
+  expect(failurePair(flag.stdout)).toHaveProperty("nativeApproval");
+});
 
 test("a prompt whose text is --json does not switch a parse failure to JSON", () => {
   const result = hcn(["inspect", "claude", "--argv", "--prompt", "--json", "--bogus"]);
@@ -283,8 +314,15 @@ const HARNESSES = ["claude", "codex", "pi", "muse", "cursor", "antigravity", "op
 test("inspect --help documents the --json refusal contract", () => {
   const result = hcn(["inspect", "--help"]);
   expect(result.status).toBe(0);
-  for (const fact of ["config-invalid", "configKey", "configScope", "transcript-inspection-error"])
-    expect(result.stdout).toContain(fact);
+  // Reflow-proof: compare with line breaks collapsed.
+  const help = result.stdout.replace(/\s+/g, " ");
+  for (const fact of [
+    "With --json, a refusal also writes one failure event with an issue code, then done.",
+    "--transcript keeps its own transcript-inspection-error object",
+    "--native-settings answers every request with its own result object",
+    "issue config-invalid, naming the key in configKey and the file (user or project) in configScope, never the key's value.",
+  ])
+    expect(help).toContain(fact);
 });
 
 const OTHER_REFUSALS: ReadonlyArray<{

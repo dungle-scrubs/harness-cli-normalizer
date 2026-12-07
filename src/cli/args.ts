@@ -472,13 +472,19 @@ const preprocessPromptArgs = (argv: string[]): string[] => {
   return out;
 };
 
-/** Whether hcn's own option tokens carry `flag` (`--json`, or `--json=...`),
- * read the way parseCommonFlags reads them: before the `--` separator, and
- * with a `--prompt` value folded in, so a prompt whose text is `--json` is
- * not the flag. For paths where parsing failed and no parsed value exists. */
-export const hasHcnFlag = (argv: readonly string[], flag: `--${string}`): boolean =>
+/** Whether hcn's own option tokens carry `flag`, read the way
+ * parseCommonFlags reads them: before the `--` separator, and with a
+ * `--prompt` value folded in, so a prompt whose text is `--json` is not the
+ * flag. Only the bare token counts (`--json=false` is a parse error, not a
+ * request for JSON) unless `withValue` also accepts `flag=...`. For paths
+ * where parsing failed and no parsed value exists. */
+export const hasHcnFlag = (
+  argv: readonly string[],
+  flag: `--${string}`,
+  { withValue = false }: { readonly withValue?: boolean } = {},
+): boolean =>
   preprocessPromptArgs(splitPassthrough(argv).normalized).some(
-    (token) => token === flag || token.startsWith(`${flag}=`),
+    (token) => token === flag || (withValue && token.startsWith(`${flag}=`)),
   );
 
 /**

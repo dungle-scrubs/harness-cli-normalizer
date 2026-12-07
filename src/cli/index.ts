@@ -69,9 +69,12 @@ export const failUnknownHarness = (name: string, json = false): void => {
 export const dispatch = async (raw: string[]): Promise<void> => {
   strictOutput = raw[0] === "transcript" || (raw[0] === "inspect" && raw.includes("--transcript"));
   // Dispatch-level usage failures must join the output contract too: when
-  // --json is anywhere in argv, the pair goes to stdout even though the
-  // command never ran (standards-cli: parser errors join the output contract).
-  const jsonOutput = raw.includes("--json");
+  // the command's own options carry --json, the pair goes to stdout even
+  // though the command never ran (standards-cli: parser errors join the
+  // output contract). Read the way the command's parser will: a prompt whose
+  // text is "--json", or `--json=false`, does not ask for JSON.
+  const { hasHcnFlag } = await import("./args.js");
+  const jsonOutput = hasHcnFlag(raw, "--json");
   // Shared dispatch for programmatic use (tests) - mirrors main but takes argv slice
   // Global --help / --version without command
   if (raw.length === 0 || raw[0] === "--help" || raw[0] === "-h") {

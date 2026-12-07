@@ -47,7 +47,9 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not
     // parse is its own `invalid-request` result, as for any invalid one.
-    if (hasHcnFlag(rawArgs, "--native-settings")) {
+    // `--native-settings=<v>` still names this mode, so it gets the mode's
+    // own invalid-request answer.
+    if (hasHcnFlag(rawArgs, "--native-settings", { withValue: true })) {
       writeNativeSettingsInvalidRequest(h.name);
       return;
     }
