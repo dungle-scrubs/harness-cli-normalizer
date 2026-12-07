@@ -283,8 +283,9 @@ also writes a `failure` event, then the stream's terminal event. The failure nam
 code, except for a few usage errors caught before any command runs: an unknown or missing command,
 an unknown `ls` flag, and a missing harness on `run` or `session`. The terminal event is `closed`
 for `hcn session <harness>` with a known harness, `done` for everything else, including a session
-whose harness is missing or unknown. `hcn inspect --transcript` and `--native-settings` answer with their
-own result objects instead. A config file hcn cannot load refuses with `issue: "config-invalid"`,
+whose harness is missing or unknown. `hcn inspect --transcript` answers with its own result object
+instead, and so does `--native-settings` for a supported harness; a missing or unknown harness gets
+the dispatch failure first. A config file hcn cannot load refuses with `issue: "config-invalid"`,
 naming the key in `configKey` and never its value. If the option comes from hcn's defaults instead of
 from you, hcn prints a `divergence:` line to stderr, and the harness uses its own default.
 
