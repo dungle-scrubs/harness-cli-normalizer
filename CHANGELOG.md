@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.5](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.4...v0.10.5) (2026-12-07)
+
+
+### Added
+
+* **inspect:** emit refusals as failure events under --json ([#555](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/555)) ([e9e0e8d](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e9e0e8d4483296f274d49bbde056ad1274090fb5))
+
 ## [0.10.4](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.3...v0.10.4) (2026-12-07)
 
 
