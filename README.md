@@ -279,9 +279,11 @@ hcn runs any harness and model you give it, and model-router ranks routes withou
 
 If you pass an option the harness cannot express, hcn exits 2 without starting the harness and
 lists the harnesses that support the option. With `--json`, every refusal, `hcn inspect` included,
-also writes a `failure` event with an `issue` code, then the stream's terminal event: `closed` for
-`hcn session <harness>` with a known harness, `done` for everything else, including a session whose
-harness is missing or unknown. `hcn inspect --transcript` and `--native-settings` answer with their
+also writes a `failure` event, then the stream's terminal event. The failure names an `issue`
+code, except for a few usage errors caught before any command runs: an unknown or missing command,
+an unknown `ls` flag, and a missing harness on `run` or `session`. The terminal event is `closed`
+for `hcn session <harness>` with a known harness, `done` for everything else, including a session
+whose harness is missing or unknown. `hcn inspect --transcript` and `--native-settings` answer with their
 own result objects instead. A config file hcn cannot load refuses with `issue: "config-invalid"`,
 naming the key in `configKey` and never its value. If the option comes from hcn's defaults instead of
 from you, hcn prints a `divergence:` line to stderr, and the harness uses its own default.

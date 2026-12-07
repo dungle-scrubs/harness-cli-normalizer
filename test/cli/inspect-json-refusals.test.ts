@@ -246,7 +246,8 @@ test.each([
 
 // Strict parseArgs refuses `--model --json` as ambiguous instead of reading
 // `--json` as the model, so the switch stands; a malformed `--json=<v>` does
-// not cancel a bare `--json`. Each wrote the pair in 0.10.4.
+// not cancel a bare `--json`. The first three are inspect refusals that now
+// write the pair (0.10.4 wrote nothing); the rest already wrote it in 0.10.4.
 test.each([
   ["inspect", "claude", "--argv", "--model", "--json"],
   ["inspect", "claude", "--argv", "--json", "--json=false"],
@@ -262,7 +263,7 @@ test.each([
 ])("a bare --json beside a valueless or malformed option still asks for JSON: %s", (...args) => {
   const result = hcn(args);
   expect(result.status).toBe(2);
-  // The pair only: an `ls` usage failure carries no issue code (issues/04).
+  // The pair only: an `ls` usage failure carries no issue code yet.
   const kinds = result.stdout
     .split("\n")
     .filter((line) => line.length > 0)
@@ -277,6 +278,7 @@ test.each([
   ["run", "nope", "--prompt", "--json"],
   ["session", "claude", "--prompt", "--json", "--bogus"],
   ["session", "claude", "--bogus", "--", "--json"],
+  ["session", "nope", "--prompt", "--json"],
 ])(
   "neither --json=<v>, a --json prompt nor a passthrough --json switches on JSON output: %s",
   (...args) => {
@@ -371,7 +373,7 @@ test("inspect --help documents the --json refusal contract", () => {
   for (const fact of [
     "With --json, a refusal also writes one failure event with an issue code, then done.",
     "--transcript keeps its own transcript-inspection-error object",
-    "--native-settings answers every request with its own result object",
+    "--native-settings answers every request for a supported harness with its own result object",
     "issue config-invalid, naming the key in configKey and the file (user or project) in configScope, never the key's value.",
   ])
     expect(help).toContain(fact);
