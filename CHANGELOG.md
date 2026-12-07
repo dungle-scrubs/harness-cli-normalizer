@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.4](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.3...v0.10.4) (2026-12-07)
+
+
+### Fixed
+
+* **claude:** accept claude-fable-5-2 and move the fable alias to it ([#554](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/554)) ([276248d](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/276248dfeadecea272a86385bafd30238bb78b39))
+* re-verify antigravity against 1.5.24 ([#552](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/552)) ([1afbbd6](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/1afbbd650ba4f6a207364d5e43ec31ded2bf9d30))
+
 ## [0.10.3](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.2...v0.10.3) (2026-12-05)
 
 
