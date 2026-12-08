@@ -139,6 +139,22 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     // session has NO discovery.tools facet, so `--no-tools` still refuses
     // here exactly as it refuses on a turn.
     permissions: "run",
+    // The session grammar IS the run grammar: the print-mode flag set the
+    // one-shot lane drives, plus the stream-input flags and the session
+    // id flag. Probed live on 2.1.337 (2026-12-08; the descriptor anchor
+    // stays 2.1.336) with the full run spawn configuration on one session
+    // argv - the system-prompt pair, the extensions facet
+    // (--setting-sources project) and the skills facet
+    // (--disable-slash-commands, given twice: once as the facet render,
+    // once in the tail) plus the native tail --restricted, --settings,
+    // --strict-mcp-config, --mcp-config, --permission-prompts none and
+    // --no-session-persistence: exit 0, a result record, the reply
+    // following the appended prompt rule (WALRUS probe), skills and
+    // slash_commands empty, and no MCP servers under --strict-mcp-config.
+    // So the run turn-option renders and the passthrough tail ride the
+    // session spawn through the same renderers a one-shot launch uses.
+    turnOptions: "run",
+    passthrough: "after-argv",
   },
   output: {
     // --output-format/--include-partial-messages only work with --print, so

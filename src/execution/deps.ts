@@ -92,6 +92,12 @@ export interface RunnerDeps {
   readonly stallMs?: number;
   /** Wall-clock ceiling; armed once at spawn and never rearmed. */
   readonly turnTimeoutMs?: number;
+  /** Wall-clock ceiling for a whole persistent session; armed once at
+   * session open and never rearmed. When it passes, the session ends the
+   * way a stall ends it: the open turn fails, the child is escalated
+   * (SIGTERM, then SIGKILL), and the session closes with cause "stall"
+   * carrying a timeout failure. */
+  readonly sessionTimeoutMs?: number;
   readonly log?: BoundaryLog;
   /** Host-minted correlation id; without it the runner falls back to a
    * per-process monotonic counter (collides across processes). */

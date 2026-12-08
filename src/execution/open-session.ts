@@ -68,7 +68,7 @@ import {
   settleOverflows,
   settleProvisionalError,
 } from "./decode.js";
-import type { RunnerDeps, SpawnedProcess } from "./deps.js";
+import type { RunnerDeps, SpawnedProcess, TimerHandle } from "./deps.js";
 import {
   DROPPABLE_KINDS,
   type EscalationDetection,
@@ -82,6 +82,7 @@ import {
   failureFromNativeRejection,
   failureFromStderrTail,
   failureFromTerminalError,
+  failureFromTimeout,
   failureFromTransport,
   isLimitFailure,
   reduceFailures,
@@ -263,6 +264,18 @@ export interface OpenSessionOptions extends SessionPermissionOptions {
   /** Issue #457: which settings scopes the session child loads (claude's
    * --setting-sources). The descriptor's default renders when omitted. */
   readonly settingSources?: readonly string[];
+  /** The run spawn configuration rides the session spawn (claude's session
+   * grammar is the run print grammar): replaces (systemPrompt) or appends
+   * to (appendSystemPrompt) the built-in prompt, rendered by the one
+   * owner a one-shot launch uses and refused on a harness whose session
+   * grammar is not the run grammar. A spawn property: it holds for the
+   * whole session. */
+  readonly systemPrompt?: string;
+  readonly appendSystemPrompt?: string;
+  /** Native passthrough tail after hcn's bare `--`, appended to the session
+   * argv (claude). Refused on a harness whose session grammar declares no
+   * placement; never dropped. */
+  readonly passthrough?: readonly string[];
 }
 
 // The approval-decision and settings-op request shapes, and the receipt
@@ -397,6 +410,11 @@ export const openSession = (
     ...(opts.discovery !== undefined ? { discovery: opts.discovery } : {}),
     ...(opts.nativeApprovals === true ? { nativeApprovals: true } : {}),
     ...(opts.settingSources !== undefined ? { settingSources: opts.settingSources } : {}),
+    ...(opts.systemPrompt !== undefined ? { systemPrompt: opts.systemPrompt } : {}),
+    ...(opts.appendSystemPrompt !== undefined
+      ? { appendSystemPrompt: opts.appendSystemPrompt }
+      : {}),
+    ...(opts.passthrough !== undefined ? { passthrough: opts.passthrough } : {}),
   });
   let sessionInput: SessionInputContract;
   try {
@@ -634,6 +652,19 @@ export const openSession = (
   // A refused session open (#345) or a crash with no open turn (#347)
   // has no turn to carry its failure. Keep it for the session-close reduction.
   let sessionFailure: FailureSummary | undefined;
+  // The session wall-clock budget (deps.sessionTimeoutMs, `--timeout` on
+  // hcn session): armed once at open and never rearmed, and never paused -
+  // a native approval a host is deciding does not extend it, unlike the
+  // stall clock. When it passes, the session ends the way a stall ends
+  // it: the open turn is published and failed, the turn ends with cause
+  // "stall", the child is escalated (SIGTERM, then SIGKILL after grace),
+  // and the session closes with cause "stall" carrying the timeout
+  // failure. The run lane reports a deadline kill as "killed" (D11);
+  // sessions have no per-turn budget, so "stall" is the session's
+  // clock-end cause and the failure class "timeout" carries the
+  // distinction.
+  let timedOut = false;
+  let sessionDeadline: TimerHandle | null = null;
 
   // The supervisor spans the session; each turn begins and ends on it. A
   // session turn can hang with the process alive and the pipes open, which
@@ -677,6 +708,35 @@ export const openSession = (
       });
     },
   });
+
+  /** The budget expired: end the session the way a stall ends it. The
+   * functions this calls (publishTurn, routeDecoded, pushFailure,
+   * endTurn) are declared later in this closure; the timer below only
+   * fires after openSession has returned, so they are all bound by then. */
+  const endByDeadline = (): void => {
+    sessionDeadline = null;
+    if (dead || finalized) return;
+    timedOut = true;
+    publishTurn();
+    log({
+      event: "stall",
+      sessionId: opts.sessionId,
+      turnId: activeTurn !== null ? activeTurnId : undefined,
+      harness: h.name,
+      reason: "session-deadline",
+      budgetMs: deps.sessionTimeoutMs,
+    });
+    // A deadline kill is the turn's failure and it failed, so the stdout
+    // overflows the turn held settle here, inside the turn and ahead of
+    // its done - the same order the stall path holds (#466).
+    for (const event of settleOverflows(state, false)) void routeDecoded(event);
+    void pushFailure(failureFromTimeout());
+    endTurn({ kind: "done", exitCode: null, cause: "stall" });
+    sup.escalate();
+  };
+  if (deps.sessionTimeoutMs !== undefined && deps.sessionTimeoutMs > 0) {
+    sessionDeadline = deps.clock.setTimeout(endByDeadline, deps.sessionTimeoutMs);
+  }
 
   /** Register a send to be settled by the harness's receipt. */
   const awaitReceipt = (command: SentCommand): Promise<SessionSendResult> =>
@@ -1765,16 +1825,18 @@ export const openSession = (
     // settled) and sessionFailure set.
     // For a clean exit, that becomes "failed" - the harness did not crash,
     // it refused to open, and the cause must say so. Crash, killed, stall
-    // and limit are stronger signals and stay.
-    const baseCause: ExitCause = stalled
-      ? "stall"
-      : state.limitSeen
-        ? "limit"
-        : exitCode === 0
-          ? "clean"
-          : exitCode === null
-            ? "killed"
-            : "crash";
+    // and limit are stronger signals and stay. A clock end (stall or
+    // deadline) keeps its authority the same way.
+    const baseCause: ExitCause =
+      stalled || timedOut
+        ? "stall"
+        : state.limitSeen
+          ? "limit"
+          : exitCode === 0
+            ? "clean"
+            : exitCode === null
+              ? "killed"
+              : "crash";
     const cause: ExitCause =
       sessionFailure !== undefined && baseCause === "clean" ? "failed" : baseCause;
     for (const command of awaitingReceipt.values()) {
@@ -1814,9 +1876,9 @@ export const openSession = (
       });
     }
     // Issue #425: the supervisor's credential-access observation settles
-    // before the tail fallback; reduction applies precedence. A stall keeps
-    // its authority.
-    const credential = stalled ? null : sup.credentialAccessFailure(exitCode);
+    // before the tail fallback; reduction applies precedence. A clock end
+    // (stall or deadline) keeps its authority.
+    const credential = stalled || timedOut ? null : sup.credentialAccessFailure(exitCode);
     // A turn still open when the process died settles its provisional
     // terminal error here (pi stopReason error the turn never superseded),
     // and so do the stdout overflows it held: the turn did not complete,
@@ -1851,8 +1913,12 @@ export const openSession = (
     } else {
       // Between-turn walls are parked events, not stderr tail. Never reuse
       // turnFailures here: it still holds the last completed turn's verdict.
+      // A clock end between turns (the session deadline firing while idle)
+      // collects its parked failure the same way crash and limit do, so the
+      // timeout rides `closed.failure`.
       const parked =
-        sessionFailure === undefined && (cause === "crash" || cause === "limit")
+        sessionFailure === undefined &&
+        (cause === "crash" || cause === "limit" || stalled || timedOut)
           ? preTurnEvents.filter((event) => event.kind === "failure").map(summaryOf)
           : [];
       sessionFailure = reduceFailures([
@@ -1907,6 +1973,13 @@ export const openSession = (
   void proc.exited.then((code) => {
     dead = true;
     exitCode = code;
+    // The process is gone: no signal, no pending escalation, no stall
+    // clock, no session deadline - a later fire would flip a finished
+    // session to stall.
+    if (sessionDeadline !== null) {
+      deps.clock.clearTimeout(sessionDeadline);
+      sessionDeadline = null;
+    }
     // A close() waiting on an open turn must not outlive the child.
     if (turnSettled !== null) {
       const release = turnSettled;

@@ -1,0 +1,241 @@
+/**
+ * The run spawn configuration on a session spawn (ADR 0016): the
+ * system-prompt pair, the discovery facets and the native passthrough tail
+ * render on a claude session through the SAME owners a one-shot launch uses
+ * (renderTurnOptions, ADR 0003's tail placement), and every other session
+ * harness refuses before spawn with the unsupported-option shape, because
+ * only claude's session grammar is the run print grammar
+ * (sessionMode.turnOptions / sessionMode.passthrough, live-verified
+ * 2.1.337).
+ */
+import { describe, expect, test } from "vitest";
+import { buildSessionArgv } from "../../src/interpretation/argv.js";
+import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
+import { antigravityCli } from "../../src/knowledge/antigravity.js";
+import { claudeCode } from "../../src/knowledge/claude-code.js";
+import { codexCli } from "../../src/knowledge/codex.js";
+import { cursorCli } from "../../src/knowledge/cursor.js";
+import { piCli } from "../../src/knowledge/pi.js";
+
+const sid = "eb04301d-8756-4a8b-ae3e-aac0e71f7265";
+
+const refuse = (fn: () => unknown): ArgvRefusalError => {
+  try {
+    fn();
+  } catch (err) {
+    expect(err).toBeInstanceOf(ArgvRefusalError);
+    return err as ArgvRefusalError;
+  }
+  throw new Error("expected an ArgvRefusalError");
+};
+
+describe("buildSessionArgv run spawn configuration (claude)", () => {
+  test("the system-prompt pair renders exactly as a one-shot launch renders it", () => {
+    const argv = buildSessionArgv(claudeCode, {
+      sessionId: sid,
+      systemPrompt: "You are a terse echo.",
+      appendSystemPrompt: "End every reply with WALRUS.",
+    });
+    // issue #48: the replacement pairs the dynamic-section exclusion, the
+    // same token order a one-shot launch renders.
+    expect(argv.slice(argv.indexOf("--exclude-dynamic-system-prompt-sections"))).toEqual([
+      "--exclude-dynamic-system-prompt-sections",
+      "--system-prompt",
+      "You are a terse echo.",
+      "--append-system-prompt",
+      "End every reply with WALRUS.",
+    ]);
+  });
+
+  test("an empty system prompt refuses with the run lane's own validation", () => {
+    const err = refuse(() => buildSessionArgv(claudeCode, { sessionId: sid, systemPrompt: "" }));
+    expect(err.issue).toBe("invalid-option-value");
+    expect(err.option).toBe("systemPrompt");
+    expect(err.supported).toEqual(["non-empty prompt text"]);
+  });
+
+  test("the extensions and skills facets render the run spellings", () => {
+    const argv = buildSessionArgv(claudeCode, {
+      sessionId: sid,
+      discovery: { extensions: false, skills: false },
+    });
+    // extensions facet: --setting-sources project (claude's only spelling) -
+    // exactly once, because that pair is also the session's curated
+    // default and the assembly emits the identical pair one time only.
+    expect(argv.filter((token) => token === "--setting-sources")).toHaveLength(1);
+    expect(argv[argv.indexOf("--setting-sources") + 1]).toBe("project");
+    // skills facet: --disable-slash-commands (a full skills-off switch).
+    expect(argv).toContain("--disable-slash-commands");
+  });
+
+  test("the tools facet stays a permission dimension, refused as on a turn", () => {
+    const err = refuse(() =>
+      buildSessionArgv(claudeCode, { sessionId: sid, discovery: { tools: false } }),
+    );
+    expect(err.issue).toBe("unsupported-option-facet");
+    expect(err.facet).toBe("tools");
+  });
+
+  test("the passthrough tail is appended after the session flags, verbatim", () => {
+    const argv = buildSessionArgv(claudeCode, {
+      sessionId: sid,
+      passthrough: ["--restricted", "--permission-prompts", "none"],
+    });
+    expect(argv.indexOf("--restricted")).toBeGreaterThan(argv.indexOf(sid));
+    expect(argv.slice(argv.indexOf("--restricted"))).toEqual([
+      "--restricted",
+      "--permission-prompts",
+      "none",
+    ]);
+    // The bare hcn `--` separator is never rendered (ADR 0003).
+    expect(argv).not.toContain("--");
+  });
+
+  test("a tail repeating the setting pair stays verbatim - the dedupe never touches it", () => {
+    const argv = buildSessionArgv(claudeCode, {
+      sessionId: sid,
+      passthrough: ["--setting-sources", "project"],
+    });
+    expect(argv.filter((token) => token === "--setting-sources")).toHaveLength(2);
+  });
+
+  test("the full research-style spawn configuration pins one argv", () => {
+    const argv = buildSessionArgv(claudeCode, {
+      sessionId: sid,
+      model: "haiku",
+      effort: "medium",
+      tools: ["read", "grep", "glob"],
+      autonomy: false,
+      systemPrompt: "Research only.",
+      discovery: { extensions: false, skills: false },
+      passthrough: [
+        "--restricted",
+        "--disable-slash-commands",
+        "--settings",
+        '{"sandbox":{"enabled":true}}',
+        "--strict-mcp-config",
+        "--mcp-config",
+        '{"mcpServers":{}}',
+        "--permission-prompts",
+        "none",
+        "--no-session-persistence",
+      ],
+    });
+    // The session prefix is unchanged; the run spawn configuration and the
+    // tail ride after the session id, in the one order the shared render
+    // owners emit (discovery facets, then the system-prompt pair).
+    expect(argv.slice(0, 12)).toEqual([
+      "claude",
+      "-p",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--include-partial-messages",
+      "--verbose",
+      "--setting-sources",
+      "project",
+      "--session-id",
+      sid,
+    ]);
+    expect(argv[argv.indexOf("--model") + 1]).toBe("claude-haiku-5-5");
+    expect(argv[argv.indexOf("--effort") + 1]).toBe("medium");
+    // The tool grant renders the same shape a one-shot turn renders: the
+    // include flag plus the complement deny, which keeps the granted names
+    // out (checked by exact name, not substring).
+    expect(argv[argv.indexOf("--allowedTools") + 1]).toBe("Read,Grep,Glob");
+    expect(argv).toContain("--disallowedTools");
+    const denied = String(argv[argv.indexOf("--disallowedTools") + 1]).split(",");
+    expect(denied).not.toContain("Read");
+    expect(denied).not.toContain("Grep");
+    expect(denied).not.toContain("Glob");
+    expect(argv.slice(argv.indexOf("--disable-slash-commands"))).toEqual([
+      "--disable-slash-commands",
+      "--exclude-dynamic-system-prompt-sections",
+      "--system-prompt",
+      "Research only.",
+      "--restricted",
+      "--disable-slash-commands",
+      "--settings",
+      '{"sandbox":{"enabled":true}}',
+      "--strict-mcp-config",
+      "--mcp-config",
+      '{"mcpServers":{}}',
+      "--permission-prompts",
+      "none",
+      "--no-session-persistence",
+    ]);
+  });
+
+  test("an explicit setting-source selection and --no-extensions refuse together, as on run", () => {
+    const err = refuse(() =>
+      buildSessionArgv(claudeCode, {
+        sessionId: sid,
+        settingSources: ["user", "project"],
+        discovery: { extensions: false },
+      }),
+    );
+    expect(err.issue).toBe("mutually-exclusive-options");
+    expect(err.option).toBe("settingSources");
+  });
+});
+
+describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
+  test("a system prompt refuses on pi, naming where it is supported", () => {
+    const err = refuse(() => buildSessionArgv(piCli, { sessionId: sid, systemPrompt: "x" }));
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("systemPrompt");
+    expect(err.supported).toEqual(["claude"]);
+  });
+
+  test("an append system prompt refuses on codex even though its turn grammar has one", () => {
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, appendSystemPrompt: "x" }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("appendSystemPrompt");
+    expect(err.supported).toEqual(["claude"]);
+  });
+
+  test("the skills facet refuses on antigravity, with the facet named", () => {
+    const err = refuse(() =>
+      buildSessionArgv(antigravityCli, { sessionId: sid, discovery: { skills: false } }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("discovery");
+    expect(err.facet).toBe("skills");
+    expect(err.supported).toEqual(["claude"]);
+  });
+
+  test("the extensions facet refuses on the cursor SDK session", () => {
+    const err = refuse(() =>
+      buildSessionArgv(cursorCli, {
+        sessionId: "agent-11111111-1111-4111-8111-111111111111",
+        discovery: { extensions: false },
+      }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.supported).toEqual(["claude"]);
+  });
+
+  test("a passthrough tail refuses on pi, naming the session that takes one", () => {
+    const err = refuse(() =>
+      buildSessionArgv(piCli, { sessionId: sid, passthrough: ["--restricted"] }),
+    );
+    expect(err.issue).toBe("unsupported-passthrough");
+    expect(err.supported).toEqual(["hcn session claude -- <native args>"]);
+  });
+
+  test("a passthrough tail refuses on the cursor SDK worker", () => {
+    const err = refuse(() =>
+      buildSessionArgv(cursorCli, {
+        sessionId: "agent-11111111-1111-4111-8111-111111111111",
+        passthrough: ["--restricted"],
+      }),
+    );
+    expect(err.issue).toBe("unsupported-passthrough");
+    expect(err.supported).toEqual([
+      "no passthrough tail: the cursor SDK worker takes no native CLI flags",
+    ]);
+  });
+});

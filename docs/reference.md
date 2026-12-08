@@ -41,23 +41,23 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--agent <name>` | `agent` | Select a named agent the harness defines natively - hcn selects among them, never defines them. claude and antigravity (native `--agent`); opencode refuses (its `run --agent` is not rendered yet); pi is **extension-registered** (ADR 0010): its subagent extension provides the flag, hcn verifies with a runtime probe before spawn (`extension-option-unavailable` refusal names the extension when it is absent; one provenance line on a verified pass), and `inspect pi --runtime` answers for the machine; codex, muse, and cursor refuse before spawn. An unknown name is the harness's own native error (antigravity and pi tolerate one and continue with a warning; claude rejects with a typed error); no harness exposes a stable machine roster, so hcn does not validate the name beyond the selector rule. Rendered on session spawn and on resume as well (probed: claude `--resume`, antigravity `--conversation`) |
 | `--tools <a,b>` | `tools` | Canonical names (read, write, edit, shell, grep, glob, list, web-fetch, web-search, subagent, skill); `native:<name>` passes a harness-native or extension tool through. Per-tool allowlist; claude and pi (pi strict `--tools`, claude via an `--allowedTools` grant + `--disallowedTools` deny-complement); opencode refuses (no per-tool list on its command line). A bare name matching a configured toolset expands to it |
 | `--exclude-tools <a,b>` | `excludeTools` | Canonical names (same vocabulary, `native:<name>` passthrough); complement over known tool names; claude and pi; opencode refuses; mutually exclusive with `--tools` |
-| `-- <harness args>` | `passthrough` | Verbatim harness tokens rendered at the harness's descriptor placement with no separator (ADR 0003); failures surface as labeled native errors (hcn exit 1, native exit code as data). A harness that declares `prompt-joins` refuses a non-empty tail before spawn instead of rewriting the prompt (none do today). Cursor also refuses any tail: the SDK worker takes no native CLI flags |
+| `-- <harness args>` | `passthrough` | Verbatim harness tokens rendered at the harness's descriptor placement with no separator (ADR 0003); failures surface as labeled native errors (hcn exit 1, native exit code as data). A harness that declares `prompt-joins` refuses a non-empty tail before spawn instead of rewriting the prompt (none do today). Cursor also refuses any tail: the SDK worker takes no native CLI flags. On a session the tail rides the spawn argv on claude only (its session grammar is the run print grammar, ADR 0016); every other session harness refuses the whole tail exit 2, never drops it |
 | `--autonomy` / `--no-autonomy` | `autonomy` | |
 | `--write` / `--no-write` | `write` | Muse |
 | `--shell` / `--no-shell` | `shell` | Muse |
 | `--memory` / `--no-memory` | `memory` | Persistent cross-session memory, default OFF (profile). claude renders the `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` spawn env var (shown as an `env:` line in `inspect --argv`, never an argv token); codex renders `--disable memories`; pi has no built-in memory (renders nothing - already off); muse cannot turn memory off (explicit values refuse with a hint; the profile default reports divergence and muse's memory tools stay on). `--memory` removes HCN's disable override and uses native settings; it does not force memory on. Config key `memory` in both tiers |
 | `--max-steps <n>` | `maxSteps` | Muse, 1-10000 |
-| `--no-tools, --no-instruction-files, --no-extensions, --no-skills` | `discovery` | |
+| `--no-tools, --no-instruction-files, --no-extensions, --no-skills` | `discovery` | Per-facet spellings. On a session, claude renders the extensions and skills facets exactly as on a run (and the extensions facet pins the same `--setting-sources project` pair the session default already renders, so the flag emits once); other session harnesses refuse exit 2 |
 | `--cwd <path>` | `cwd` | Working directory |
 | `--env KEY=VAL` | `env` | Repeatable; `KEY=` deletes |
 | `--resume <uuid>` | `resume` | Resume session. Cursor resumes an SDK conversation id (`agent-<uuid>`), which survives process restarts; a bare UUID names a CLI-chat session in a different store and refuses explicitly |
 | `--session-id <uuid>` | `resume` | Alias for `--resume`; UUID of session to resume or re-enter |
 | `--resume-last` | `resumeLast` | Resume the harness's most recent session in the spawn cwd, without naming an id (claude, codex, pi, antigravity; muse, opencode, and cursor refuse). Mutually exclusive with `--resume`/`--session-id`; refused on `hcn session`, with `--native-approvals`, and with `--native-settings-fingerprint` |
 | `--skills <a,b>` | `skills` | Skill allowlist; claude, pi and codex (pi strict via --skill, claude via --settings skillOverrides, codex via -c skills.config) |
-| `--timeout <seconds>` | `timeoutSeconds` | Wall-clock budget for the run (hcn-enforced; 0 disables; no default) |
+| `--timeout <seconds>` | `timeoutSeconds` | Wall-clock budget (hcn-enforced; 0 disables; no default; config key `timeout`). On a run it bounds the turn; on a session it bounds the whole session - see [Machine session](#machine-session) |
 | `--questions <ask\|assume\|none>` | `questions` | Which preamble hcn injects: `ask` lets the worker ask when blocked (DEFAULT), `assume` tells it never to ask and to state its assumption, `none` injects nothing. See [Question escalation](#question-escalation) |
-| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses) |
-| `--append-system-prompt <text>` | `appendSystemPrompt` | Append to built-in prompt (claude, pi only) |
+| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). On a session, claude renders it with the same meaning and validation; other session harnesses refuse exit 2 (ADR 0016) |
+| `--append-system-prompt <text>` | `appendSystemPrompt` | Append to built-in prompt (claude, pi only). On a session, claude only; others refuse exit 2 |
 | `--extension <path>` | `extensions` | Load this extension file for the turn (pi only; absolute path to a regular file; repeatable; loads even with `--no-extensions`; allowed beside `--native-settings-fingerprint`) |
 | `--access <read\|write>` | `access` | Native permission preset. Claude write selects `acceptEdits` plus strict sandbox settings; Cursor write is unconfined. See [Access presets](#access-presets) for mappings and limits. Antigravity refuses. Mutually exclusive with `--tools` or `--exclude-tools`, and with `--sandbox` on Codex. No default. |
 | `--json` | output mode | NDJSON `HarnessEvent` to stdout |
@@ -950,7 +950,19 @@ then signal - and exits 1, rather than leaving the harness child running.
 Session flags on `--json`: `--stall <seconds>` is a per-turn inactivity
 budget - a turn that produces no output for the budget ends `done` with
 `cause: "stall"` and the session closes with `cause: "stall"`. `0`
-disables it; there is no default. `--provider` is pi only, validated the
+disables it; there is no default. `--timeout <seconds>` (ADR 0016) is the
+wall-clock budget for the WHOLE session, the same flag and validation as
+on `hcn run` (whole seconds, 0 disables, config key `timeout`, arg over
+config tiers): armed once at session open, never rearmed by output and
+never paused - a native approval a host is deciding does not extend it.
+When it passes, the session ends the way a stall ends it: the open turn
+is published and failed, the child is escalated (SIGTERM, then SIGKILL
+after grace), the turn ends `done` `cause: "stall"`, the session closes
+`cause: "stall"`, and hcn exits 1. The failure that rides `done` and
+`closed` is class `timeout` and the boundary log event is `stall` with
+`reason: "session-deadline"` (the run lane reports a deadline kill as
+`killed`; sessions have no per-turn budget, so `stall` is their clock-end
+cause). `--provider` is pi only, validated the
 same way as on `hcn run` and refused elsewhere with exit 2. `--effort <v>`
 sets the effort for the session spawn, validated against the ladder that
 applies to the picked `--model` exactly as on `hcn run` (claude `--effort`,
@@ -970,6 +982,36 @@ selects which settings scopes the session child loads, replacing each harness's
 curated default (claude `project`; cursor `project,user`). On cursor, `project` alone
 registers no user-level hooks. User skills still load. A rule file in `~/.cursor/rules` loaded under neither scope; account-level User Rules are untested.
 See [Turn flags](#turn-flags); other harnesses refuse it with exit 2.
+
+The run spawn configuration (ADR 0016) rides a session spawn on claude -
+its session grammar is the run print grammar (live-verified 2.1.337) - with
+the same meaning, validation and rendering as on `hcn run`, and holds for
+the whole session: `--system-prompt <text>` (claude renders the flag plus
+the dynamic-section exclusion; an empty text refuses exit 2),
+`--append-system-prompt <text>`, `--no-extensions` and `--no-skills` (the
+run spellings; `--no-extensions` pins the same `--setting-sources project`
+pair the session default already renders, so the pair emits once, and it
+refuses together with an explicit `--setting-sources` exactly as on a run),
+and native passthrough after `--`, appended verbatim to the session argv
+(wrong-harness flags there fail in the harness itself and surface as
+native errors, never as hcn refusals). Other session harnesses (codex, pi,
+cursor, antigravity) refuse each of these exit 2 before spawn - their
+session grammars are separate and unverified for the run flag set - so a
+host moving a `hcn run claude` research command to a session keeps the
+whole flag line and changes only how the prompt arrives:
+
+```bash
+hcn session claude --json --model <id> --effort medium \
+  --tools read,grep,glob --no-autonomy --no-memory --questions none \
+  --timeout <seconds> --cwd <dir> --system-prompt <text> \
+  --no-extensions --no-skills \
+  -- --restricted --strict-mcp-config --no-session-persistence
+```
+
+with the prompt written as stdin `{"op":"send","id":..,"text":..,
+"delivery":"steer"}` once the `session` line has arrived. A resumed
+session repeats the spawn configuration the same way: the flags ride the
+re-spawned process, as the skills allowlist already does.
 
 One send, then close (stdin EOF after the send lets the turn finish, then
 closes the session):

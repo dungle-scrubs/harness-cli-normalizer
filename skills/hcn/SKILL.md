@@ -156,14 +156,14 @@ supervised" is `--autonomy --questions ask`; fully unattended is
 `--autonomy --questions assume`. Never read a question event as a
 permission request.
 
-In a live session (`hcn session <harness>`, harnesses listed by
-`hcn session --help`), one process serves the whole conversation; a
-worker's ask ends the turn `awaiting-input`, answered by the next message
-(`{"op":"answer"}` on the `--json` machine surface). On a Claude session,
-`--native-approvals` also forwards permission requests, questions and
-plan approvals to you as `approval-request` events; on pi, each extension
-`select` or `input` dialog and the marked `[hcn-question]` editor ([approvals](references/reference.md#session-native-approvals)).
-Take the live channel when you have it; the run/resume protocol is the baseline.
+In a live session (`hcn session <harness>`, harnesses listed by `hcn session --help`), one
+process serves the whole conversation; a worker's ask ends the turn `awaiting-input`, answered
+by the next message (`{"op":"answer"}` on the `--json` machine surface). On a Claude session,
+`--native-approvals` also forwards permission requests, questions and plan approvals to you as
+`approval-request` events; on pi, each extension `select` or `input` dialog and the marked
+`[hcn-question]` editor ([approvals](references/reference.md#session-native-approvals)).
+A Claude session also takes hcn run's spawn configuration (system prompt, discovery facets, `--timeout`, native args after `--`); other session
+harnesses refuse exit 2 ([flags](references/reference.md#flag-table)). Take the live channel when you have it; the run/resume protocol is the baseline.
 
 ## When a flag refuses
 

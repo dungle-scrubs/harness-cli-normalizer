@@ -367,6 +367,28 @@ case "$help_session" in
     ;;
 esac
 
+# The run spawn configuration at session spawn is additive (ADR 0016):
+# system prompt, append, the discovery facets, the session wall clock and
+# the native passthrough tail, claude only. A maintainer/CI run
+# (CHECK_CLAIMS_REQUIRE_SESSION_SPAWN_CONFIG=1) treats a build without the
+# surface as a miss.
+case "$help_session" in
+  *"--system-prompt"*)
+    require "hcn session --help (run spawn config)" "$help_session" \
+      "--system-prompt <text>" "--append-system-prompt <text>" \
+      "--no-extensions" "--no-skills" "--timeout <seconds>" \
+      "Wall-clock budget for the whole session" "the way a stall ends it" \
+      "--                        Passthrough: native harness args verbatim" \
+      "Claude only" "refuse exit 2"
+    ;;
+  *)
+    if [ "${CHECK_CLAIMS_REQUIRE_SESSION_SPAWN_CONFIG:-0}" = 1 ]; then
+      printf 'MISS: session run spawn config required for this verification\n'
+      misses=$((misses + 1))
+    fi
+    ;;
+esac
+
 # Conditional until isolation is released; older supported binaries lack it.
 if printf '%s' "$help_run" | grep -q -- '--isolation'; then
   require "hcn run --help (isolation)" "$help_run" \

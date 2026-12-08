@@ -237,8 +237,12 @@ export const parseTurnOptions = (values: Record<string, unknown>): ParsedTurnOpt
 export const parseSettingSourcesValue = (value: unknown): readonly string[] | undefined =>
   typeof value === "string" ? value.split(",").map((entry) => entry.trim()) : undefined;
 
-/** Parse run spellings, then select only the supported session permissions.
- * The argv builder owns descriptor validation and combination refusals. */
+/** Parse run spellings, then select the spawn properties a session
+ * carries: the permission dimensions (tools, autonomy, access, the tools
+ * discovery facet) and the run spawn configuration (the system-prompt
+ * pair and the other discovery facets), all rendered by the one owner a
+ * one-shot turn uses. The argv builder owns descriptor validation and
+ * combination refusals. */
 export const parseSessionPermissionOptions = (
   values: Record<string, unknown>,
 ): SessionPermissionOptions => {
@@ -248,7 +252,7 @@ export const parseSessionPermissionOptions = (
   if (turn.excludeTools !== undefined) permissions.excludeTools = turn.excludeTools;
   if (turn.autonomy !== undefined) permissions.autonomy = turn.autonomy;
   if (turn.access !== undefined) permissions.access = turn.access;
-  if (turn.discovery?.tools !== undefined) permissions.discovery = { tools: turn.discovery.tools };
+  if (turn.discovery !== undefined) permissions.discovery = turn.discovery;
   return permissions as SessionPermissionOptions;
 };
 
@@ -287,6 +291,23 @@ export const resumeIdOf = (values: Record<string, unknown>): string | undefined 
   return undefined;
 };
 
+/** The one owner of `--timeout <seconds>` parsing (run and session): a
+ * whole number of seconds, >= 0, where 0 is an explicit disable. The
+ * same refusal shape on both commands, so a bad value cannot parse on
+ * one and refuse on the other. */
+export const parseTimeoutSeconds = (value: unknown): number => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
+    throw new ArgvRefusalError({
+      issue: "invalid-option-value",
+      option: "timeout",
+      supported: ["whole seconds, >= 0 (0 disables)"],
+      detail: String(value),
+    });
+  }
+  return n;
+};
+
 export const parseRunExtra = (
   values: Record<string, unknown>,
 ): {
@@ -304,16 +325,7 @@ export const parseRunExtra = (
     timeoutSeconds?: number;
   } = {};
   if (values.timeout !== undefined) {
-    const n = Number(values.timeout);
-    if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
-      throw new ArgvRefusalError({
-        issue: "invalid-option-value",
-        option: "timeout",
-        supported: ["whole seconds, >= 0 (0 disables)"],
-        detail: String(values.timeout),
-      });
-    }
-    extra.timeoutSeconds = n;
+    extra.timeoutSeconds = parseTimeoutSeconds(values.timeout);
   }
   if (values.cwd !== undefined) extra.cwd = String(values.cwd);
   const resume = resumeIdOf(values);

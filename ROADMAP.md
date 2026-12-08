@@ -133,6 +133,19 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   [session native approvals](docs/reference.md#session-native-approvals)
   and [machine session](docs/reference.md#machine-session).
 
+- **Session run spawn configuration (ADR 0016, 2026-12-08)** - built for
+  Claude: a session spawn takes the run configuration a one-shot turn
+  takes - the system-prompt pair, the discovery facets (extensions,
+  skills), the `--timeout` whole-session wall clock, and the native
+  passthrough tail - through the same renderers, validation and refusals
+  the run lane uses. Claude's session grammar is the run print grammar
+  (live-verified 2.1.337); the other session harnesses refuse these exit 2
+  until their own grammars are probed, so widening to pi or codex later is
+  a probe plus two descriptor facts (`sessionMode.turnOptions`,
+  `sessionMode.passthrough`). A host moves a `hcn run claude` research
+  command to `hcn session claude --json` keeping the whole flag line and
+  steering the turn with `send` ops on stdin.
+
 - **Pi extension dialogs (#469)** - built: a pi session forwards each
   extension `select` dialog, and each `input` dialog as a free-text
   question, to the session host as an `approval-request` event
