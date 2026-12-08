@@ -10,6 +10,7 @@ import type {
   JsonSettingsFragment,
   StreamingGranularity,
 } from "../knowledge/descriptor.js";
+import { DISCOVERY_FACETS } from "../knowledge/descriptor.js";
 import type { NativeSettingsSnapshot } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import { hintFor } from "./hints.js";
@@ -601,7 +602,7 @@ export const buildSpawnArgv = (h: HarnessDescriptor, opts: SpawnArgvOptions): st
 };
 
 /** Explicit permissions for one native session process. Callers repeat
- * them on resume; only the tools discovery facet is supported here. */
+ * them on resume; the tools discovery facet is supported here. */
 export interface SessionPermissionOptions {
   readonly tools?: readonly string[];
   readonly excludeTools?: readonly string[];
@@ -610,7 +611,10 @@ export interface SessionPermissionOptions {
   /** The merged toolMap (native plus tier), the one shape past option
    * resolution - the same shape a turn carries. */
   readonly toolMap?: ToolMap;
-  readonly discovery?: { readonly tools?: boolean };
+  /** Discovery facets at session spawn. `tools` is a permission dimension
+   * (gated by sessionMode.permissions); the others ride the spawn
+   * configuration (gated by sessionMode.turnOptions). */
+  readonly discovery?: DiscoveryOptions;
 }
 
 export interface SessionOptions extends SessionPermissionOptions {
@@ -651,6 +655,19 @@ export interface SessionOptions extends SessionPermissionOptions {
    * against the descriptor's fact. The descriptor's defaults apply when
    * omitted. */
   readonly settingSources?: readonly string[];
+  /** The run spawn configuration rides the session spawn: replaces
+   * (systemPrompt) or appends to (appendSystemPrompt) the built-in
+   * prompt, rendered and validated by the one owner a one-shot launch
+   * uses. Only a harness whose sessionMode.turnOptions is "run" accepts
+   * them; a harness without the fact refuses before spawn. A spawn
+   * property: it holds for the whole session. */
+  readonly systemPrompt?: string;
+  readonly appendSystemPrompt?: string;
+  /** Native passthrough tail (ADR 0003): verbatim tokens after hcn's bare
+   * `--`, appended to the session argv. Only a harness whose
+   * sessionMode.passthrough declares the placement accepts them; a
+   * harness without the fact refuses before spawn, never drops the tail. */
+  readonly passthrough?: readonly string[];
 }
 
 /** Select the first explicit dimension for an unsupported-session refusal. */
@@ -670,6 +687,57 @@ const sessionPermissionHarnesses = (): readonly string[] =>
   Object.values(defaultDescriptors())
     .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.permissions === "run")
     .map((d) => d.name);
+
+/** The same, for the run spawn configuration a session grammar accepts. */
+const sessionSpawnConfigHarnesses = (): readonly string[] =>
+  Object.values(defaultDescriptors())
+    .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.turnOptions === "run")
+    .map((d) => d.name);
+
+/** The same, for a native passthrough tail on a session spawn. */
+const sessionPassthroughHarnesses = (): readonly string[] =>
+  Object.values(defaultDescriptors())
+    .filter(
+      (d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.passthrough === "after-argv",
+    )
+    .map((d) => d.name);
+
+/** The passthrough tail a session spawn accepts: verbatim tokens after
+ * hcn's bare `--`, appended after the session flags exactly as the run
+ * grammar appends them (ADR 0003). A harness whose session grammar does
+ * not declare the placement - the SDK worker takes no native CLI flags at
+ * all - refuses the whole tail before spawn, never drops it silently. */
+const sessionPassthroughTail = (
+  h: HarnessDescriptor,
+  tail: readonly string[],
+): readonly string[] => {
+  if (tail.length === 0) return tail;
+  if (h.sdk != null) {
+    throw new ArgvRefusalError({
+      issue: "unsupported-passthrough",
+      harness: h.name,
+      supported: ["no passthrough tail: the cursor SDK worker takes no native CLI flags"],
+      hint: `remove the tokens after \`--\` and re-run on ${h.name}`,
+      detail: tail.join(" "),
+      bin: h.bin,
+    });
+  }
+  if (h.sessionMode?.passthrough !== "after-argv") {
+    const supported = sessionPassthroughHarnesses();
+    throw new ArgvRefusalError({
+      issue: "unsupported-passthrough",
+      harness: h.name,
+      supported: supported.map((name) => `hcn session ${name} -- <native args>`),
+      hint:
+        supported.length > 0
+          ? `route the native flags to ${supported.join(" or ")} sessions, or remove the tokens after \`--\``
+          : "remove the tokens after `--`",
+      detail: tail.join(" "),
+      bin: h.bin,
+    });
+  }
+  return tail;
+};
 
 /** Reuse run renderers in resume phase, which adds no launch defaults. */
 const renderSessionPermissions = (
@@ -717,6 +785,77 @@ const renderSessionPermissions = (
   return { tokens: [...tokens, ...rendered.tokens], settings: rendered.settings };
 };
 
+/** The run spawn configuration a session grammar that IS the run grammar
+ * accepts (sessionMode.turnOptions === "run"): the system-prompt pair and
+ * the discovery facets the descriptor declares, except tools (a permission
+ * dimension with its own gate). Rendered by the one owner a one-shot
+ * launch uses, so the spelling, the validation and the refusals match the
+ * run lane exactly. A harness whose session grammar is not the run
+ * grammar refuses the whole selection before spawn, naming where the
+ * configuration is supported. */
+const renderSessionSpawnConfig = (
+  h: HarnessDescriptor,
+  opts: Pick<SessionOptions, "systemPrompt" | "appendSystemPrompt" | "discovery">,
+): { readonly tokens: readonly string[]; readonly settings: readonly JsonSettingsFragment[] } => {
+  const facets = opts.discovery;
+  const present = (facet: string): boolean =>
+    facet !== "tools" &&
+    facets !== undefined &&
+    (facets as Record<string, boolean | undefined>)[facet] !== undefined;
+  const spawnFacets =
+    facets === undefined
+      ? undefined
+      : ({
+          ...(facets.instructionFiles !== undefined
+            ? { instructionFiles: facets.instructionFiles }
+            : {}),
+          ...(facets.extensions !== undefined ? { extensions: facets.extensions } : {}),
+          ...(facets.skills !== undefined ? { skills: facets.skills } : {}),
+        } as DiscoveryOptions);
+  const spawnFacet = spawnFacets === undefined ? undefined : DISCOVERY_FACETS.find(present);
+  const nothingSelected =
+    opts.systemPrompt === undefined &&
+    opts.appendSystemPrompt === undefined &&
+    (spawnFacets === undefined || Object.keys(spawnFacets).length === 0);
+  if (nothingSelected) return { tokens: [], settings: [] };
+  if (h.sessionMode?.turnOptions !== "run") {
+    const supported = sessionSpawnConfigHarnesses();
+    throw new ArgvRefusalError({
+      issue: "unsupported-option",
+      harness: h.name,
+      option:
+        opts.systemPrompt !== undefined
+          ? "systemPrompt"
+          : opts.appendSystemPrompt !== undefined
+            ? "appendSystemPrompt"
+            : "discovery",
+      ...(spawnFacet === undefined ? {} : { facet: spawnFacet }),
+      supported,
+      detail:
+        "the session grammar is not the run grammar; the spawn configuration a one-shot turn takes refuses here",
+      hint:
+        supported.length > 0
+          ? `route the spawn configuration to ${supported.join(" or ")} sessions, or drop the option`
+          : "drop the option",
+    });
+  }
+  const rendered = renderTurnOptions(
+    h,
+    {
+      prompt: "",
+      ...(opts.systemPrompt !== undefined ? { systemPrompt: opts.systemPrompt } : {}),
+      ...(opts.appendSystemPrompt !== undefined
+        ? { appendSystemPrompt: opts.appendSystemPrompt }
+        : {}),
+      ...(spawnFacets === undefined || Object.keys(spawnFacets).length === 0
+        ? {}
+        : { discovery: spawnFacets }),
+    },
+    "resume",
+  );
+  return { tokens: rendered.tokens, settings: rendered.settings };
+};
+
 export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
   if (!h.sessionMode) {
     const supported = Object.values(defaultDescriptors())
@@ -734,6 +873,16 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // grammar below the valid selection does not render argv - the worker's
   // open line carries it (encodeCursorSdkIdentityProbe -> open-session).
   if (opts.settingSources !== undefined) validateSettingSources(h, opts.settingSources);
+  // The same combination guard the run lane applies (issue #457): an
+  // explicit selection and the extensions-off facet select the same native
+  // flag's value on claude, so the pair refuses rather than emitting the
+  // flag twice with two meanings - on a session exactly as on a turn.
+  assertSettingSourcesCombination(h, opts);
+  // The passthrough tail refuses here, before any render, on every
+  // harness whose session grammar does not declare the placement (the
+  // SDK worker included) - the same pre-spawn boundary the run lane's
+  // buildSpawnArgv holds for a prompt-joins or an SDK harness.
+  const tail = sessionPassthroughTail(h, opts.passthrough ?? []);
   // Review of #440: the SHARED session refusals run before the SDK
   // dispatch, exactly like the setting-source validation above. An
   // SDK-backed session cannot express these dimensions either - the
@@ -744,8 +893,11 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // null-skills harness, or a native-approvals request with no declared
   // channel refuses here, before any spawn, with the same error shape a
   // harness with no such dimension refuses with. The renders still feed
-  // the native assembly below; the SDK branch discards the tokens.
+  // the native assembly below; the SDK branch discards the tokens. The
+  // run spawn configuration (system prompt, discovery facets) refuses
+  // here too: only a session grammar that IS the run grammar accepts it.
   const permissions = renderSessionPermissions(h, opts);
+  const spawnConfig = renderSessionSpawnConfig(h, opts);
   const skillParts = opts.skills === undefined ? undefined : renderSkillsSelection(h, opts.skills);
   // Read lazily: a malformed descriptor whose sessionMode lacks controls
   // must still reach the session-input contract refusal, not crash here
@@ -896,6 +1048,12 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     argv.push(...skillParts.tokens);
     settings.push(...skillParts.settings);
   }
+  // The run spawn configuration (system prompt, discovery facets) rides
+  // the session spawn beside the other spawn properties, through the one
+  // render owner a one-shot launch uses; renderSessionSpawnConfig already
+  // refused every harness whose session grammar cannot carry it.
+  argv.push(...spawnConfig.tokens);
+  settings.push(...spawnConfig.settings);
   // Issue #454: the native permission channel rides the session spawn; a
   // harness with no declared channel cannot open one, so the flag refused
   // above - the same pre-spawn boundary every other session dimension
@@ -904,7 +1062,37 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     argv.push(...approvalsChannel.spawnFlags);
   }
   argv.push(...renderInlineSettings(settings));
-  return argv;
+  // The native tail the run grammar accepts, appended after every session
+  // flag (ADR 0003): wrong-harness flags there fail in the harness itself
+  // and surface as native errors, never as hcn refusals.
+  const assembled = dropRepeatedSettingPair(h, argv);
+  return tail.length > 0 ? [...assembled, ...tail] : assembled;
+};
+
+/** The one argv-level redundancy a session can assemble: claude's
+ * extensions facet pins `--setting-sources project`, the exact pair the
+ * session's curated default already rendered early in the argv (the
+ * combination guard above already refused an explicit selection against
+ * the facet, so the only repeat carries the same value). Emit the pair
+ * once; the passthrough tail is appended after this and never touched,
+ * because it rides verbatim (ADR 0003). */
+const dropRepeatedSettingPair = (h: HarnessDescriptor, argv: readonly string[]): string[] => {
+  const flag = h.settingSources?.kind === "argv-flag" ? h.settingSources.flag : undefined;
+  if (flag === undefined) return [...argv];
+  const first = argv.indexOf(flag);
+  if (first === -1) return [...argv];
+  const value = argv[first + 1];
+  if (value === undefined) return [...argv];
+  const out: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (i !== first && token === flag && argv[i + 1] === value) {
+      i++;
+      continue;
+    }
+    if (token !== undefined) out.push(token);
+  }
+  return out;
 };
 
 /** Canonicalize an argv into a last-wins flag map: `--flag=value` splits,

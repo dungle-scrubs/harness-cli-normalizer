@@ -218,7 +218,13 @@ dialog, which asks hcn's own question set (checkboxes, free text, per-question n
 `settings` op changes model and effort mid-session, and `send` takes `"verbatim": true` to type
 the harness's own slash command untouched (Claude slash commands; on pi only extension commands
 such as `/skill:x` run); see
-[the reference](docs/reference.md#mid-session-model-and-effort). Sessions work
+[the reference](docs/reference.md#mid-session-model-and-effort). A Claude session also
+takes the run spawn configuration - `--system-prompt`,
+`--append-system-prompt`, `--no-extensions`, `--no-skills`, `--timeout`
+(whole-session wall clock) and native args after `--` - with the same
+meaning and validation as `hcn run`, so a long tool-using run moves to a
+live session unchanged except that the prompt arrives as a `send` op;
+other session harnesses refuse those flags (exit 2). Sessions work
 with Claude Code, Codex, pi, Cursor, and Antigravity CLI. Cursor sessions run the SDK
 in hcn's worker: a busy send is rejected by the SDK (no queue), `interrupt` is best-effort
 cancellation, and the session surface takes no access options, so a Cursor session runs at

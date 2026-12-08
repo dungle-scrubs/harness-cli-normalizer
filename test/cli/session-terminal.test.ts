@@ -76,14 +76,20 @@ describe("T08: a refused --json session still owes the stream its terminal pair"
     expect(r.events[0]).toMatchObject({ kind: "failure" });
   });
 
-  test("a passthrough tail refuses like inspect-session instead of dropping it", async () => {
-    // L8: hcn session takes no passthrough tail - inspect-session refuses
-    // one, so session must too (typed refusal, never a silent drop).
-    const r = await run("muse", ["--json", "--", "--native-flag"]);
+  test("a passthrough tail on a session grammar that takes none refuses instead of dropping it", async () => {
+    // L8, widened by ADR 0016: a session never silently drops a tail. On
+    // claude the tail now rides the spawn argv (its session grammar is the
+    // run print grammar); every other session harness refuses it as a
+    // typed unsupported-passthrough, and a no-session-mode harness refuses
+    // the whole invocation - never a silent drop either way. pi has a
+    // session mode and declares no session passthrough, so it pins the
+    // typed tail refusal.
+    const r = await run("pi", ["--json", "--", "--native-flag"]);
     expect(r.exitCode).toBe(2);
     expect(r.events[0]).toMatchObject({ kind: "failure", class: "rejected" });
     expect(r.events.at(-1)).toMatchObject({ kind: "closed", cause: "failed" });
     expect(JSON.stringify(r.events[0])).toMatch(/passthrough/);
+    expect(r.stderr).toMatch(/hcn session claude -- <native args>/);
   });
 
   test("an invalid --stall writes failure + closed and exits 2", async () => {

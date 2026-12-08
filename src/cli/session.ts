@@ -21,6 +21,7 @@ import {
   hasHcnFlag,
   parseSessionPermissionOptions,
   parseSettingSourcesValue,
+  parseTimeoutSeconds,
   splitPassthrough,
 } from "./args.js";
 import { markJsonCrashStream } from "./crash.js";
@@ -57,25 +58,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // pi --mode rpc), not a hardcoded name list - a harness that grows a
   // session mode is available the moment its descriptor declares one.
   const h = resolveHarness(harnessName);
-  // L8: a session takes no passthrough tail. parseCommonFlags strips it
-  // silently, so check the raw argv first - before any other refusal - and
-  // refuse the way inspect-session does instead of dropping it.
-  if (splitPassthrough(rawArgs).passthrough.length > 0) {
-    const { refusalOf, refuse } = await import("./refuse.js");
-    refuse(
-      refusalOf(
-        new ArgvRefusalError({
-          issue: "invalid-option-value",
-          harness: h.name,
-          message: `hcn session takes no passthrough tail; remove the tokens after \`--\` and re-run`,
-          supported: ["hcn session flags only, with no `--` separator"],
-        }),
-      ),
-      jsonMode,
-      "closed",
-    );
-    return;
-  }
+  // A session takes a passthrough tail only where the descriptor's
+  // sessionMode declares the placement (claude). parseCommonFlags strips
+  // the tail silently, so capture it from the raw argv here; the one
+  // owner (buildSessionArgv) refuses a harness whose session grammar
+  // cannot carry it, before any spawn - never a silent drop.
+  const { passthrough } = splitPassthrough(rawArgs);
   if (h.sessionMode === null) {
     const supported = Object.values(defaultDescriptors())
       .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode !== null)
@@ -326,8 +314,23 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   }
   let questionMode: QuestionMode;
   let questionTier: BehaviorTier;
+  let timeoutSeconds: number | undefined;
   let userCfg: import("../interpretation/resolve-options.js").ConfigTier | undefined;
   let projectCfg: import("../interpretation/resolve-options.js").ConfigTier | undefined;
+  // The wall-clock budget parses through the one owner a run parses it
+  // through (whole seconds, 0 disables), then resolves through the one
+  // behaviour owner (arg > project > user; no default) so the config
+  // tiers reach a session exactly as they reach a run.
+  if (values.timeout !== undefined) {
+    try {
+      timeoutSeconds = parseTimeoutSeconds(values.timeout);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
   try {
     const { loadUserConfig, loadProjectConfig } = await import("./config.js");
     const { resolveBehavior } = await import("../interpretation/resolve-options.js");
@@ -336,11 +339,13 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     const behavior = resolveBehavior(
       {
         questions: rawArgMode !== undefined && isQuestionMode(rawArgMode) ? rawArgMode : undefined,
+        timeoutSeconds,
       },
       { user: userCfg, project: projectCfg },
     );
     questionMode = behavior.questions.value;
     questionTier = behavior.questions.tier;
+    timeoutSeconds = behavior.timeoutSeconds.value;
   } catch (configErr) {
     const { ConfigError } = await import("./config.js");
     if (configErr instanceof ConfigError) {
@@ -492,7 +497,19 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     }
     if (seconds > 0) stallMs = seconds * 1000;
   }
-  const baseDeps = stallMs === undefined ? nodeRunnerDeps() : nodeRunnerDeps({ stallMs });
+  // The whole-session wall-clock budget (--timeout), resolved above
+  // through the one behaviour owner: 0 or unset means no deadline. When
+  // it passes, the runner ends the session the way a stall ends it and
+  // reports the timeout as the failure.
+  const sessionTimeoutMs =
+    timeoutSeconds !== undefined && timeoutSeconds > 0 ? timeoutSeconds * 1000 : undefined;
+  const baseDeps =
+    stallMs === undefined && sessionTimeoutMs === undefined
+      ? nodeRunnerDeps()
+      : nodeRunnerDeps({
+          ...(stallMs !== undefined ? { stallMs } : {}),
+          ...(sessionTimeoutMs !== undefined ? { sessionTimeoutMs } : {}),
+        });
   // The fallback rides the session spawn (and every probe spawned through
   // the same deps) UNDER any env the spawn already carries - the descriptor
   // turn env and later additions keep winning - so the generic session API
@@ -547,6 +564,17 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     ...(skills !== undefined ? { skills } : {}),
     ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
     ...(settingSources === undefined ? {} : { settingSources }),
+    // The run spawn configuration a claude session accepts: the
+    // system-prompt pair and the native passthrough tail, validated and
+    // rendered by the one owners a one-shot turn uses (buildSessionArgv
+    // refuses every other session harness before spawn).
+    ...(values["system-prompt"] !== undefined
+      ? { systemPrompt: String(values["system-prompt"]) }
+      : {}),
+    ...(values["append-system-prompt"] !== undefined
+      ? { appendSystemPrompt: String(values["append-system-prompt"]) }
+      : {}),
+    ...(passthrough.length > 0 ? { passthrough } : {}),
     ...sessionPermissions,
   };
   // Validate before extension probes, which themselves spawn a native process.

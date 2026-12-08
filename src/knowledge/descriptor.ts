@@ -680,6 +680,20 @@ export interface HarnessDescriptor {
      * unsupported dimensions still refuse. When absent, every explicit
      * session permission refuses; bare sessions keep native defaults. */
     readonly permissions?: "run";
+    /** Run turn-option renderings are valid on session spawn: the system
+     * prompt (replace and append) and the discovery facets the descriptor
+     * declares render through the same owner a one-shot launch uses. The
+     * session grammar must BE the run grammar for this to hold (claude:
+     * the session argv is the print grammar plus the stream-input and
+     * session-id flags). Individual unsupported options still refuse
+     * through their own specs. When absent, an explicit selection refuses
+     * before spawn; bare sessions keep native behavior. */
+    readonly turnOptions?: "run";
+    /** Native passthrough tokens after hcn's bare `--` are valid on the
+     * session spawn argv, at the same placement the run grammar uses
+     * (claude: appended after the session flags). Absent means every
+     * tail refuses before spawn instead of being dropped or ignored. */
+    readonly passthrough?: LaunchPassthrough;
   } | null;
   /** Streaming is a property of the INVOCATION, not the harness: each pin
    * names the flag set that unlocks a granularity, checked in order, first
