@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.6](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.5...v0.10.6) (2026-12-08)
+
+
+### Added
+
+* **session:** accept the run spawn configuration on claude (ADR 0016) ([#562](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/562)) ([578df8e](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/578df8eefab0c6a50ba87c277f157f54a44d6a9b))
+
 ## [0.10.5](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.4...v0.10.5) (2026-12-07)
 
 
