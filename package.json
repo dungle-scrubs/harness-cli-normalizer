@@ -70,6 +70,6 @@
   },
   "dependencies": {
     "@cursor/sdk": "1.5.4",
-    "koffi": "3.3.8"
+    "koffi": "3.4.1"
   }
 }
