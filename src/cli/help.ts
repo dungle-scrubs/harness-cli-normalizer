@@ -505,14 +505,15 @@ Options:
   --models                  Print installed pi provider/model pairs from
                             the registry stores as one JSON line with --json
                             (pi only; mutually exclusive with other modes)
-  --mode <mode>             Mode for --capabilities or --runtime:
-                            headless-turn | headless-session | interactive
-                            (default headless-turn)
-                            --runtime excludes interactive; headless-session requires
-                            --resume and accepts no native passthrough arguments
-                            Session preview needs no prompt; only model,
-                            effort, provider, context-window and cwd
-                            process options are accepted
+  --mode <mode>             --argv and --runtime accept headless-turn (default)
+                            or headless-session. --capabilities also accepts
+                            interactive. Session previews need no prompt.
+                            For sessions, --runtime requires --resume and
+                            refuses native passthrough.
+                            Claude session --argv also accepts --system-prompt,
+                            --append-system-prompt, --no-skills, --no-extensions,
+                            --timeout and native arguments after --.
+                            hcn validates the timeout but never forwards it.
   --prompt <text>           Prompt for argv preview
   --prompt-file <path|->    Read prompt from file
   --model <id>              Model

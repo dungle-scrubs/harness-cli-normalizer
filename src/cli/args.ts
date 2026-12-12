@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type {
   DiscoveryOptions,
+  SessionOptions,
   SessionPermissionOptions,
   TurnOptions,
 } from "../interpretation/argv.js";
@@ -237,23 +238,27 @@ export const parseTurnOptions = (values: Record<string, unknown>): ParsedTurnOpt
 export const parseSettingSourcesValue = (value: unknown): readonly string[] | undefined =>
   typeof value === "string" ? value.split(",").map((entry) => entry.trim()) : undefined;
 
-/** Parse run spellings, then select the spawn properties a session
- * carries: the permission dimensions (tools, autonomy, access, the tools
- * discovery facet) and the run spawn configuration (the system-prompt
- * pair and the other discovery facets), all rendered by the one owner a
- * one-shot turn uses. The argv builder owns descriptor validation and
- * combination refusals. */
-export const parseSessionPermissionOptions = (
+export type SessionSpawnOptions = SessionPermissionOptions &
+  Pick<SessionOptions, "systemPrompt" | "appendSystemPrompt" | "passthrough">;
+
+/** Both launch and preview use the same subset of run options. The
+ * session argv builder validates support and option combinations. */
+export const parseSessionSpawnOptions = (
   values: Record<string, unknown>,
-): SessionPermissionOptions => {
-  const turn = parseTurnOptions(values);
-  const permissions: Record<string, unknown> = {};
-  if (turn.tools !== undefined) permissions.tools = turn.tools;
-  if (turn.excludeTools !== undefined) permissions.excludeTools = turn.excludeTools;
-  if (turn.autonomy !== undefined) permissions.autonomy = turn.autonomy;
-  if (turn.access !== undefined) permissions.access = turn.access;
-  if (turn.discovery !== undefined) permissions.discovery = turn.discovery;
-  return permissions as SessionPermissionOptions;
+  passthrough: readonly string[],
+): SessionSpawnOptions => {
+  const { tools, excludeTools, autonomy, access, discovery, systemPrompt, appendSystemPrompt } =
+    parseTurnOptions(values);
+  return {
+    ...(tools !== undefined && { tools }),
+    ...(excludeTools !== undefined && { excludeTools }),
+    ...(autonomy !== undefined && { autonomy }),
+    ...(access !== undefined && { access }),
+    ...(discovery !== undefined && { discovery }),
+    ...(systemPrompt !== undefined && { systemPrompt }),
+    ...(appendSystemPrompt !== undefined && { appendSystemPrompt }),
+    ...(passthrough.length > 0 && { passthrough }),
+  };
 };
 
 /** `--resume` and `--session-id` are aliases for one session id; both at

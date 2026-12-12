@@ -1,3 +1,4 @@
+import { redactArgv } from "../execution/stream-turn.js";
 import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
@@ -6,8 +7,9 @@ import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import {
   memoryFlagOf,
   parseCommonFlags,
-  parseSessionPermissionOptions,
+  parseSessionSpawnOptions,
   parseSettingSourcesValue,
+  parseTimeoutSeconds,
   resumeIdOf,
   splitPassthrough,
 } from "./args.js";
@@ -51,6 +53,15 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   "setting-sources",
 ]);
 
+// ADR 0016 launch options apply only to plain previews of run-style sessions.
+const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
+  "system-prompt",
+  "append-system-prompt",
+  "no-skills",
+  "no-extensions",
+  "timeout",
+]);
+
 /** Session startup has no prompt and uses no launch-only defaults. */
 export async function inspectSessionRuntime(
   harness: HarnessDescriptor,
@@ -80,12 +91,14 @@ export async function inspectSessionRuntime(
   const wantRuntime = values.runtime === true;
   const wantArgv = values.argv === true;
   if (!wantRuntime && !wantArgv) return false;
-  const unsupported = Object.keys(values).filter((key) => !SESSION_PREVIEW_OPTIONS.has(key));
-  if (
-    unsupported.length ||
-    parsed.positionals.length ||
-    splitPassthrough(args).passthrough.length
-  ) {
+  const allowSpawn = !wantRuntime && harness.sessionMode?.turnOptions === "run";
+  const allowTail = !wantRuntime && harness.sessionMode?.passthrough === "after-argv";
+  const { passthrough } = splitPassthrough(args);
+  const unsupported = Object.keys(values).filter(
+    (key) =>
+      !SESSION_PREVIEW_OPTIONS.has(key) && !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
+  );
+  if (unsupported.length || parsed.positionals.length || (passthrough.length > 0 && !allowTail)) {
     refuse(
       {
         issue: "invalid-option-value",
@@ -143,11 +156,9 @@ export async function inspectSessionRuntime(
   }
   const cwd = typeof values.cwd === "string" ? values.cwd : undefined;
   try {
-    // issue #443: the permission dimensions a session spawn accepts,
-    // through the same parser and the same renderers a one-shot turn
-    // uses. The toolMap the config tiers carry is merged (project over
-    // user) exactly as the run path merges it.
-    const permissions = parseSessionPermissionOptions(values);
+    const spawn = parseSessionSpawnOptions(values, passthrough);
+    // hcn enforces the deadline. Validate it without adding a native flag.
+    if (values.timeout !== undefined) parseTimeoutSeconds(values.timeout);
     const settingSources = parseSettingSourcesValue(values["setting-sources"]);
     const userConfig = loadUserConfig()?.config;
     const projectConfig = loadProjectConfig()?.config;
@@ -165,17 +176,28 @@ export async function inspectSessionRuntime(
       contextWindow:
         typeof values["context-window"] === "string" ? Number(values["context-window"]) : undefined,
       ...(settingSources === undefined ? {} : { settingSources }),
-      ...permissions,
+      ...spawn,
       ...(toolMap === undefined ? {} : { toolMap }),
     });
     const resolved = resolveSessionMemory(memoryFlagOf(values), {
       project: projectConfig,
       user: userConfig,
     });
-    const turnEnv = buildTurnEnv(harness, { memory: resolved.memory }, "launch");
+    // Only the profile default may fall back to native memory settings.
+    const useNativeMemory =
+      !wantRuntime && resolved.tier === "profile" && harness.turnOptions.memory === undefined;
+    const turnEnv = useNativeMemory
+      ? {}
+      : buildTurnEnv(harness, { memory: resolved.memory }, "launch");
     const launchEnv = resolveLaunchEnvironment(harness, userConfig, process.env);
     writeProvenance(harness.name, launchEnv.provenance, []);
-    process.stderr.write(`provenance: memory = ${resolved.memory} (${resolved.tier})\n`);
+    if (!useNativeMemory) {
+      process.stderr.write(`provenance: memory = ${resolved.memory} (${resolved.tier})\n`);
+    } else {
+      process.stderr.write(
+        `divergence: profile "memory" not expressible on ${harness.name}; harness default applies\n`,
+      );
+    }
     if (Object.keys(turnEnv).length > 0) {
       process.stderr.write(
         `env: ${Object.entries(turnEnv)
@@ -183,16 +205,17 @@ export async function inspectSessionRuntime(
           .join(" ")}\n`,
       );
     }
-    process.stderr.write(`argv: ${argv.join(" ")}\n`);
+    const redacted = redactArgv(argv);
+    process.stderr.write(`argv: ${redacted.join(" ")}\n`);
     if (wantRuntime) {
       process.stdout.write(
-        `${JSON.stringify({ v: 1, argvKind: "redacted-preview", argv, ...(await runtimeCompatibility(harness, { cwd, env: { ...launchEnv.env, ...turnEnv } })) })}\n`,
+        `${JSON.stringify({ v: 1, argvKind: "redacted-preview", argv: redacted, ...(await runtimeCompatibility(harness, { cwd, env: { ...launchEnv.env, ...turnEnv } })) })}\n`,
       );
       return true;
     }
     // The plain preview is the argv array, like the turn preview: the
     // diagnostics go to stderr, stdout carries the argv alone.
-    process.stdout.write(`${JSON.stringify(argv)}\n`);
+    process.stdout.write(`${JSON.stringify(redacted)}\n`);
   } catch (error) {
     if (error instanceof ConfigError) {
       refuse(configRefusal(error), wantJson);

@@ -45,6 +45,7 @@ for (const runtime of runtimes) {
         "--",
         "--restricted",
         "--no-session-persistence",
+        "--help",
       ],
       { binaries: ["claude"] },
     );
@@ -60,9 +61,11 @@ for (const runtime of runtimes) {
     expect(argv.filter((token) => token === "--setting-sources")).toHaveLength(1);
     expect(flagValue(argv, "--setting-sources")).toBe("project");
     expect(argv).toContain("--disable-slash-commands");
-    // The tail rides verbatim after the session flags.
+    // The tail rides verbatim after the session flags. A --help in the
+    // tail is the harness's own flag, never hcn's help request.
     expect(argv.indexOf("--restricted")).toBeGreaterThan(argv.indexOf("--system-prompt"));
-    expect(argv.at(-1)).toBe("--no-session-persistence");
+    expect(argv.slice(-3)).toEqual(["--restricted", "--no-session-persistence", "--help"]);
+    expect(result.stdout).not.toContain("hcn session");
   });
 
   test(`${runtime}: an empty system prompt on a session refuses like it does on a run`, () => {

@@ -205,7 +205,7 @@ test.each([
   [
     "inspect",
     "claude",
-    "--argv",
+    "--runtime",
     "--mode",
     "headless-session",
     "--timeout",
@@ -412,10 +412,26 @@ const OTHER_REFUSALS: ReadonlyArray<{
     stderr: "Persistent session runtime inspection requires a valid --resume ID\n",
   },
   {
-    name: "--argv session preview with an unsupported option",
-    args: ["inspect", "claude", "--argv", "--mode", "headless-session", "--timeout", "5"],
+    // The plain preview accepts the run spawn configuration and the wall
+    // clock (ADR 0016); the runtime report keeps its narrower rule.
+    name: "--runtime session preview with an unsupported option",
+    args: ["inspect", "claude", "--runtime", "--mode", "headless-session", "--timeout", "5"],
     issue: "invalid-option-value",
     stderr: "Unsupported persistent session preview options: timeout\n",
+  },
+  {
+    name: "--argv with an invalid mode",
+    args: ["inspect", "claude", "--argv", "--mode", "interactive", "--prompt", "x"],
+    issue: "invalid-option-value",
+    supported: ["headless-turn", "headless-session"],
+    stderr: "invalid argv mode: interactive\nsupported: headless-turn, headless-session\n",
+  },
+  {
+    name: "--argv session preview with a fractional timeout",
+    args: ["inspect", "claude", "--argv", "--mode", "headless-session", "--timeout", "1.5"],
+    issue: "invalid-option-value",
+    stderr:
+      'invalid value for option "timeout" (1.5); supported: whole seconds, >= 0 (0 disables) - use a supported value instead\nsupported: whole seconds, >= 0 (0 disables)\n',
   },
   {
     name: "--argv session preview on a harness without a session mode",

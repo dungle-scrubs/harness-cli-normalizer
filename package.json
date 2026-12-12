@@ -46,6 +46,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:bun": "bun test --timeout=20000",
+    "test:oracles": "oracle-gaps --package . --config test/oracles/vitest.oracle.config.ts --source src/cli/inspect.ts,src/cli/inspect-session.ts,src/cli/refuse.ts,src/cli/session-json.ts,src/execution/open-session.ts,src/interpretation/vocabulary.ts --seed 121226 --pool forks",
     "test:mutation": "pnpm test:mutation:failure && pnpm test:mutation:argv && pnpm test:mutation:content && pnpm test:mutation:session-input",
     "test:mutation:argv": "stryker run --mutate src/interpretation/argv.ts",
     "test:mutation:content": "stryker run --mutate src/interpretation/content.ts,src/interpretation/cursor-tool-outcome.ts",
@@ -63,7 +64,9 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@stryker-mutator/core": "10.1.1",
+    "@tanstack/oracles": "^0.0.6",
     "@types/node": "^26.6.5",
+    "fast-check": "^4.11.0",
     "lefthook": "^2.2.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

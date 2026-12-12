@@ -9,7 +9,7 @@
  * rather than shadowing the runner's delivery order.
  */
 import { createInterface } from "node:readline/promises";
-import type { FailureSummary } from "../execution/failure.js";
+import { type FailureSummary, isLimitFailure } from "../execution/failure.js";
 import type { SessionHandle, SessionSendResult } from "../execution/open-session.js";
 import { isSessionTurn, SessionClosedError } from "../execution/open-session.js";
 import type { SessionApprovalAnswer } from "../execution/session-approval-tracker.js";
@@ -203,6 +203,20 @@ const parseCommand = (line: string): ParsedCommand => {
   return { malformed: `unknown op ${JSON.stringify(rec.op)}` };
 };
 
+/** A session limit persists across turns. A later ordinary failure
+ * belongs to its own turn and cannot explain a limit close. */
+const pickCloseFailure = (
+  info: CloseInfo,
+  lastFailure: FailureSummary | undefined,
+  latestLimitFailure: FailureSummary | undefined,
+): FailureSummary | undefined => {
+  if (info.cause === "limit") {
+    if (info.failure !== undefined && isLimitFailure(info.failure)) return info.failure;
+    if (latestLimitFailure !== undefined) return latestLimitFailure;
+  }
+  return info.failure ?? lastFailure;
+};
+
 export const runJsonSession = async (a: JsonSessionArgs): Promise<number> => {
   const rawWrite = a.write ?? ((line: string) => process.stdout.write(line));
   const onDrain = a.onDrain ?? ((fn: () => void) => process.stdout.once("drain", fn));
@@ -264,11 +278,10 @@ export const runJsonSession = async (a: JsonSessionArgs): Promise<number> => {
   };
   await emit(header);
 
-  // Shared between the pumps: the last question asked, whether the last turn
-  // ended awaiting an answer, and the last failure seen (for closed.failure).
   let lastQuestion = "";
   let awaitingAnswer = false;
   let lastFailure: FailureSummary | undefined;
+  let latestLimitFailure: FailureSummary | undefined;
 
   const stdoutPump = (async () => {
     for await (const turn of a.handle.turns) {
@@ -295,7 +308,10 @@ export const runJsonSession = async (a: JsonSessionArgs): Promise<number> => {
         if (ev.kind === "question") lastQuestion = ev.question;
         if (ev.kind === "done") {
           awaitingAnswer = ev.cause === "awaiting-input";
-          if (ev.failure !== undefined) lastFailure = ev.failure;
+          if (ev.failure !== undefined) {
+            lastFailure = ev.failure;
+            if (isLimitFailure(ev.failure)) latestLimitFailure = ev.failure;
+          }
         }
         if (ev.kind === "failure") lastFailure = ev;
         await emit(ev);
@@ -543,8 +559,7 @@ export const runJsonSession = async (a: JsonSessionArgs): Promise<number> => {
   }
 
   const info = a.getCloseInfo();
-  // The session failure wins over the last turn failure.
-  const failure: FailureSummary | undefined = info.failure ?? lastFailure;
+  const failure = pickCloseFailure(info, lastFailure, latestLimitFailure);
   const closed: SessionClosedEvent = {
     kind: "closed",
     exitCode: info.exitCode,

@@ -185,11 +185,12 @@ including supported persistent sessions. Older builds can still reject version
 drift; read the operation result. Native execution can fail even after admission.
 No admission result proves that the native session exists
 or contains the caller's expected context. Recheck before each new process.
-For persistent resume, add `--mode headless-session`; this uses session
-argv and requires a resume ID. It needs no prompt. Only model, effort,
-provider, and working folder are accepted for that preview. Unsupported
-turn options, environment overrides, interactive mode, and persistent
-passthrough are refused. Runtime inspection is mutually exclusive with
+For persistent resume, add `--mode headless-session` to `--runtime`. Supply
+`--resume <id>`. No prompt is needed. Session runtime inspection refuses
+environment overrides, system prompts, discovery flags for extensions and
+skills, timeout and native passthrough. Both `--runtime` and `--argv` accept
+only `headless-turn` (default) and `headless-session`. An invalid mode exits 2.
+Runtime inspection is mutually exclusive with
 `--capabilities`. Its argv is labelled `redacted-preview`, not an executable
 command. The version probe has bounded time and output.
 
@@ -627,6 +628,10 @@ fields mean the build does not advertise these controls.
 | exit codes | 0 `closed.cause` clean, 1 any other harness or session outcome, 2 refusal before the stream opens, 4 hcn internal crash (an `internal` failure and `closed` with cause `crash`; an hcn bug - report it, do not retry or reroute). A refusal still writes `failure` + `closed cause=failed` on stdout (prose to stderr); a spawn failure writes a `transport` failure + the same `closed`, exit 1. The exit code is set after the terminal line flushes. EPIPE on stdout: hcn closes the session (grace, then signal) and exits 1 |
 | flags | `--stall <s>` per-turn inactivity budget (0 disables, no default; expiry ends the turn `stall` and closes the session `stall`); `--timeout <s>` (ADR 0016) the run flag as a whole-session wall clock - same parsing (whole seconds, 0 disables) and config tiers as run, armed once at open, never paused by an approval wait; expiry ends the session the way a stall does (`done`/`closed` cause `stall`, failure class `timeout`, log reason `session-deadline`, exit 1); `--provider` pi only, same validation as run; `--agent <name>` claude, antigravity, and pi (extension-verified at open), rendered at spawn exactly as run renders it; `--effort <v>` (>= 0.6.0) validated against the ladder for the picked `--model` exactly as on run - no default, the harness's own effort applies without it; `--skills <a,b>` (issue #332) the run allowlist at session spawn through the same resolution and render, holding across every turn, antigravity refusing exit 2 before spawn; `--model` renders per harness (codex sessions take `-c model=<id>` - app-server has no `--model` flag - and sessions render no sandbox flag, so codex's own sandbox default applies). Claude and Pi accept explicit `--tools`, `--exclude-tools`, `--no-tools`, `--autonomy`/`--no-autonomy`, and `--access read|write` at spawn through the run renderers. Pi refuses `--autonomy`; Claude refuses `--no-tools`, as on run. The run spawn configuration (ADR 0016, claude only, its session grammar is the run print grammar): `--system-prompt`, `--append-system-prompt` (same validation; empty text refuses), `--no-extensions` and `--no-skills` (the run spellings; the extensions facet pins the same `--setting-sources project` pair the session default renders, so it emits once, and it refuses together with an explicit `--setting-sources`), and native args after `--` appended verbatim to the session argv. Other session harnesses refuse these exit 2. `--write`/`--no-write`, `--shell`/`--no-shell`, `--sandbox`, and `--isolation` remain run-only. Refusals exit 2 with a typed failure instead of dropping the setting |
 
+When Pi closes with `limit`, read `closed.failure` for the latest limit
+failure. A later refusal for another reason appears on its own `done`
+without replacing that summary.
+
 Session permission controls apply to every turn in that process. Repeat the
 controls on `--resume`; hcn stores no permission policy across processes.
 Bare sessions keep native tool and autonomy defaults. Tool names use the
@@ -639,7 +644,13 @@ Preview the effective session spawn without a model call:
 ```sh
 hcn inspect pi --argv --mode headless-session --tools read --no-autonomy
 hcn inspect claude --argv --mode headless-session --access read --resume <uuid>
+hcn inspect claude --argv --mode headless-session --no-skills --timeout 60 -- --no-session-persistence
 ```
+
+Plain Claude session previews accept both system prompt flags, `--no-skills`,
+`--no-extensions` and native arguments after `--`. hcn validates `--timeout`
+in whole seconds (0 disables it) and omits it from the native argv.
+Cursor and Antigravity previews report on stderr that native memory defaults apply.
 
 A preview without an id uses a fixed placeholder UUID. `--session-id` previews
 a fresh spawn; `--resume` previews native resume. No store existence or recall

@@ -194,4 +194,108 @@ for (const runtime of runtimes) {
     expect(Array.isArray(facts.argv)).toBe(true);
     expect((facts.argv as string[]).indexOf("--resume")).toBeGreaterThan(-1);
   });
+
+  test(`${runtime}: the plain session preview accepts the run spawn configuration and the tail`, () => {
+    const result = runInspect(runtime, [
+      "claude",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--system-prompt",
+      "guide",
+      "--append-system-prompt",
+      "more text",
+      "--no-skills",
+      "--no-extensions",
+      "--timeout",
+      "5",
+      "--",
+      "--help",
+      "--transcript",
+    ]);
+    expect(result.status, result.stderr).toBe(0);
+    const argv = argvOf(result.stdout);
+    expect(flagValue(argv, "--system-prompt")).toBe("guide");
+    expect(argv).toContain("--exclude-dynamic-system-prompt-sections");
+    expect(flagValue(argv, "--append-system-prompt")).toBe("more text");
+    expect(argv).toContain("--disable-slash-commands");
+    expect(argv).not.toContain("--timeout");
+    expect(argv.slice(-2)).toEqual(["--help", "--transcript"]);
+  });
+
+  test(`${runtime}: session preview applies spawn redaction to both output streams`, () => {
+    const marker = "token=synthetic-example";
+    const result = runInspect(runtime, [
+      "claude",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--system-prompt",
+      marker,
+      "--",
+      marker,
+    ]);
+    expect(result.status, result.stderr).toBe(0);
+    const argv = argvOf(result.stdout);
+    expect(flagValue(argv, "--system-prompt")).toBe("[redacted]");
+    expect(argv.at(-1)).toBe("[redacted]");
+    expect(result.stderr).toContain("[redacted]");
+    expect(result.stderr + result.stdout).not.toContain(marker);
+  });
+
+  test(`${runtime}: an explicit unsupported memory flag still refuses`, () => {
+    const result = runInspect(runtime, [
+      "cursor",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--no-memory",
+      "--json",
+    ]);
+    expect(result.status).toBe(2);
+    expect(JSON.parse(result.stdout.split("\n")[0] ?? "")).toMatchObject({
+      kind: "failure",
+      issue: "unsupported-option",
+      option: "memory",
+    });
+  });
+
+  test(`${runtime}: cursor previews its own session form and the memory divergence`, () => {
+    const result = runInspect(runtime, ["cursor", "--argv", "--mode", "headless-session"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(argvOf(result.stdout)).toEqual(["hcn-cursor-sdk-worker"]);
+    expect(result.stderr).toContain(
+      'divergence: profile "memory" not expressible on cursor; harness default applies',
+    );
+    expect(result.stderr).not.toContain("provenance: memory");
+  });
+
+  test(`${runtime}: antigravity previews its own session form and the memory divergence`, () => {
+    const result = runInspect(runtime, ["antigravity", "--argv", "--mode", "headless-session"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(argvOf(result.stdout)).toEqual([
+      "agy",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+    ]);
+    expect(result.stderr).toContain(
+      'divergence: profile "memory" not expressible on antigravity; harness default applies',
+    );
+    expect(result.stderr).not.toContain("provenance: memory");
+  });
+
+  test(`${runtime}: a session grammar without a passthrough placement refuses the tail`, () => {
+    const result = runInspect(runtime, [
+      "codex",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--",
+      "--native",
+    ]);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain("Unsupported persistent session preview options");
+  });
 }

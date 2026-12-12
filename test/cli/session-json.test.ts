@@ -999,6 +999,48 @@ describe("issue #344: a refused pi prompt ends its turn with done then closed ex
   });
 });
 
+// A limit close explains itself with the limit that caused it: the
+// session-level limit when the runner reported one, else the LATEST
+// limit turn's failure. A later ordinary refusal never explains a limit.
+describe("a limit close carries the latest limit failure", () => {
+  test("pi: a usage limit, then a quota, then an ordinary refusal - closed carries the quota", async () => {
+    const r = rig({}, "fresh", piCli, "pi");
+    await tick();
+    const walls = ["You've hit your usage limit", "quota exceeded", "Request rejected by service"];
+    for (const [index, error] of walls.entries()) {
+      r.send({ op: "send", id: `in-${index + 1}`, text: "say hi" });
+      await tick();
+      const promptId = r.proc.lastSendRequestId();
+      r.proc.emitLine(
+        JSON.stringify({
+          command: "prompt",
+          error,
+          id: promptId,
+          success: false,
+          type: "response",
+        }),
+      );
+      await tick();
+    }
+    r.input.end();
+    const code = await r.done;
+
+    const evs = r.events();
+    const dones = evs.filter((e) => e.kind === "done") as { cause: string; failure?: unknown }[];
+    expect(dones.map((done) => done.cause)).toEqual(["limit", "limit", "failed"]);
+    expect(dones[0]?.failure).toMatchObject({ class: "usage-limit" });
+    expect(dones[1]?.failure).toMatchObject({ class: "quota" });
+    const closed = evs.at(-1) as { kind: string; cause: string; failure?: { class: string } };
+    expect(closed.kind).toBe("closed");
+    expect(closed.cause).toBe("limit");
+    // The quota is the latest limit: the ordinary refusal that followed
+    // it explains its own turn, never the limit close.
+    expect(closed.failure).toMatchObject({ class: "quota" });
+    expect(closed.failure).toEqual(dones[1]?.failure);
+    expect(code).toBe(1);
+  });
+});
+
 // Issue #345: codex's identity probe was refused (invalid config.toml).
 // The runner settles the receipt, ends the session on its own, and the CLI
 // emits closed with the failure and cause "failed".
