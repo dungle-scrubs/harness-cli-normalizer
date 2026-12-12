@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.7](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.6...v0.10.7) (2026-12-12)
+
+
+### Fixed
+
+* align session previews with launch and retain the latest limit failure ([#571](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/571)) ([d3878d8](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/d3878d83d0a2f0d05e6952a597ec7bf44c07667b))
+
+
+### Changed
+
+* the nightly harness update is a script, listed for fleetq in .fleet.yml ([#569](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/569)) ([5f08d1d](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/5f08d1de1735febd3b241e6585e0a11cb8e0e086))
+
 ## [0.10.6](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.5...v0.10.6) (2026-12-08)
 
 
