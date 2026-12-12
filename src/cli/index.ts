@@ -67,7 +67,13 @@ export const failUnknownHarness = (name: string, json = false): void => {
 };
 
 export const dispatch = async (raw: string[]): Promise<void> => {
-  strictOutput = raw[0] === "transcript" || (raw[0] === "inspect" && raw.includes("--transcript"));
+  // Keep native flags after `--` out of help and transcript dispatch.
+  const normalized =
+    raw[0] === "inspect" || raw[0] === "session"
+      ? (await import("./args.js")).splitPassthrough(raw).normalized
+      : raw;
+  strictOutput =
+    raw[0] === "transcript" || (raw[0] === "inspect" && normalized.includes("--transcript"));
   // Dispatch-level usage failures must join the output contract too: when
   // the command's own options carry --json, the pair goes to stdout even
   // though the command never ran (standards-cli: parser errors join the
@@ -144,12 +150,13 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       return;
     }
     case "inspect": {
-      if (raw.slice(1).includes("--help") || raw.slice(1).includes("-h")) {
+      const tokens = normalized.slice(1);
+      if (tokens.includes("--help") || tokens.includes("-h")) {
         const { INSPECT_HELP } = await import("./help.js");
         process.stdout.write(INSPECT_HELP);
         return;
       }
-      if (raw.includes("--transcript")) {
+      if (tokens.includes("--transcript")) {
         const { inspectTranscript } = await import("./transcript.js");
         await inspectTranscript(raw[1], raw.slice(2));
         return;
@@ -200,7 +207,8 @@ export const dispatch = async (raw: string[]): Promise<void> => {
       return;
     }
     case "session": {
-      if (raw.slice(1).includes("--help") || raw.slice(1).includes("-h")) {
+      const tokens = normalized.slice(1);
+      if (tokens.includes("--help") || tokens.includes("-h")) {
         const { SESSION_HELP } = await import("./help.js");
         process.stdout.write(SESSION_HELP);
         return;

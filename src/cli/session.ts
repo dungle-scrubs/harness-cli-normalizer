@@ -5,11 +5,7 @@ import type { FailureSummary } from "../execution/failure.js";
 import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
-import {
-  buildSessionArgv,
-  buildTurnEnv,
-  type SessionPermissionOptions,
-} from "../interpretation/argv.js";
+import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
@@ -19,9 +15,10 @@ import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
   hasHcnFlag,
-  parseSessionPermissionOptions,
+  parseSessionSpawnOptions,
   parseSettingSourcesValue,
   parseTimeoutSeconds,
+  type SessionSpawnOptions,
   splitPassthrough,
 } from "./args.js";
 import { markJsonCrashStream } from "./crash.js";
@@ -47,6 +44,10 @@ const RUN_ONLY_PERMISSION_OPTIONS: ReadonlyArray<{
   { valueKey: "sandbox", flag: "--sandbox", option: "sandbox" },
 ];
 
+/** The permission dimensions a session spawn carries. The toolMap rides
+ * the spawn only when the caller selected one of them. */
+const PERMISSION_KEYS = ["tools", "excludeTools", "autonomy", "access", "discovery"] as const;
+
 export const session = async (harnessName: string, rawArgs: string[]): Promise<void> => {
   // Decided before any refusal can fire: a refused --json session still owes
   // the stream a failure and a terminal `closed` (RFC-01 rule 3).
@@ -63,7 +64,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // the tail silently, so capture it from the raw argv here; the one
   // owner (buildSessionArgv) refuses a harness whose session grammar
   // cannot carry it, before any spawn - never a silent drop.
-  const { passthrough } = splitPassthrough(rawArgs);
+  const { normalized, passthrough } = splitPassthrough(rawArgs);
   if (h.sessionMode === null) {
     const supported = Object.values(defaultDescriptors())
       .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode !== null)
@@ -79,7 +80,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     return;
   }
 
-  if (rawArgs.includes("--help") || rawArgs.includes("-h")) {
+  if (normalized.includes("--help") || normalized.includes("-h")) {
     const { SESSION_HELP } = await import("./help.js");
     process.stdout.write(SESSION_HELP);
     return;
@@ -368,17 +369,18 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
 
   // Resolve names as on an explicit resumed run. Permission defaults and
   // floors stay out of sessions; only toolMap comes from the config tiers.
-  let sessionPermissions: SessionPermissionOptions;
+  let spawnOptions: SessionSpawnOptions;
   try {
-    const parsedPermissions = parseSessionPermissionOptions(values);
+    const parsedSpawn = parseSessionSpawnOptions(values, passthrough);
     const mergedToolMap = mergeToolMaps({
       user: userCfg?.toolMap,
       project: projectCfg?.toolMap,
     });
-    sessionPermissions =
-      Object.keys(parsedPermissions).length > 0 && Object.keys(mergedToolMap).length > 0
-        ? { ...parsedPermissions, toolMap: mergedToolMap }
-        : parsedPermissions;
+    const hasPermission = PERMISSION_KEYS.some((key) => parsedSpawn[key] !== undefined);
+    spawnOptions =
+      hasPermission && Object.keys(mergedToolMap).length > 0
+        ? { ...parsedSpawn, toolMap: mergedToolMap }
+        : parsedSpawn;
   } catch (err) {
     if (!(err instanceof ArgvRefusalError)) throw err;
     const { refusalOf, refuse } = await import("./refuse.js");
@@ -389,7 +391,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // memory resolution (ratified 2026-08-26): arg > project > user > profile
   // default (false - sessions spawn memory-off like bare runs). Divergence
   // on a harness without a memory spec is reported, never refused (no
-  // session-mode harness lacks one today; the guard stays generic).
+  // memory switch exists on Cursor or Antigravity).
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
   const { memory, tier: memoryTier } = resolveSessionMemory(memoryArg, {
@@ -564,18 +566,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     ...(skills !== undefined ? { skills } : {}),
     ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
     ...(settingSources === undefined ? {} : { settingSources }),
-    // The run spawn configuration a claude session accepts: the
-    // system-prompt pair and the native passthrough tail, validated and
-    // rendered by the one owners a one-shot turn uses (buildSessionArgv
-    // refuses every other session harness before spawn).
-    ...(values["system-prompt"] !== undefined
-      ? { systemPrompt: String(values["system-prompt"]) }
-      : {}),
-    ...(values["append-system-prompt"] !== undefined
-      ? { appendSystemPrompt: String(values["append-system-prompt"]) }
-      : {}),
-    ...(passthrough.length > 0 ? { passthrough } : {}),
-    ...sessionPermissions,
+    ...spawnOptions,
   };
   // Validate before extension probes, which themselves spawn a native process.
   try {

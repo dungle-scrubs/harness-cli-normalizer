@@ -856,7 +856,9 @@ as hcn 0.9.8 emitted them for one send:
   takes limit precedence: that refusal ends its turn `done` cause
   `limit` carrying the failure, and the session closes `limit` and hcn exits 1;
   the session-level limit cause, once set, persists even if later turns
-  succeed.
+  succeed. When Pi closes with `limit`, `closed.failure` reports the latest
+  limit failure. A later ordinary refusal keeps its own `done.failure`
+  without replacing the limit on `closed`.
 
 stdin carries one command per line (blank lines are ignored):
 
@@ -1545,13 +1547,23 @@ The native operation can still fail on changed flags, protocol, or session state
 No admission result proves session existence or
 recall. Pass the same working folder and options as the intended turn.
 
-For persistent startup use `--argv --mode headless-session`, optionally with
-`--resume <session-id>` or `--session-id <session-id>`. With no id, the argv
-preview uses a fixed placeholder UUID. It needs no prompt and accepts model,
-effort, provider, cwd, and the session permission controls below. Environment
-overrides, native passthrough, and other unsupported process options refuse.
-`--runtime --mode headless-session --resume <session-id>` uses the same
-session argv renderer and retains its requirement for an explicit resume id.
+`--argv` and `--runtime` accept only `headless-turn` (the default) and
+`headless-session`. An unsupported mode exits 2 before hcn plans a turn.
+
+For persistent startup use `--argv --mode headless-session`. It needs no
+prompt. Use `--resume <id>` to preview a resume or `--session-id <id>` to
+preview a fresh session. The preview uses a fixed placeholder UUID if you
+omit both. It does not check the session store. The preview accepts model,
+effort, provider, cwd and the session permission controls below where
+supported. Cursor and Antigravity use their native memory defaults and
+report the difference on stderr.
+
+Claude session previews also accept `--system-prompt`, `--append-system-prompt`,
+`--no-skills`, `--no-extensions` and native arguments after `--`. The preview
+validates `--timeout` in whole seconds (0 disables it). hcn owns the timer,
+so the timeout never appears in the native argv. These extra options apply
+only to plain `--argv`. Session `--runtime` requires an explicit `--resume <id>`.
+Neither session preview accepts `--env`.
 
 ### Session permission controls
 

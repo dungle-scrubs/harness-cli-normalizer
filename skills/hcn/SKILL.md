@@ -162,8 +162,8 @@ by the next message (`{"op":"answer"}` on the `--json` machine surface). On a Cl
 `--native-approvals` also forwards permission requests, questions and plan approvals to you as
 `approval-request` events; on pi, each extension `select` or `input` dialog and the marked
 `[hcn-question]` editor ([approvals](references/reference.md#session-native-approvals)).
-A Claude session also takes hcn run's spawn configuration (system prompt, discovery facets, `--timeout`, native args after `--`); other session
-harnesses refuse exit 2 ([flags](references/reference.md#flag-table)). Take the live channel when you have it; the run/resume protocol is the baseline.
+Use the live channel when available. For Claude, `hcn inspect claude --argv --mode headless-session` previews the system prompt flags,
+`--no-skills`, `--no-extensions` and native args after `--`. hcn handles [`--timeout`](references/reference.md#flag-table) itself.
 
 ## When a flag refuses
 

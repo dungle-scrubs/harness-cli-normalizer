@@ -122,6 +122,19 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
     return;
   }
   if (values.argv === true || values.runtime === true) {
+    // Reject an unknown mode before printing any turn diagnostics.
+    const mode = parsed.values.mode ?? "headless-turn";
+    if (mode !== "headless-turn" && mode !== "headless-session") {
+      refuse(
+        {
+          message: `invalid ${values.runtime === true ? "runtime" : "argv"} mode: ${String(mode)}`,
+          issue: "invalid-option-value",
+          supported: ["headless-turn", "headless-session"],
+        },
+        values.json === true,
+      );
+      return;
+    }
     // issue #443: a session preview goes through the SESSION builder, so
     // the previewed argv is the argv a session would spawn - the same
     // owner the spawn uses. --runtime with --mode headless-session keeps
@@ -136,18 +149,6 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
     }
     writePlanDiagnostics(h, outcome.plan, "argv");
     if (values.runtime === true) {
-      const mode = parsed.values.mode ?? "headless-turn";
-      if (mode !== "headless-turn" && mode !== "headless-session") {
-        refuse(
-          {
-            message: `invalid runtime mode: ${String(mode)}`,
-            issue: "invalid-option-value",
-            supported: ["headless-turn", "headless-session"],
-          },
-          values.json === true,
-        );
-        return;
-      }
       const argv = outcome.plan.redactedArgv;
       process.stdout.write(
         `${JSON.stringify({ v: 1, argvKind: "redacted-preview", argv, ...(await runtimeCompatibility(h, outcome.plan.options)) })}\n`,
