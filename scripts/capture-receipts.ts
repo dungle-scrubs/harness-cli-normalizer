@@ -30,6 +30,7 @@ export const coveredDirectories = [
   "codex-0.172.0",
   "codex-0.173.0",
   "codex-0.174.0",
+  "codex-0.177.3",
   "antigravity-1.5.13",
   "pi-1.6.0",
   "pi-1.7.0",
@@ -1244,6 +1245,18 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     transform: snapshot,
   },
   { file: "codex-0.174.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  {
+    file: "codex-0.177.3/models.rpc.ndjson",
+    scenario: "app-server/model-list",
+    source: "codex-1773/app-server/models.rpc.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "codex-0.177.3/models-all.rpc.ndjson",
+    scenario: "app-server/model-list-include-hidden",
+    source: "codex-1773/app-server/models-all.rpc.ndjson",
+    transform: { kind: "copied" },
+  },
   {
     file: "pi-1.4.0/fresh.ndjson",
     scenario: "seven/01",

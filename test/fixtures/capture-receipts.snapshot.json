@@ -2678,6 +2678,34 @@
       "source": null
     },
     {
+      "file": "codex-0.177.3/models.rpc.ndjson",
+      "harness": "codex",
+      "version": "0.177.3",
+      "scenario": "app-server/model-list",
+      "transform": "copied",
+      "sha256": "2b9f5f58118318981c4701e1954708ff0c19a32bacd5c0c05af9b8d2e77c4c31",
+      "bytes": 10853,
+      "source": {
+        "sha256": "2b9f5f58118318981c4701e1954708ff0c19a32bacd5c0c05af9b8d2e77c4c31",
+        "bytes": 10853,
+        "lines": 1
+      }
+    },
+    {
+      "file": "codex-0.177.3/models-all.rpc.ndjson",
+      "harness": "codex",
+      "version": "0.177.3",
+      "scenario": "app-server/model-list-include-hidden",
+      "transform": "copied",
+      "sha256": "d3cb662e086f5f8c1ad045748ff34a8fa797c9285db7ddf53b0453be633c88ff",
+      "bytes": 15836,
+      "source": {
+        "sha256": "d3cb662e086f5f8c1ad045748ff34a8fa797c9285db7ddf53b0453be633c88ff",
+        "bytes": 15836,
+        "lines": 1
+      }
+    },
+    {
       "file": "pi-1.4.0/fresh.ndjson",
       "harness": "pi",
       "version": "1.4.0",
