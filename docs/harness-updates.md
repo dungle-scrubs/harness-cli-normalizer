@@ -40,6 +40,28 @@ An update is a verification trigger, not proof of incompatibility. If a native
 operation fails, retain its output and identify the changed interface before
 editing a descriptor. An unchanged version is not proof that an operation works.
 
+## Nightly Codex catalog and hcn installation
+
+Fleet runs `bun scripts/nightly-hcn.ts --upgrade` after the harness upgrades
+on the Mini, even if a harness failed. Omit `--upgrade` to preview both checks
+without changing the installation or writing a request.
+
+- Each night, compare the visible models in `codex debug models` with the
+  checkout's Codex descriptor, even when the CLI version stayed the same.
+  New IDs appear in the job output and in
+  `~/.local/state/hcn-nightly-harness-update/codex-models.md` (under
+  `XDG_STATE_HOME` when set). Verify the IDs and their supported efforts
+  before adding them. A successful check with no additions clears the
+  request. A failed lookup leaves the previous request in place.
+- Check the existing npm-global `hcn` on PATH against the package's
+  `latest` tag. Install a newer stable version into the same prefix and
+  verify it with `hcn --version`. The job leaves linked checkouts and
+  mise-managed installs alone.
+
+Either check can fail the job without preventing the other check from running.
+Finding a new model counts as a successful check. Installing a release only
+enables models already supported by that release.
+
 ## Re-verify the declared contracts
 
 Run both live suites with `SMOKE_HARNESS`, `SMOKE_MODEL`, `SMOKE_CWD`, and distinct

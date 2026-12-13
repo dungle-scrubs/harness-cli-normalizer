@@ -140,6 +140,43 @@ function runJob(options: Options) {
   };
 }
 
+describe("Fleet nightly entry point", () => {
+  const entry = fileURLToPath(new URL("../../scripts/nightly-harness-update.sh", import.meta.url));
+  const run = () =>
+    spawnSync("/bin/sh", [entry], { cwd: dir, encoding: "utf8", env: { PATH: dir } });
+
+  it("stops before both upgrades when checkout preparation fails", () => {
+    fake("git", 'if [ "$1" = branch ]; then echo main; else exit 1; fi');
+    fake("pnpm", "echo unexpected");
+    fake("bun", "echo unexpected");
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
+  });
+
+  it.each([
+    [0, 0, 0],
+    [7, 0, 7],
+    [0, 1, 1],
+    [7, 1, 7],
+  ])("runs both checks and keeps the first failure (%i, %i)", (harness, hcn, status) => {
+    fake("git", 'if [ "$1" = branch ]; then echo main; fi');
+    fake("pnpm", "exit 0");
+    fake(
+      "bun",
+      `echo "$*"
+if [ "$1" = scripts/nightly-harness-update.ts ]; then exit ${harness}; fi
+exit ${hcn}`,
+    );
+    const result = run();
+    expect(result.stdout.trim().split("\n")).toEqual([
+      "scripts/nightly-harness-update.ts --upgrade",
+      "scripts/nightly-hcn.ts --upgrade",
+    ]);
+    expect(result.status).toBe(status);
+  });
+});
+
 describe("nightly harness update", () => {
   it.each([
     ["installed version", { installed: null }, "installed version could not be read"],
