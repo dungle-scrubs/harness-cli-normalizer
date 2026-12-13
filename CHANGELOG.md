@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.8](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.7...v0.10.8) (2026-12-13)
+
+
+### Fixed
+
+* accept gpt-6.3-astra in Codex ([#574](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/574)) ([3725cab](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/3725cab2344e179f3cd8c326f51fc16ac8846bdd))
+
+
+### Changed
+
+* detect new Codex models and update the installed hcn nightly ([#572](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/572)) ([ff2b2c1](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/ff2b2c1295ca14e0490ecc23d3a84c335f1d8c83))
+
 ## [0.10.7](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.6...v0.10.7) (2026-12-12)
 
 
