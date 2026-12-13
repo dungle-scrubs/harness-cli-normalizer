@@ -125,22 +125,12 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--yolo" },
   vocabulary: {
     modelFlag: "--model",
-    // Current native roster and effort probes: test/fixtures/codex-0.174.0
-    // (2026-12-04). The 0.174.0 catalog is identical to the 0.173.0 one: the
-    // visible set is the eight models gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra,
-    // gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna and gpt-5.6-luna;
-    // gpt-reserve, gpt-5.6-sol, gpt-5.6-terra and codex-auto-review stay hidden
-    // (gpt-5.6-sol and gpt-5.6-terra moved there in 0.173.0, still offered
-    // through includeHidden, same ladders), and the per-model ladders are
-    // unchanged (the 6.2/6.1/6 generation and gpt-5.6-sol/terra carry low..max
-    // plus ultra; gpt-6-luna and gpt-5.6-luna stop at max). Hidden models stay
-    // selectable, so the curated roster keeps them. The catalog omits gpt-5.5
-    // from both its visible and includeHidden lists (0.162.1 showed it hidden
-    // with a 2026-10-14 retirement date), but that model's historical ladder -
-    // captured native on 0.160.0 - stays so older compatible codex installs
-    // keep working. Native "ultra" and "none" remain outside hcn's closed
-    // effort vocabulary; the curated ladders stop at max.
+    // The 0.177.3 model/list captures add gpt-6.3-astra. Its native ultra
+    // and persistent efforts fall outside hcn's closed vocabulary.
+    // Keep hidden gpt-5.6-sol/terra and the historical 0.160.0 ladder for
+    // gpt-5.5 so older Codex installs can still select them.
     models: [
+      "gpt-6.3-astra",
       "gpt-6.2-sol",
       "gpt-6.2-astra",
       "gpt-6.1-terra",
@@ -157,6 +147,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     efforts: ["minimal", "low", "medium", "high", "xhigh", "max"],
     // Codex constrains ladders per model generation (v1 registry).
     effortsByModel: {
+      "gpt-6.3-astra": ["low", "medium", "high", "xhigh", "max"],
       // https://developers.openai.com/api/docs/models/gpt-6-astra (2026-09-06);
       // the 0.171.0 catalog lists the same ladder for the 6.2 generation.
       "gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max"],

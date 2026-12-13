@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { validateEffort } from "../../src/interpretation/vocabulary.js";
+import { validateEffort, validateModel } from "../../src/interpretation/vocabulary.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 
 const read = (file: string): string =>
@@ -22,10 +22,19 @@ test("Codex retains historical effort contracts and matches the current native l
   expect(validateEffort(codexCli, "minimal", "gpt-5.5").ok).toBe(false);
   expect(validateEffort(codexCli, "max", "gpt-5.5").ok).toBe(false);
   expect(validateEffort(codexCli, "ultra", "gpt-6.1-sol").ok).toBe(false);
-  const readCurrent = (file: string): string =>
-    readFileSync(new URL(`../fixtures/codex-0.174.0/${file}`, import.meta.url), "utf8");
-  const roster = JSON.parse(readCurrent("models-all.rpc.ndjson")).result.data;
-  const visible = JSON.parse(readCurrent("models.rpc.ndjson")).result.data;
+  const readCatalog = (file: string): string =>
+    readFileSync(new URL(`../fixtures/codex-0.177.3/${file}`, import.meta.url), "utf8");
+  const roster = JSON.parse(readCatalog("models-all.rpc.ndjson")).result.data;
+  const visible = JSON.parse(readCatalog("models.rpc.ndjson")).result.data;
+  const astra = "gpt-6.3-astra";
+  expect(validateModel(codexCli, astra)).toEqual({ ok: true, id: astra });
+  expect(codexCli.vocabulary.effortsByModel?.[astra]).toEqual([
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+  ]);
   // The 0.165.0 catalog omitted gpt-5.5 (visible and hidden); the descriptor
   // retains its historical ladder for older compatible codex installs.
   // The catalog is not demanded to equal the descriptor: the legacy model
@@ -42,16 +51,17 @@ test("Codex retains historical effort contracts and matches the current native l
   // catalog - visible or hidden, since the 0.173.0 and 0.174.0 catalogs list
   // gpt-5.6-sol and gpt-5.6-terra as hidden while keeping them selectable -
   // and the curated effort ladder matches the native one.
+  const nativeOnly = ["ultra", "persistent", "none"];
   for (const model of codexCli.vocabulary.models.filter((entry) => entry !== "gpt-5.5")) {
     const entry = roster.find((candidate: { model: string }) => candidate.model === model);
     expect(entry, `${model} must be in the native roster`).toBeDefined();
     const efforts: string[] = entry.supportedReasoningEfforts
       .map((level: { reasoningEffort: string }) => level.reasoningEffort)
-      .filter((effort: string) => effort !== "ultra" && effort !== "none");
+      .filter((effort: string) => !nativeOnly.includes(effort));
     expect([...(codexCli.vocabulary.effortsByModel?.[model] ?? [])].sort()).toEqual(
       [...efforts].sort(),
     );
-    for (const effort of [...codexCli.vocabulary.efforts, "ultra", "none"]) {
+    for (const effort of [...codexCli.vocabulary.efforts, ...nativeOnly]) {
       const result = validateEffort(codexCli, effort, model);
       if (efforts.includes(effort)) {
         expect(result).toEqual({ ok: true, id: effort });
@@ -60,12 +70,8 @@ test("Codex retains historical effort contracts and matches the current native l
       }
     }
   }
-  // The 0.171.0 roster added the 6.2 generation and listed gpt-6.1-terra
-  // (its second catalog sighting since 0.165.0), so all three are curated
-  // now; the 0.173.0 catalog moved gpt-5.6-sol and gpt-5.6-terra from the
-  // visible list to hidden and the 0.174.0 catalog keeps that split, and
-  // the native catalog is the evidence.
   expect(visible.map((entry: { model: string }) => entry.model)).toEqual([
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gpt-6.2-astra",
     "gpt-6.1-terra",
@@ -95,7 +101,12 @@ test("Codex retains historical effort contracts and matches the current native l
     hidden: true,
     upgradeInfo: { retirementAt: 1792004400 },
   });
-  const source = JSON.parse(readCurrent("version-source.snapshot.json"));
+  const source = JSON.parse(
+    readFileSync(
+      new URL("../fixtures/codex-0.174.0/version-source.snapshot.json", import.meta.url),
+      "utf8",
+    ),
+  );
   expect(source.version).toBe(codexCli.verifiedAgainst);
   // The homebrew cask and npm latest both reached 0.174.0 by capture time, so
   // the installed version and the published latest agree at this anchor.
