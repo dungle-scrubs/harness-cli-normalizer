@@ -89,6 +89,15 @@ for (const runtime of runtimes) {
     expect(conflict.stderr).toContain("refuses --mode after --");
   });
 
+  test(`${runtime}: the session preview accepts the question mode a session launch takes`, () => {
+    const base = ["pi", "--argv", "--mode", "headless-session", "--model", "fixture/model"];
+    const plain = runInspect(runtime, base);
+    const withQuestions = runInspect(runtime, [...base, "--questions", "none"]);
+    expect(plain.status, plain.stderr).toBe(0);
+    expect(withQuestions.status, withQuestions.stderr).toBe(0);
+    expect(argvOf(withQuestions.stdout)).toEqual(argvOf(plain.stdout));
+  });
+
   test(`${runtime}: the session preview names the placeholder id when none is given`, () => {
     const result = runInspect(runtime, ["claude", "--argv", "--mode", "headless-session"]);
     expect(result.status, result.stderr).toBe(0);
