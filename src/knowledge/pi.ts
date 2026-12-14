@@ -134,6 +134,20 @@ export const piCli: HarnessDescriptor = deepFreeze({
     // tool list). pi has NO unattended-run flag, so `--autonomy` still
     // refuses here exactly as it refuses on a turn.
     permissions: "run",
+    // Pi 1.10.0 RPC, verified separately from the descriptor version anchor.
+    // See .evidence/pi-closed-session/verification.md.
+    turnOptions: "run",
+    passthrough: "after-argv",
+    passthroughFlags: [
+      "-nt",
+      "-ne",
+      "-ns",
+      "-nc",
+      "-np",
+      "--no-themes",
+      "--no-mcp",
+      "--no-approve",
+    ],
   },
   output: {
     // pi -p prints plain text; --mode json emits structured v3 records

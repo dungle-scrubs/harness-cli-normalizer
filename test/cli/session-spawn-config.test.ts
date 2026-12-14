@@ -6,7 +6,7 @@
  * discovery facets, the `--timeout` wall clock and the native passthrough
  * tail all ride the session spawn with the same meaning, validation and
  * rendering as on hcn run. A session harness whose grammar is not the run
- * grammar (pi, codex, cursor, antigravity) refuses exit 2 before spawn,
+ * grammar (codex, cursor, antigravity) refuses exit 2 before spawn,
  * the same shape every other unsupported session flag refuses with.
  *
  * The timeout test runs against the real one-second clock: the fixture
@@ -97,26 +97,13 @@ for (const runtime of runtimes) {
     expect(result.stderr).toMatch(/whole seconds, >= 0/);
   });
 
-  test(`${runtime}: a pi session refuses the system prompt with exit 2, before spawn`, () => {
-    const result = runCliFixture(runtime, ["session", "pi", "--json", "--system-prompt", "x"], {
-      binaries: ["pi"],
-    });
+  test(`${runtime}: Pi refuses a conflicting native session flag before spawn`, () => {
+    const result = runCliFixture(runtime, ["session", "pi", "--json", "--", "-nt", "--no-session"]);
     expect(result.status).toBe(2);
     expect(result.spawned).toBe(false);
-    expect(result.events[0]).toMatchObject({ kind: "failure", issue: "unsupported-option" });
+    expect(result.events[0]).toMatchObject({ kind: "failure", issue: "unsupported-passthrough" });
     expect(result.events.at(-1)).toMatchObject({ kind: "closed", cause: "failed" });
-    expect(result.stderr).toMatch(/cannot express option "systemPrompt"/);
-    expect(result.stderr).toMatch(/supported: claude/);
-  });
-
-  test(`${runtime}: a pi session refuses the discovery facet with exit 2`, () => {
-    const result = runCliFixture(runtime, ["session", "pi", "--json", "--no-skills"], {
-      binaries: ["pi"],
-    });
-    expect(result.status).toBe(2);
-    expect(result.spawned).toBe(false);
-    expect(result.events[0]).toMatchObject({ kind: "failure", issue: "unsupported-option" });
-    expect(result.stderr).toMatch(/facet "skills"/);
+    expect(result.stderr).toContain("--no-session");
   });
 
   test(`${runtime}: a codex session refuses the native tail with exit 2`, () => {

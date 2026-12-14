@@ -683,9 +683,8 @@ export interface HarnessDescriptor {
     /** Run turn-option renderings are valid on session spawn: the system
      * prompt (replace and append) and the discovery facets the descriptor
      * declares render through the same owner a one-shot launch uses. The
-     * session grammar must BE the run grammar for this to hold (claude:
-     * the session argv is the print grammar plus the stream-input and
-     * session-id flags). Individual unsupported options still refuse
+     * session grammar must accept these same renderings (Claude print
+     * and Pi RPC). Individual unsupported options still refuse
      * through their own specs. When absent, an explicit selection refuses
      * before spawn; bare sessions keep native behavior. */
     readonly turnOptions?: "run";
@@ -694,6 +693,8 @@ export interface HarnessDescriptor {
      * (claude: appended after the session flags). Absent means every
      * tail refuses before spawn instead of being dropped or ignored. */
     readonly passthrough?: LaunchPassthrough;
+    /** When present, every tail token must be one of these standalone switches. */
+    readonly passthroughFlags?: readonly string[];
   } | null;
   /** Streaming is a property of the INVOCATION, not the harness: each pin
    * names the flag set that unlocks a granularity, checked in order, first

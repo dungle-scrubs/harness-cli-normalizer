@@ -736,6 +736,19 @@ const sessionPassthroughTail = (
       bin: h.bin,
     });
   }
+  const allowed = h.sessionMode.passthroughFlags;
+  if (allowed) {
+    const rejected = tail.find((token) => !allowed.includes(token));
+    if (rejected !== undefined) {
+      const flag = rejected.startsWith("-") ? rejected.split("=")[0] : "positional argument";
+      throw new ArgvRefusalError({
+        issue: "unsupported-passthrough",
+        harness: h.name,
+        supported: allowed,
+        message: `${h.name} session refuses ${flag} after --. hcn sets the mode and session ID. Supported switches: ${allowed.join(", ")}`,
+      });
+    }
+  }
   return tail;
 };
 
@@ -785,14 +798,8 @@ const renderSessionPermissions = (
   return { tokens: [...tokens, ...rendered.tokens], settings: rendered.settings };
 };
 
-/** The run spawn configuration a session grammar that IS the run grammar
- * accepts (sessionMode.turnOptions === "run"): the system-prompt pair and
- * the discovery facets the descriptor declares, except tools (a permission
- * dimension with its own gate). Rendered by the one owner a one-shot
- * launch uses, so the spelling, the validation and the refusals match the
- * run lane exactly. A harness whose session grammar is not the run
- * grammar refuses the whole selection before spawn, naming where the
- * configuration is supported. */
+/** Reuse verified run renderings for the prompt pair and discovery facets.
+ * Tool discovery has its own permission gate. */
 const renderSessionSpawnConfig = (
   h: HarnessDescriptor,
   opts: Pick<SessionOptions, "systemPrompt" | "appendSystemPrompt" | "discovery">,

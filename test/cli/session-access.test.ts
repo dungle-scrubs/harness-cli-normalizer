@@ -69,6 +69,49 @@ const flagValue = (argv: readonly string[], flag: string): string | undefined =>
 };
 
 for (const runtime of runtimes) {
+  for (const idFlag of ["--session-id", "--resume"]) {
+    test(`${runtime}: closed Pi launch matches preview for ${idFlag}`, () => {
+      const tail = ["-ne", "-ns", "-nc", "-np", "--no-themes", "--no-mcp", "--no-approve"];
+      const options = [
+        idFlag,
+        SESSION_ID,
+        "--no-tools",
+        "--system-prompt",
+        "Text",
+        "--append-system-prompt",
+        "More",
+        "--",
+        ...tail,
+      ];
+      const expected = [
+        "pi",
+        "--mode",
+        "rpc",
+        "--session-id",
+        SESSION_ID,
+        "-nt",
+        "--system-prompt",
+        "Text",
+        "--append-system-prompt",
+        "More",
+        ...tail,
+      ];
+      const preview = runCliFixture(runtime, [
+        "inspect",
+        "pi",
+        "--argv",
+        "--mode",
+        "headless-session",
+        ...options,
+      ]);
+      expect(preview.status, preview.stderr).toBe(0);
+      expect(JSON.parse(preview.stdout)).toEqual(expected);
+      const launch = runSession(runtime, "pi", options, { store: idFlag === "--resume" });
+      expect(launch.status, launch.stderr).toBe(0);
+      expect(launch.argv?.slice(2)).toEqual(expected.slice(1));
+    });
+  }
+
   test(`${runtime}: a claude session carries the tool grant on its spawn argv`, () => {
     const result = runSession(runtime, "claude", ["--tools", "read", "--session-id", SESSION_ID]);
     expect(result.status, result.stderr).toBe(0);

@@ -51,6 +51,10 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   "access",
   // issue #457: the setting-source selection a claude session accepts.
   "setting-sources",
+  // A session spawn accepts --questions, but the mode only shapes hcn's
+  // supervision and prompt wording, never the native argv; accepting it
+  // lets a caller preview exactly the command line it launches.
+  "questions",
 ]);
 
 // ADR 0016 launch options apply only to plain previews of run-style sessions.
@@ -59,6 +63,7 @@ const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
   "append-system-prompt",
   "no-skills",
   "no-extensions",
+  "no-instruction-files",
   "timeout",
 ]);
 

@@ -369,7 +369,7 @@ esac
 
 # The run spawn configuration at session spawn is additive (ADR 0016):
 # system prompt, append, the discovery facets, the session wall clock and
-# the native passthrough tail, claude only. A maintainer/CI run
+# the native passthrough tail on Claude and Pi. A maintainer/CI run
 # (CHECK_CLAIMS_REQUIRE_SESSION_SPAWN_CONFIG=1) treats a build without the
 # surface as a miss.
 case "$help_session" in
@@ -379,7 +379,7 @@ case "$help_session" in
       "--no-extensions" "--no-skills" "--timeout <seconds>" \
       "Wall-clock budget for the whole session" "the way a stall ends it" \
       "--                        Passthrough: native harness args verbatim" \
-      "Claude only" "refuse exit 2"
+      "Pi accepts only" "--no-mcp" "--no-approve" "refuse exit 2"
     ;;
   *)
     if [ "${CHECK_CLAIMS_REQUIRE_SESSION_SPAWN_CONFIG:-0}" = 1 ]; then
