@@ -18,3 +18,10 @@ disposition 1, turn 1, identity 2, error 5, usage 4, failure 1, done 1,
 closed 1, assistant message 0. Each message usage record reported 0 input,
 0 output, 0 cache read, 0 cache write and 0 total tokens. The turn failed.
 It provides no evidence of streamed text or successful token accounting.
+
+A second synthetic turn through hcn on zai/glm-5.3, with the same closed
+tail, finished clean: session 1, disposition 1, turn 1, identity 2, token 1,
+message 1, usage 1, done 1 (cause clean), closed 1. The message usage record
+reported 123 input, 2 output and 125 total tokens. This shows a streamed
+token, a final message and token accounting on a working provider; the
+earlier failure came from the Ollama provider, not the closed launch.
