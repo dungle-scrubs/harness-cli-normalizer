@@ -18,12 +18,15 @@ import { claudeCode } from "./claude-code.js";
 import { codexCli } from "./codex.js";
 import { cursorCli } from "./cursor.js";
 import {
+  CWD_SLUGS,
   HARNESS_NAMES,
   type HarnessDescriptor,
   type HarnessName,
+  PROMPT_STYLES,
   RESUME_ON_MISSING,
   SESSION_INPUT_KINDS,
 } from "./descriptor.js";
+import { grokCli } from "./grok.js";
 import { compileMatcher, MAX_MATCHERS_PER_KIND } from "./matchers.js";
 import { museCode } from "./muse.js";
 import { opencodeCli } from "./opencode.js";
@@ -40,6 +43,7 @@ const SHARED_DESCRIPTORS: DescriptorSet = {
   cursor: cursorCli,
   antigravity: antigravityCli,
   opencode: opencodeCli,
+  grok: grokCli,
 };
 
 export const defaultDescriptors = (): DescriptorSet => SHARED_DESCRIPTORS;
@@ -90,7 +94,7 @@ const enumAt = (keyPath: readonly string[]): readonly string[] | null => {
     case "stdin":
       return ["inherit", "close-required"];
     case "store.cwdSlug":
-      return ["dash-separators", "pi-dash-wrapped", "verbatim", "md5-hex"];
+      return [...CWD_SLUGS];
     case "resume.style":
       return ["flag", "positional"];
     case "resume.onMissing":
@@ -102,7 +106,7 @@ const enumAt = (keyPath: readonly string[]): readonly string[] | null => {
     case "output.floor":
       return ["token", "message", "none"];
     case "launch.promptStyle":
-      return ["positional"];
+      return [...PROMPT_STYLES];
     case "sessionMode.input.kind":
       return SESSION_INPUT_KINDS;
     default:

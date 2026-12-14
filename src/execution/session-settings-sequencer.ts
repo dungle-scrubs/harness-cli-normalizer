@@ -75,6 +75,10 @@ export interface SettingsSequencerIO {
   readonly onWriteFailed: () => void;
   /** The session's --provider (pi), constraining model resolution. */
   readonly sessionProvider?: string;
+  /** ACP (grok): the session id the AGENT minted, required by
+   * session/set_config_option params - read at write time because it is
+   * only known once the identity probe has answered. */
+  readonly nativeSessionId?: () => string | undefined;
   /** The session's current model - the last one a settings op applied,
    * else the spawn model - so a later op's effort ladder follows the
    * model the session actually runs, not the spawn one. */
@@ -241,9 +245,15 @@ export const createSettingsSequencer = (
       line = encodeSessionSettingsModel(input, settingsModelId(tokenInFlight), {
         id: entry.model.id,
         ...(entry.piRef === undefined ? {} : { pi: entry.piRef }),
+        ...(input.kind === "acp-jsonrpc" ? { acpSessionId: io.nativeSessionId?.() } : {}),
       });
     else if (entry.phase === "effort" && entry.effort !== undefined)
-      line = encodeSessionSettingsEffort(input, settingsEffortId(tokenInFlight), entry.effort);
+      line = encodeSessionSettingsEffort(
+        input,
+        settingsEffortId(tokenInFlight),
+        entry.effort,
+        input.kind === "acp-jsonrpc" ? io.nativeSessionId?.() : undefined,
+      );
     else if (entry.phase === "state")
       line = encodeSessionSettingsState(input, settingsStateId(tokenInFlight));
     if (line === null || line === "") {
@@ -362,6 +372,15 @@ export const createSettingsSequencer = (
           break;
         }
         case "effort": {
+          if (record.effort !== undefined && record.effort !== inFlight.effort) {
+            settleInFlight({
+              state: "rejected",
+              reason: "native-rejected",
+              ...appliedFields(inFlight),
+              effort: record.effort,
+            });
+            return;
+          }
           inFlight.effortApplied = true;
           inFlight.phase = isPi ? "state" : "done";
           break;

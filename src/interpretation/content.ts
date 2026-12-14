@@ -15,6 +15,7 @@ import {
   freshCursorSdkReaderState,
 } from "./cursor-sdk.js";
 import { cursorDenialEvent, cursorToolOutcome, outcomeExit } from "./cursor-tool-outcome.js";
+import { acpStopReasonIsError } from "./session-input.js";
 import { asRecord, readPath as at } from "./shape.js";
 import { type UsageEvent, usageEventsOf } from "./usage.js";
 
@@ -839,6 +840,194 @@ const opencode = (r: Record<string, unknown>): ContentEvent[] => {
   return [];
 };
 
+/** Grok's two content surfaces as one reader. The ONE-SHOT lane is
+ * `--output-format streaming-messages-json`: Claude-shaped flat records
+ * (assistant/user message bodies, stream_event partial frames, a terminal
+ * result) - the assistant/user/stream_event arms mirror the claude reader
+ * because grok's format is the Messages wire. The SESSION lane is ACP
+ * `session/update` notifications: this reader restates `params.update` the
+ * way the codex reader restates item notifications, so one vocabulary
+ * serves both lanes.
+ *
+ * Deliberately silent (the first slice, per the scope of the task): thought
+ * chunks (no HarnessEvent kind - the codex/pi precedent for reasoning),
+ * plan updates (dropped like codex's plan items), the user's own echoed
+ * input, command/mode/config/session-info updates, and COMPACTION records
+ * - no compaction claim is made for grok until a capture shows the channel,
+ * so `compactionReporting` stays null and nothing decodes a boundary. */
+const grokAssistantFrames = (r: Record<string, unknown>): ContentEvent[] => {
+  const events: ContentEvent[] = [];
+  const parentCallId =
+    !isMainLoopLine(r) && typeof r.parent_tool_use_id === "string"
+      ? { parentCallId: r.parent_tool_use_id }
+      : {};
+  if (r.type === "assistant") {
+    const content = at(r, "message.content");
+    if (Array.isArray(content)) {
+      for (const raw of content) {
+        const block = asRecord(raw);
+        if (block?.type === "tool_use" && typeof block.name === "string") {
+          events.push({
+            kind: "tool",
+            name: block.name,
+            input: block.input,
+            ...callIdOf(block.id),
+            ...parentCallId,
+          });
+        }
+      }
+    }
+    const text = textOfBlocks(content);
+    if (text !== "") events.push({ kind: "message", role: "assistant", text, ...parentCallId });
+  } else if (r.type === "user") {
+    const content = at(r, "message.content");
+    if (Array.isArray(content)) {
+      for (const raw of content) {
+        const block = asRecord(raw);
+        if (block?.type !== "tool_result") continue;
+        events.push({
+          kind: "tool-result",
+          ...callIdOf(block.tool_use_id),
+          ...(typeof block.name === "string" ? { name: block.name } : {}),
+          ...(Object.hasOwn(block, "content") ? { result: block.content } : {}),
+          ...(typeof block.is_error === "boolean" ? { isError: block.is_error } : {}),
+          ...parentCallId,
+        });
+      }
+    }
+  } else if (r.type === "stream_event") {
+    const delta = asRecord(at(r, "event.delta"));
+    if (delta?.type === "text_delta" && typeof delta.text === "string") {
+      events.push({ kind: "token", text: delta.text });
+    }
+  } else if (r.type === "result" && r.is_error === true) {
+    // grok's error subtypes carry their reasons in `errors[]` (the
+    // weekly-limit wall travels there); the text rides the terminal error
+    // so the failure classification reads the same wording as stderr.
+    const sub = typeof r.subtype === "string" ? r.subtype : "result error";
+    const errors = Array.isArray(r.errors)
+      ? r.errors.filter((e): e is string => typeof e === "string").join("; ")
+      : "";
+    const detail = errors !== "" ? ` (${errors.slice(0, 512)})` : "";
+    events.push({ kind: "error", message: `grok turn failed: ${sub}${detail}`, terminal: true });
+  }
+  return events;
+};
+
+/** One ACP `session/update` payload (grok's session lane). */
+const grokUpdateEvents = (update: Record<string, unknown>): ContentEvent[] => {
+  switch (update.sessionUpdate) {
+    case "agent_message_chunk": {
+      const content = asRecord(update.content);
+      if (content?.type === "text" && typeof content.text === "string" && content.text !== "")
+        return [{ kind: "token", text: content.text }];
+      return [];
+    }
+    case "tool_call": {
+      // `name` is the programmatic tool id (grok's own streaming-json
+      // `toolName` is sourced from it); `title` is human text, the fallback
+      // only when the agent sent no name.
+      const name =
+        typeof update.name === "string" && update.name !== ""
+          ? update.name
+          : typeof update.title === "string" && update.title !== ""
+            ? update.title
+            : "tool";
+      return [
+        {
+          kind: "tool",
+          name,
+          input: update.rawInput,
+          ...callIdOf(update.toolCallId),
+        },
+      ];
+    }
+    case "tool_call_update": {
+      const status = update.status;
+      if (status !== "completed" && status !== "failed") return [];
+      const name =
+        typeof update.name === "string" && update.name !== "" ? { name: update.name } : {};
+      return [
+        {
+          kind: "tool-result",
+          ...name,
+          ...callIdOf(update.toolCallId),
+          ...(Object.hasOwn(update, "rawOutput")
+            ? { result: update.rawOutput }
+            : Object.hasOwn(update, "content")
+              ? { result: update.content }
+              : {}),
+          // ACP's status vocabulary: completed is the harness's own
+          // success verdict, failed its failure verdict.
+          isError: status === "failed",
+        },
+      ];
+    }
+    default:
+      // agent_thought_chunk, plan, user_message_chunk,
+      // available_commands_update, current_mode_update,
+      // config_option_update, session_info_update, usage_update (the
+      // usage reader owns that one), and anything unrecognized.
+      return [];
+  }
+};
+
+/** The grok reader: flat one-shot records plus the ACP session lane, with
+ * the claude reader's turn-model tracking (grok's assistant frames attest
+ * `model`; "unknown" is grok's own placeholder and never a model). */
+const grokWithState = (
+  r: Record<string, unknown>,
+  state: GrokReaderState,
+): { readonly events: ContentEvent[]; readonly state: GrokReaderState } => {
+  if (r.jsonrpc === "2.0") {
+    // The session lane: session/update carries the content...
+    if (r.method === "session/update") {
+      const update = asRecord(asRecord(r.params)?.update);
+      const events = update === null ? [] : grokUpdateEvents(update);
+      const chunk = events[0];
+      return {
+        events,
+        state: chunk?.kind === "token" ? { ...state, reply: state.reply + chunk.text } : state,
+      };
+    }
+    // ACP only sends chunks. Consumers may discard every token, so emit
+    // the complete assistant message when the prompt settles.
+    if (r.id !== undefined) {
+      const stopReason = asRecord(r.result)?.stopReason;
+      const events: ContentEvent[] = [];
+      if (state.reply !== "")
+        events.push({ kind: "message", role: "assistant", text: state.reply });
+      if (acpStopReasonIsError(stopReason)) {
+        const reason = typeof stopReason === "string" && stopReason !== "" ? stopReason : "unknown";
+        events.push({
+          kind: "error",
+          message: `grok turn ended with stopReason ${reason}`,
+          terminal: true,
+        });
+      }
+      return { events, state: freshGrokReaderState() };
+    }
+    return { events: [], state };
+  }
+  // The one-shot lane: flat Claude-shaped records.
+  const events = grokAssistantFrames(r);
+  let turnModels = state.turnModels;
+  if (r.type === "assistant" && isMainLoopLine(r)) {
+    const model = at(r, "message.model");
+    if (
+      typeof model === "string" &&
+      model !== "" &&
+      model !== "unknown" &&
+      model !== "<synthetic>" &&
+      !turnModels.includes(model)
+    )
+      turnModels = [...turnModels, model];
+  } else if (r.type === "result" && turnModels.length > 0) {
+    turnModels = [];
+  }
+  return { events, state: turnModels === state.turnModels ? state : { ...state, turnModels } };
+};
+
 const compactDetail = (value: unknown): string => {
   if (typeof value === "string") return value.slice(0, 512);
   try {
@@ -1017,18 +1206,39 @@ export const freshClaudeReaderState = (): ClaudeReaderState => ({
   shellCalls: [],
 });
 
+/** Grok reader state: the same turn-model tracking over grok's
+ * Claude-shaped assistant frames (every frame carries `model`). The
+ * session lane's ACP updates attest no model, so the list stays empty
+ * there and the turn-scoped usage event singles out no model. */
+export interface GrokReaderState {
+  readonly reader: "grok";
+  readonly reply: string;
+  readonly turnModels: readonly string[];
+}
+
+export const freshGrokReaderState = (): GrokReaderState => ({
+  reader: "grok",
+  reply: "",
+  turnModels: [],
+});
+
 /** Narrowing guards for the two stateful readers; execution holds the
+ * state without inspection (ADR 0005). */
+/** Narrowing guards for the two turn-model readers; execution holds the
  * state without inspection (ADR 0005). */
 export const isClaudeReaderState = (state: ReaderState): state is ClaudeReaderState =>
   state !== null && state.reader === "claude";
+
+export const isGrokReaderState = (state: ReaderState): state is GrokReaderState =>
+  state !== null && state.reader === "grok";
 
 export const isCursorReaderState = (state: ReaderState): state is CursorReaderState =>
   state !== null && state.reader === "cursor";
 
 /** Per-harness reader state: cursor state for cursor, the turn-model
- * tracker for claude, null otherwise. Execution holds it without
+ * trackers for claude and grok, null otherwise. Execution holds it without
  * inspection (ADR 0005). */
-export type ReaderState = CursorReaderState | ClaudeReaderState | null;
+export type ReaderState = CursorReaderState | ClaudeReaderState | GrokReaderState | null;
 
 const STATE_FACTORIES: Record<HarnessName, () => ReaderState> = {
   claude: freshClaudeReaderState,
@@ -1038,6 +1248,7 @@ const STATE_FACTORIES: Record<HarnessName, () => ReaderState> = {
   cursor: freshCursorReaderState,
   antigravity: () => null,
   opencode: () => null,
+  grok: freshGrokReaderState,
 };
 
 export const freshReaderState = (harness: HarnessName): ReaderState => STATE_FACTORIES[harness]();
@@ -1577,6 +1788,7 @@ const STATEFUL_READERS: Record<HarnessName, StatefulReader> = {
     cursorWithState(r, isCursorReaderState(state) ? state : freshCursorReaderState()),
   antigravity: stateless(antigravity),
   opencode: stateless(opencode),
+  grok: (r, state) => grokWithState(r, isGrokReaderState(state) ? state : freshGrokReaderState()),
 };
 
 /** Stateful entry point: every harness returns { events, state }.
@@ -1594,8 +1806,10 @@ export const contentEventsWithState = (
   // BEFORE this record: pass the prior state's turn models, not the
   // reader's new ones (which the result just cleared). `usageEventsOf`
   // reports the list and singles out `model` only when exactly one was
-  // attested (review rounds 3 H1, 4 J1/J2).
-  const priorTurnModels = isClaudeReaderState(state) ? state.turnModels : undefined;
+  // attested (review rounds 3 H1, 4 J1/J2). Grok tracks the same list over
+  // its Claude-shaped assistant frames.
+  const priorTurnModels =
+    isClaudeReaderState(state) || isGrokReaderState(state) ? state.turnModels : undefined;
   return {
     events: [...decoded.events, ...usageEventsOf(harness, record, priorTurnModels)],
     state: decoded.state,

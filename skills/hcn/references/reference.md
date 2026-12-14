@@ -16,19 +16,19 @@ typed transport failure, never permission to start an empty task.
 | Flag | Scope | Notes |
 |---|---|---|
 | `--prompt <text>` / `--prompt-file <path\|->` | all | one prompt source; `-` reads stdin |
-| `--model <id>` | per-harness vocab | validated; aliases resolve; on cursor listed slugs, SDK base ids, and bare family stems all run - a stem or base id runs at the catalog's defaults, and the worker resolves slugs into a catalog id plus parameters against the account's model list; unknown ids fail natively; opencode curates no model list (its free roster rotates), so any `provider/model` selector passes and the harness owns the answer |
+| `--model <id>` | per-harness vocab | validated; aliases resolve; on cursor listed slugs, SDK base ids, and bare family stems all run - a stem or base id runs at the catalog's defaults, and the worker resolves slugs into a catalog id plus parameters against the account's model list; unknown ids fail natively; opencode curates no model list (its free roster rotates), so any `provider/model` selector passes and the harness owns the answer; grok curates no list either (the catalog is account-dependent), so a clean selector passes |
 | `--effort <level>` | all | ladder per harness; profile defaults medium; on cursor the level resolves into the model selection through per-family ladders and only arg-tier `--effort` enforces (profile/config values report divergence); parameter spelling varies by model (grok-4.7 uses `reasoning_effort`, older models may use `effort`) |
 | `--sandbox <mode>` | codex, antigravity | codex: read-only, workspace-write, danger-full-access; antigravity: normalized workspace-write renders its boolean `--sandbox`; profile: workspace-write; cursor refuses any value |
 | `--context-window <tokens>` | codex, claude (100000-1000000); run and session | integer 1-272000 on codex (launch default 272000); claude renders native `--autocompact` (builds whose run help lists it) - an auto-compact window; hcn adds no request-token or cost enforcement - with NO launch default (the profile window does not transfer; claude's native default applies unless a flag or config sets it); native env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides the flag; Claude also provides `DISABLE_AUTO_COMPACT` and `DISABLE_COMPACT` (interaction with the flag untested); native percentage controls can trigger compaction earlier; config key `contextWindow` on run launches only (resume and session spawns use explicit flags) |
 | `--provider <id>` | pi | pi routes providers; Pi 1.0 requires an accompanying model, or use a provider/model selector; provider-only failures stay native; others refuse with hint |
 | `--setting-sources <list>` | claude, cursor; `hcn run` and `hcn session` | comma list selecting which settings scopes the child loads: claude takes `user`, `project`, `local` (rendered as Claude's `--setting-sources`; a bare run passes nothing - Claude's own default applies - sessions keep the default `project` and an explicit list replaces it; a host standing in for an interactive Claude usually wants `user,project,local` so the user's own permissions and plugins apply); cursor takes `project`, `user`, riding the SDK open line - a bare run or session keeps the lane's `project,user` default and `project` alone registers no user-level hooks. User skills still load. A rule file in `~/.cursor/rules` loaded under neither scope; account-level User Rules are untested. Other harnesses refuse exit 2; on claude it refuses together with `--no-extensions` (its spelling pins the same flag to project); no config key |
 | `--agent <name>` | claude, antigravity (codex, muse, cursor, opencode refuse exit 2); pi extension-registered (ADR 0010) | select a named agent the harness defines natively - hcn selects, never defines; the name passes through beyond the selector rule, so an unknown name is the harness's own native error (antigravity tolerates one and runs with its default; claude strictly rejects with a typed error and the roster of valid agents); no stable machine roster exists across harnesses, so `hcn inspect <harness>` `namedAgents` (and `--capabilities`) is the planning surface ; pi's roster fact is machine-conditional: `hcn inspect pi --runtime` runs the declared probe and answers expressible-here / not-here (ADR 0010) |
-| `--tools <a,b>` | claude, pi (muse via category switches; codex, cursor, antigravity, opencode refuse) | claude renders an `--allowedTools` grant plus a `--disallowedTools` deny complement; pi renders a strict `--tools` allowlist; canonical names only (`read write edit shell grep glob list web-fetch web-search subagent skill`); `native:<name>` passes through; a configured toolset name expands; `toolMap` config maps canonical -> extension names |
-| `--exclude-tools <a,b>` | claude, pi (muse via category switches; codex, cursor, antigravity, opencode refuse) | canonical names; complement over the harness's known names; mutually exclusive with --tools |
+| `--tools <a,b>` | claude, pi, grok (muse via category switches; codex, cursor, antigravity, opencode refuse) | claude renders an `--allowedTools` grant plus a `--disallowedTools` deny complement; pi and grok render a strict `--tools` allowlist; canonical names only (`read write edit shell grep glob list web-fetch web-search subagent skill`); `native:<name>` passes through; a configured toolset name expands; `toolMap` config maps canonical -> extension names |
+| `--exclude-tools <a,b>` | claude, pi, grok (muse via category switches; codex, cursor, antigravity, opencode refuse) | canonical names; complement over the harness's known names; mutually exclusive with --tools |
 | `--isolation <tool-free>` | claude, builds listing it in help | fresh turn only; no tools, MCP, instruction files, hooks, or extensions; refuses resume/session/native passthrough and grants; requires bare-mode authentication; invocation-only |
 | `--access <read\|write>` | claude, codex, pi, muse, cursor (antigravity and opencode refuse) | preset grant: `read` = read, grep, glob, list, web-fetch, web-search; claude read -> closed `--tools Read,Grep,Glob,WebFetch,WebSearch` set + `--permission-mode dontAsk` + `--disallowedTools mcp__*` (no allow rules; unmatched calls deny; every MCP tool denied, overriding native MCP pre-approvals; the web tools keep native approval semantics - the inventory pre-approves no web requests and confines neither files nor network), write -> `--permission-mode acceptEdits` plus strict native Bash sandbox ([limits](harness-notes.md#claude-write-access)); pi -> `--tools`, codex -> `--sandbox read-only`/`workspace-write`, muse -> `--disable-write --disable-shell`; cursor runs the SDK: read -> read toolset (`read, grep, glob, ls, webFetch, webSearch`, `task` and `mcp` disallowed - tool selection, not a sandbox), write -> SDK toolset unconfined, sandbox explicitly off (human authorization required); a bare cursor run and session set no restriction - the SDK's native defaults (standard toolset, no approval, sandbox off) apply; no default; mutually exclusive with --tools/--exclude-tools (and --sandbox on codex); honors --no-tools |
 | `--skills <a,b>` | claude, codex, pi; `hcn run` and `hcn session` | caller-directed skills allowlist; names resolve against the registry root ($HCN_SKILLS_ROOT, default ~/.agents/skills); unknown names refuse exit 2 listing the registry; on a session the allowlist is a spawn property and holds across every turn (resume included); muse, cursor, antigravity and opencode refuse with a hint (antigravity sessions refuse the same way rather than open with the full set) |
-| `--autonomy` / `--no-autonomy` | claude, codex, muse, cursor, antigravity, opencode | profile: off; on antigravity and opencode renders `--dangerously-skip-permissions`; on cursor selects the SDK's unconfined toolset - unless `--access read` is explicit, which stays read |
+| `--autonomy` / `--no-autonomy` | claude, codex, muse, cursor, antigravity, opencode, grok | profile: off; on antigravity and opencode renders `--dangerously-skip-permissions`; on cursor selects the SDK's unconfined toolset - unless `--access read` is explicit, which stays read |
 | `--questions <ask\|assume\|none>` | all (hcn-owned), run and session | default ask; assume instructs the worker to state assumptions and continue; none injects nothing; question detection only in ask; config key `questions` |
 | `--system-prompt <text>` | claude, codex, pi | replace the built-in prompt; codex accepts text or a path; muse refuses; opt-in; on `hcn session` claude renders it exactly as on run (others refuse exit 2, ADR 0016) |
 | `--append-system-prompt <text>` | claude, pi | append to the built-in prompt; opt-in; on `hcn session` claude only, others refuse exit 2 |
@@ -38,7 +38,7 @@ typed transport failure, never permission to start an empty task.
 | `--timeout <s>` | all (hcn-owned) | wall clock, opt-in, 0 disables; SIGTERM then SIGKILL; on a run it bounds the turn (done cause `killed`, failure class `timeout`); on a session it bounds the whole session, never paused by an approval wait - the session ends as a stall does (`closed`/`done` cause `stall`, failure class `timeout`, log reason `session-deadline`) and hcn exits 1 |
 | `--no-tools/--no-instruction-files/--no-extensions/--no-skills` | discovery facets | per-harness spellings differ; refusals hint; on a session claude renders the extensions and skills facets as on run (the extensions facet pins the `--setting-sources project` pair the session default already renders, so it emits once; it refuses together with an explicit `--setting-sources`), other session harnesses refuse exit 2 |
 | `--cwd`, `--env K=V`, `--resume <uuid>`, `--json` | run control | `--resume` is also the question-escalation answer path |
-| `--resume-last` | claude, codex, pi, antigravity (muse, opencode, and cursor refuse) | most-recent session in the exact spawn cwd, no id; mutually exclusive with `--resume`/`--session-id`; refused on `session`, with `--native-approvals`, and with `--native-settings-fingerprint`; preview with `inspect <harness> --argv --resume-last --prompt "preview only"` |
+| `--resume-last` | claude, codex, pi, antigravity, grok (muse, opencode, and cursor refuse) | most-recent session in the exact spawn cwd, no id; mutually exclusive with `--resume`/`--session-id`; refused on `session`, with `--native-approvals`, and with `--native-settings-fingerprint`; preview with `inspect <harness> --argv --resume-last --prompt "preview only"` |
 | `-- <args>` | passthrough | verbatim to harness at the descriptor placement, no separator rendered; failures are native-labeled; a `prompt-joins` harness refuses any tail instead of rewriting the prompt (opencode: `run` takes a variadic message and joins trailing text into it); cursor also refuses any tail - the SDK worker takes no native CLI flags; on `hcn session` the tail rides the spawn argv on claude only (its session grammar is the run print grammar), every other session harness refuses the whole tail exit 2 |
 
 ## Defaults, config and tool grants
@@ -96,6 +96,7 @@ the harness picks the session.
 | pi | `--continue` | fresh session, exit 0, native defaults |
 | cursor | refuses: `unsupported-option`, option `resumeLast` - the SDK backend has no most-recent-conversation path | keep the `agent-<uuid>` id from the `identity` event and use `hcn run cursor --resume <id>` |
 | antigravity | `--continue` | reuses the most-recent native conversation; starts fresh when the workspace cache is missing or stale |
+| grok | `-c` | continues the most recent session for the spawn cwd in place (no fork); the run writes that session's history |
 | muse | refuses: `unsupported-option`, option `resumeLast` | re-enter with `hcn run muse --resume <id>` from the stored identity id |
 
 Every resume-last turn is resume-semantics (no defaults profile, so a
@@ -562,7 +563,13 @@ for a consumer that owns its input timing. The human REPL without
 use the run/resume protocol. Native transports: pi sessions run over
 `--mode rpc`; claude and Antigravity sessions run over stream-json (JSONL
 both directions); codex sessions run `codex app-server` (newline-delimited
-JSON-RPC over stdio, one process, many `turn/start` calls); cursor sessions
+JSON-RPC over stdio, one process, many `turn/start` calls); grok sessions
+run `grok agent stdio` (ACP JSON-RPC: the prompt response ends its turn and
+settles its send's disposition; the agent's permission requests are
+answered cancelled and any
+agent request hcn does not implement is answered -32601 so the agent never
+hangs; the spawn's model and effort ride `session/set_config_option` at
+open); cursor sessions
 run the Cursor SDK in hcn's own Node worker (send/answer/interrupt/close; a
 busy send is rejected natively, no queue; interrupt is best-effort
 `Run.cancel`; a native SDK `request` has no reply API and surfaces as an
@@ -618,7 +625,7 @@ fields mean the build does not advertise these controls.
 
 | Rule | Detail |
 |---|---|
-| disposition | every well-formed send/answer gets exactly one, in command order: `started` (accepted by the harness), or `rejected` with reason `closed` \| `no-open-question` \| `native-rejected` \| `unsupported-delivery` \| `write-failed`. Pi and codex wait for their native command response before reporting the disposition; without explicit delivery, a busy Pi send uses native `steer` and joins the current turn; a busy codex send uses `turn/steer` under codex's `expectedTurnId` precondition and also joins the RUNNING turn, so a send arriving after the native turn ended reports `rejected`/`native-rejected` (codex's out-of-band `codex queue` CLI is not reachable from the session protocol, so no queue disposition exists). Other harnesses report after their input write and keep their native busy-input behavior. hcn has no send queue (pi sends are written one at a time, each only after pi answered the previous send's native response, so back-to-back sends cannot race inside pi; a closing drain writes held sends out while its turn is still open, and a hold reports `rejected`/`closed` when the session ends before the wire freed it); a send that opens a turn carries the input id; `native-rejected` also covers hcn's Cursor SDK worker declining an input it deferred before the native send |
+| disposition | every well-formed send/answer gets exactly one, in command order: `started` (accepted by the harness), or `rejected` with reason `closed` \| `no-open-question` \| `native-rejected` \| `unsupported-delivery` \| `interrupted` \| `write-failed`. Pi and codex wait for their native command response before reporting the disposition; without explicit delivery, a busy Pi send uses native `steer` and joins the current turn; a busy codex send uses `turn/steer` under codex's `expectedTurnId` precondition and also joins the RUNNING turn, so a send arriving after the native turn ended reports `rejected`/`native-rejected` (codex's out-of-band `codex queue` CLI is not reachable from the session protocol, so no queue disposition exists). Grok holds sends until the session opens and writes one prompt at a time. An interrupt during opening rejects those sends with `interrupted` and returns `rejected`/`unsupported` for the interrupt itself. Other harnesses report after their input write and keep their native busy-input behavior. Pi sends are written one at a time, each only after pi answered the previous send's native response, so back-to-back sends cannot race inside pi; a closing drain writes held sends out while its turn is still open, and a hold reports `rejected`/`closed` when the session ends before the wire freed it. A send that opens a turn carries the input id; `native-rejected` also covers hcn's Cursor SDK worker declining an input it deferred before the native send |
 | answer | hcn composes the preamble (`The user answered the question: "<q>" with: <text>. Continue accordingly.`); a plain `send` after a question adds none |
 | malformed | not JSON / unknown op / bad id / non-string text / invalid delivery / interrupt carrying text / a missing or empty `job` on `stop-background` / a structurally bad approval decision -> `error` event, no disposition, session continues |
 | close | `close` op or stdin EOF; turn-scoped `done` never ends the process |
@@ -797,7 +804,7 @@ naming the dialog instead.
 
 ### Mid-session model and effort
 
-Claude and Pi sessions accept
+Claude, Pi, and Grok sessions accept
 `{"op":"settings","id":..,"model":..,"effort":..}` (at least one field),
 validated exactly as the spawn `--model`/`--effort` flags (the effort
 ladder of the model the session runs when the op takes the wire). Pi
@@ -816,14 +823,20 @@ greatest id; a trailing `:level` splits off and applies as the op's
 effort when it named none. No match, or an ambiguous one (the same id
 on two providers with nothing naming one), rejects `invalid-model`.
 Claude writes `set_model` then `apply_flag_settings`; pi writes
-`set_model` then `set_thinking_level`, then reads `get_state`.
+`set_model` then `set_thinking_level`, then reads `get_state`; grok writes
+`session/set_config_option` (configId `model`, then `reasoning_effort`,
+bare string values) and the receipt's `model` is the value the option list
+confirmed. A grok session spawn's own `--model`/`--effort` ride the same
+requests at open (the agent grammar takes no flags after the mode word),
+and a rejected open config fails the session rather than running the
+wrong model.
 Each op gets exactly one `settings` event: `applied`, or `rejected` with
 `invalid-model`, `invalid-effort`,
-`unsupported` (any session harness besides claude and pi),
+`unsupported` (any session harness besides claude, pi, and grok),
 `native-rejected`, `closed`, or `write-failed` - and a partial
 application reports the part that applied on every terminal receipt,
 those reasons included.
-What `applied` reports differs by harness:
+Grok reports the model and effort confirmed in the updated option list.
 Pi's fields come from the `get_state` readback - the effective model as
 `provider/id` and the effective thinking level (pi clamps silently); on
 Claude `model` is the id the native response confirmed (else the

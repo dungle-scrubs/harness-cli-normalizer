@@ -8,11 +8,29 @@ import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import type { HarnessDescriptor } from "../../src/knowledge/descriptor.js";
 import { museCode } from "../../src/knowledge/muse.js";
+import { defaultDescriptors } from "../../src/knowledge/overrides.js";
 import { piCli } from "../../src/knowledge/pi.js";
 
 const ALL: readonly HarnessDescriptor[] = [claudeCode, codexCli, piCli, museCode];
 
 describe("tools field: shape invariants", () => {
+  it("records the effect of an empty strict list on every harness", () => {
+    expect(
+      Object.fromEntries(
+        Object.values(defaultDescriptors()).map((h) => [h.name, h.tools.emptyIncludeMeans]),
+      ),
+    ).toEqual({
+      grok: "all",
+      pi: "none",
+      claude: null,
+      codex: null,
+      muse: null,
+      cursor: null,
+      antigravity: null,
+      opencode: null,
+    });
+  });
+
   it("every descriptor carries the field", () => {
     for (const h of ALL) expect(h.tools).toBeDefined();
   });

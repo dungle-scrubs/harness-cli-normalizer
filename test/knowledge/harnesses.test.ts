@@ -112,13 +112,14 @@ describe("muse descriptor (v1 scars)", () => {
 });
 
 describe("registry", () => {
-  test("all seven harnesses have code defaults", () => {
+  test("all eight harnesses have code defaults", () => {
     const all = defaultDescriptors();
     expect(Object.keys(all).sort()).toEqual([
       "antigravity",
       "claude",
       "codex",
       "cursor",
+      "grok",
       "muse",
       "opencode",
       "pi",

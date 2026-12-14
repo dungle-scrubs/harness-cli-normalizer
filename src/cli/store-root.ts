@@ -78,6 +78,14 @@ export const transcriptStoreRoot = (
       ? resolve(at(value), "opencode")
       : resolve(opts.home, ".local", "share", "opencode");
   }
+  if (harness === "grok") {
+    // Grok groups sessions under URL-encoded cwd directories inside
+    // `$GROK_HOME/sessions` (or `~/.grok/sessions`); the transcript
+    // surface is null, so this names the store's directory and nothing
+    // reads it yet.
+    const value = opts.env.GROK_HOME;
+    return isSet(value) ? resolve(at(value), "sessions") : resolve(opts.home, ".grok", "sessions");
+  }
   const exhaustive: never = harness;
   throw new Error(`transcriptStoreRoot: unreachable harness ${String(exhaustive)}`);
 };

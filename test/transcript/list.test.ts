@@ -339,7 +339,7 @@ test("an unknown flag and a bad --limit refuse with exit 2", () => {
     [["--nope"], "invalid-option-value"],
     [["--limit", "0"], "invalid-option-value"],
     [["--limit", "two"], "invalid-option-value"],
-    [["--harness", "grok"], "invalid-option-value"],
+    [["--harness", "unknown-harness"], "invalid-option-value"],
     [["--cwd", WORKSPACE_A, "--all-workspaces"], "mutually-exclusive-options"],
   ] as const) {
     const listing = list([...args]);

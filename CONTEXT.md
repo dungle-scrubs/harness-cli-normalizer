@@ -1,6 +1,6 @@
 # harness-cli-normalizer
 
-`hcn` is a CLI that drives seven coding-agent harnesses through one surface. It
+`hcn` is a CLI that drives eight coding-agent harnesses through one surface. It
 does two different jobs, and the difference matters enough to name: it
 **normalizes** the harnesses' interfaces, and it **supervises** the runs it
 starts. This file says which parts are which.
@@ -33,7 +33,7 @@ says "this is not available here" instead of pretending parity. _Avoid_:
 ### The domain
 
 **Harness**: one coding-agent CLI that hcn drives - claude, codex, pi, muse, cursor,
-antigravity, or opencode.
+antigravity, opencode, or grok.
 _Avoid_: "provider" (that is the model vendor), "agent" (that is the model; a
 harness's selectable persona is a **named agent**, never a bare "agent").
 
@@ -49,8 +49,9 @@ native operation's result determine whether work can run.
 **Turn**: one prompt in, one result out. The unit hcn spawns and reports on.
 
 **Session**: one harness process held open across several turns. Claude, codex, pi,
-Antigravity, and cursor have one. Cursor's is hcn's own Node worker running the
-Cursor SDK, not a native CLI process.
+Antigravity, cursor, and grok have one. Cursor's is hcn's own Node worker running the
+Cursor SDK, not a native CLI process; grok's is ACP JSON-RPC over stdio
+(`grok agent stdio`).
 
 **Turn option**: a per-call dimension hcn can express, keyed by a closed
 vocabulary. A harness that cannot express one reports divergence.
@@ -120,7 +121,8 @@ These translate and decide nothing:
 - forwarding a user-selected Claude configuration directory as native launch
   environment, with inherited and per-run choices taking precedence. hcn
   selects no account and changes no authentication storage
-- the saved-session listing: one row shape over seven store layouts
+- the saved-session listing: one row shape over seven store layouts (grok files sessions as
+  directories hcn does not list yet)
 - divergence reporting
 
 ## What hcn supervises

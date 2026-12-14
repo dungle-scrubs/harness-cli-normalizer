@@ -17,7 +17,7 @@ import { defaultDescriptors } from "../../src/knowledge/overrides.js";
 import { piCli } from "../../src/knowledge/pi.js";
 
 describe("supportedBy derivation (D7)", () => {
-  it("autonomy: six harnesses with their native spellings", () => {
+  it("autonomy: seven harnesses with their native spellings", () => {
     const by = supportedBy(defaultDescriptors(), "autonomy");
     expect(by).toEqual([
       { harness: "claude", spelling: "--dangerously-skip-permissions" },
@@ -26,13 +26,14 @@ describe("supportedBy derivation (D7)", () => {
       { harness: "cursor", spelling: "--force" },
       { harness: "antigravity", spelling: "--dangerously-skip-permissions" },
       { harness: "opencode", spelling: "--dangerously-skip-permissions" },
+      { harness: "grok", spelling: "--always-approve" },
     ]);
   });
 
-  it("tools: claude and pi", () => {
+  it("tools: claude, pi and grok", () => {
     const by = supportedBy(defaultDescriptors(), "tools");
-    expect(by.map((e) => e.harness)).toEqual(["claude", "pi"]);
-    expect(by.map((e) => e.spelling)).toEqual(["--allowedTools", "--tools"]);
+    expect(by.map((e) => e.harness)).toEqual(["claude", "pi", "grok"]);
+    expect(by.map((e) => e.spelling)).toEqual(["--allowedTools", "--tools", "--tools"]);
   });
 
   it("sandbox: codex and Antigravity", () => {
@@ -64,6 +65,7 @@ describe("refusals carry the structured fields (D8 order)", () => {
         { harness: "cursor", spelling: "--force" },
         { harness: "antigravity", spelling: "--dangerously-skip-permissions" },
         { harness: "opencode", spelling: "--dangerously-skip-permissions" },
+        { harness: "grok", spelling: "--always-approve" },
       ]);
       expect(r.hint).toMatch(/pi has no unattended-run flag/);
       // the hardcoded array is gone: supported comes from the derivation
@@ -79,7 +81,7 @@ describe("refusals carry the structured fields (D8 order)", () => {
       const r = e as ArgvRefusalError;
       expect(r.issue).toBe("unsupported-option");
       expect(r.option).toBe("tools");
-      expect(r.supportedBy?.map((x) => x.harness)).toEqual(["claude", "pi"]);
+      expect(r.supportedBy?.map((x) => x.harness)).toEqual(["claude", "pi", "grok"]);
       expect(r.hint).toMatch(/category switches via config keys/);
     }
   });
@@ -90,7 +92,7 @@ describe("refusals carry the structured fields (D8 order)", () => {
       expect.unreachable();
     } catch (e) {
       const r = e as ArgvRefusalError;
-      expect(r.supportedBy?.map((x) => x.harness)).toEqual(["claude", "pi"]);
+      expect(r.supportedBy?.map((x) => x.harness)).toEqual(["claude", "pi", "grok"]);
       expect(r.hint).toMatch(/--disable-write/);
     }
   });
@@ -123,9 +125,12 @@ describe("native spelling recognition (D7 part B)", () => {
     expect(r?.entries.map((e) => e.harness)).toContain("claude");
   });
 
-  it("muse effort spelling recognized as muse's, not claude's", () => {
+  it("muse and grok share the reasoning effort spelling", () => {
     const r = recognizeNativeSpelling(defaultDescriptors(), "--reasoning-effort");
-    expect(r?.entries).toEqual([{ harness: "muse", spelling: "--reasoning-effort" }]);
+    expect(r?.entries).toEqual([
+      { harness: "muse", spelling: "--reasoning-effort" },
+      { harness: "grok", spelling: "--reasoning-effort" },
+    ]);
   });
 });
 
@@ -144,6 +149,7 @@ describe("spellingOf resumeLast arm (RFC-06 Phase 2)", () => {
       { harness: "codex", spelling: "--last" },
       { harness: "pi", spelling: "--continue" },
       { harness: "antigravity", spelling: "--continue" },
+      { harness: "grok", spelling: "-c" },
     ]);
   });
 });

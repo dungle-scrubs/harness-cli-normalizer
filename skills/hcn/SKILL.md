@@ -1,6 +1,6 @@
 ---
 name: hcn
-description: "Operate hcn, one CLI for multiple coding-agent harnesses such as Claude, Codex, Pi, Muse, Cursor, Antigravity and OpenCode: headless runs, live sessions, worker questions and escalation (hcn-question blocks, awaiting-input turns, answering and resuming), native terminal resume, saved transcripts, event streams and invocation refusals."
+description: "Operate hcn, one CLI for multiple coding-agent harnesses such as Claude, Codex, Pi, Muse, Cursor, Antigravity, OpenCode and Grok: headless runs, live sessions, worker questions and escalation (hcn-question blocks, awaiting-input turns, answering and resuming), native terminal resume, saved transcripts, event streams and invocation refusals."
 metadata:
   upstream: https://github.com/dungle-scrubs/harness-cli-normalizer
 ---
@@ -26,9 +26,9 @@ contract - everything below exists so the caller does not re-derive it.
 - macOS or Linux. hcn's documentation and packaged helpers cover only these.
   Windows is not supported; run hcn inside WSL there.
 - hcn 0.6.21 or newer is the verified baseline for claude, codex, pi, muse
-  and cursor. A harness added later needs a build whose `hcn run --help`
-  and `hcn ls` list it. The `hcn ls` version is the descriptor's
-  verification anchor, not an exact version requirement.
+  and cursor. For [Grok](references/harness-notes.md#grok) and later additions,
+  check both `hcn run --help` and `hcn ls`. The listed version records
+  verification. It does not pin the installed version.
 
 `<skill-dir>` is the directory that contains this `SKILL.md`. On a new
 installation or after an upgrade, run the check from any directory:

@@ -48,8 +48,8 @@ test("shipped source does not cite machine-local task evidence", () => {
 
 test("handwritten capture provenance does not cite machine-local evidence", () => {
   const root = join(import.meta.dirname, "fixtures");
-  const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) =>
-    file.endsWith(".provenance.json"),
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
+    (file) => file.endsWith(".provenance.json") || file.endsWith("/VERIFICATION.md"),
   );
   for (const file of files) {
     expect(

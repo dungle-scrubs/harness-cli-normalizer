@@ -5,7 +5,7 @@ import type { FailureSummary } from "../execution/failure.js";
 import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import { buildSessionArgv, buildSessionEnv } from "../interpretation/argv.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
@@ -438,6 +438,10 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
     isResume = true;
+  } else if (resumeId !== undefined && h.sessionMode?.input.kind === "acp-jsonrpc") {
+    // Forward the id without a local store check. The captured unknown
+    // id received -32603. Successful resume still needs live verification.
+    isResume = true;
   } else if (resumeId !== undefined) {
     const { effectiveGuardEnv, resumeStore: checkResumeStore } = await import("./resume-guard.js");
     // The guard reads the child's effective environment once (sessions take
@@ -446,7 +450,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     const guardEnv = effectiveGuardEnv(
       process.env,
       launchEnv.env,
-      memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {},
+      memoryExpressible ? buildSessionEnv(h, memory) : {},
     );
     const { path: storePath, exists } = checkResumeStore(h, {
       home: guardEnv.HOME ?? guardEnv.USERPROFILE ?? "",

@@ -36,11 +36,9 @@ describe("override refusals name the file and the offending harness", () => {
   });
 
   test("an unknown harness names the file AND the harness", () => {
-    // grok stays unknown (blocked on ROADMAP.md); cursor joined the
-    // registry in RFC-05 and no longer exercises this path.
-    const doc = JSON.stringify({ grok: {} });
+    const doc = JSON.stringify({ unknownHarness: {} });
     expect(() => parseOverrides(doc, PATH)).toThrow(PATH);
-    expect(() => parseOverrides(doc, PATH)).toThrow(/"grok"/);
+    expect(() => parseOverrides(doc, PATH)).toThrow(/"unknownHarness"/);
   });
 
   test("an unknown descriptor section is refused, not silently carried", () => {

@@ -41,44 +41,56 @@ describe("tool vocabulary", () => {
     };
 
     expectEntry("read", {
+      grok: { kind: "builtin", native: "read_file" },
       claude: { kind: "builtin", native: "Read" },
       pi: { kind: "builtin", native: "read" },
     });
     expectEntry("write", {
+      grok: { kind: "builtin", native: "write" },
       claude: { kind: "builtin", native: "Write" },
       pi: { kind: "builtin", native: "write" },
       muse: { kind: "category", key: "write" },
     });
     expectEntry("edit", {
+      grok: { kind: "builtin", native: "search_replace" },
       claude: { kind: "builtin", native: "Edit" },
       pi: { kind: "builtin", native: "edit" },
       muse: { kind: "category", key: "write" },
     });
     expectEntry("shell", {
+      grok: { kind: "builtin", native: "run_terminal_command" },
       claude: { kind: "builtin", native: "Bash" },
       pi: { kind: "builtin", native: "bash" },
       muse: { kind: "category", key: "shell" },
     });
     expectEntry("grep", {
+      grok: { kind: "builtin", native: "grep" },
       claude: { kind: "builtin", native: "Grep" },
       pi: { kind: "builtin", native: "grep" },
     });
     expectEntry("glob", {
+      grok: { kind: "builtin", native: "glob" },
       claude: { kind: "builtin", native: "Glob" },
       pi: { kind: "builtin", native: "find" },
     });
     expectEntry("list", {
+      grok: { kind: "builtin", native: "list_dir" },
       pi: { kind: "builtin", native: "ls" },
     });
     expectEntry("web-fetch", {
+      grok: { kind: "builtin", native: "web_fetch" },
       claude: { kind: "builtin", native: "WebFetch" },
       muse: { kind: "category", key: "web" },
     });
     expectEntry("web-search", {
+      grok: { kind: "builtin", native: "web_search" },
       claude: { kind: "builtin", native: "WebSearch" },
       muse: { kind: "category", key: "web" },
     });
-    expectEntry("subagent", { claude: { kind: "builtin", native: "Task" } });
+    expectEntry("subagent", {
+      grok: { kind: "builtin", native: "spawn_subagent" },
+      claude: { kind: "builtin", native: "Task" },
+    });
     expectEntry("skill", { claude: { kind: "builtin", native: "Skill" } });
 
     expect(Object.keys(table).length).toBe(11);

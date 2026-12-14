@@ -89,10 +89,36 @@ describe("issue #456: validation mirrors the spawn flags", () => {
     });
   });
 
+  test("acp settings ride session/set_config_option with a bare string value", () => {
+    const acpInput = { kind: "acp-jsonrpc" as const };
+    expect(
+      encodeSessionSettingsModel(acpInput, "hcn-settings:1", {
+        id: "grok-4.6",
+        acpSessionId: "sess-1",
+      }),
+    ).toBe(
+      `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: "hcn-settings:1",
+        method: "session/set_config_option",
+        params: { sessionId: "sess-1", configId: "model", value: "grok-4.6" },
+      })}\n`,
+    );
+    expect(encodeSessionSettingsEffort(acpInput, "hcn-settings:1:e", "low", "sess-1")).toBe(
+      `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: "hcn-settings:1:e",
+        method: "session/set_config_option",
+        params: { sessionId: "sess-1", configId: "reasoning_effort", value: "low" },
+      })}\n`,
+    );
+  });
+
   test("a session kind without a native path rejects unsupported", () => {
     expect(supportsSessionSettings("codex-jsonrpc")).toBe(false);
     expect(supportsSessionSettings("claude-sdk-user-message")).toBe(true);
     expect(supportsSessionSettings("pi-rpc-prompt")).toBe(true);
+    expect(supportsSessionSettings("acp-jsonrpc")).toBe(true);
     expect(
       validateSessionSettings(codexCli, codexCli.sessionMode?.input ?? { kind: "codex-jsonrpc" }, {
         model: "gpt-5.5",

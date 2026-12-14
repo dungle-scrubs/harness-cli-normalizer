@@ -1,5 +1,5 @@
 import { redactArgv } from "../execution/stream-turn.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import { buildSessionArgv, buildSessionEnv } from "../interpretation/argv.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
@@ -186,9 +186,7 @@ export async function inspectSessionRuntime(
     // Only the profile default may fall back to native memory settings.
     const useNativeMemory =
       !wantRuntime && resolved.tier === "profile" && harness.turnOptions.memory === undefined;
-    const turnEnv = useNativeMemory
-      ? {}
-      : buildTurnEnv(harness, { memory: resolved.memory }, "launch");
+    const turnEnv = useNativeMemory ? {} : buildSessionEnv(harness, resolved.memory);
     const launchEnv = resolveLaunchEnvironment(harness, userConfig, process.env);
     writeProvenance(harness.name, launchEnv.provenance, []);
     if (!useNativeMemory) {

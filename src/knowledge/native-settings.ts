@@ -13,6 +13,9 @@ export const NATIVE_SETTINGS_SOURCES = deepFreeze({
   // The OpenCode CLI files its sessions in a SQLite store with no settings
   // fingerprint hcn reads; reads report unsupported-harness.
   opencode: null,
+  // Grok's session state is a directory of files hcn does not fingerprint;
+  // reads report unsupported-harness.
+  grok: null,
 } as const);
 
 export const NATIVE_SETTINGS_FINGERPRINT_SHAPE = /^[a-f0-9]{64}$/;

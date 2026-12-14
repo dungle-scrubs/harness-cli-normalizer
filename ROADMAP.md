@@ -10,10 +10,45 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   qualification because no Junie account or API key is available. Public and
   unauthenticated probes confirm the CLI shape but not execution behavior. See the
   [candidate research](docs/research/2026-09-19-junie-pricing-and-harness-fit.md).
-- **Grok Build CLI** - add a descriptor and support in the interpretation and
-  execution layers. Blocked: no Grok subscription to capture authenticated runs.
 
 ## Shipped harnesses
+
+- **Grok Build CLI (grok) 2.0.15, partially verified** - ships as the eighth
+  harness: a one-shot `hcn run grok` over `-p <PROMPT> --output-format
+  streaming-messages-json --include-partial-messages` (Claude-shaped wire),
+  and a persistent `hcn session grok --json` over ACP stdio (`grok agent
+  --no-leader stdio`). The descriptor's anchor stays `0.0.0`: the live probes
+  (2026-12-14, weekly-limited account) verified the non-inference surfaces -
+  handshake, session/new, `session/set_config_option` with a bare string
+  value (the guide's `value: {value: ...}` form is rejected -32602),
+  session/resume and session/load of unknown ids (-32603, immediate),
+  idle cancellation and the weekly-limit wall (JSON-RPC -32003 with
+  `data.message`), the "Not signed in" wall, the agent argv grammar
+  (options between `agent` and the mode word), and the URL-encoded
+  sessions-store cwd slug (evidence: test/fixtures/grok-2.0.15). The
+  account's weekly limit blocked every inference capture, so token
+  streaming, tool calls, `session/request_permission`, per-turn usage,
+  compaction and escalation still need live verification. So do successful
+  resume without an echoed id, in-flight cancellation and model changes.
+  The capture confirms only the reasoning effort change.
+  `verifiedAgainst` becomes 2.0.15 only after
+  `bun run smoke:seven` and `bun run smoke:questions` run green for grok,
+  and their observedOn values are transcribed into the descriptor.
+
+  The first slice's deliberate gaps: a session spawn takes no permission
+  dimension, no tools/access/sandbox preset, no system prompt, no
+  passthrough tail, and no skills selection - the grok agent grammar takes
+  no flags after the mode word (`grok agent stdio --model x` is an
+  unexpected-argument error), so every one of those refuses before spawn.
+  hcn sends model and effort through `session/set_config_option` after
+  opening the session. It cancels permission requests and answers any
+  agent request it does not implement with JSON-RPC -32601. `--trust` is never rendered (it
+  persists trust across processes). The sessions-store slug beyond 255
+  encoded bytes uses grok's own slug-plus-hash fallback, which hcn does not
+  model. Still open: per-turn token counts on the session lane (the ACP
+  `usage_update` field `used` measures occupancy), interactive mode, transcript
+  reading (a session is a directory of files), native approvals forwarding,
+  context inspection, and the `session/load` replay path.
 
 - **OpenCode CLI 1.19.6** - ships as a one-shot harness (verified on 1.19.6,
   2026-11-20, `test/fixtures/opencode-1.19.6`; the 1.19.5 captures stay

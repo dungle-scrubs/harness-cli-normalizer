@@ -1,10 +1,10 @@
-export const TOP_LEVEL_HELP = `hcn - One stable interface to seven coding-agent CLIs
+export const TOP_LEVEL_HELP = `hcn - One stable interface to eight coding-agent CLIs
 
 Usage: hcn <command> [options] [prompt]
 
 Commands:
   run <harness> [prompt]    One-shot headless turn (streamTurn)
-  session <harness>         Live session (claude, codex, pi, cursor, antigravity)
+  session <harness>         Live session (claude, codex, pi, cursor, antigravity, grok)
   interactive <harness>     Strict native terminal resume with a separate control pipe
   inspect <harness>         Descriptor / argv / capability inspection (no spawn)
   transcript read <harness> Passive native transcript export (JSONL)
@@ -61,7 +61,7 @@ export const RUN_HELP = `hcn run - One-shot headless turn
 Usage: hcn run <harness> [prompt] [options]
 
 Arguments:
-  <harness>                 claude | codex | pi | muse | cursor | antigravity | opencode
+  <harness>                 claude | codex | pi | muse | cursor | antigravity | opencode | grok
   [prompt]                  Prompt text (positional). Must not start with '-'.
                             Use --prompt or --prompt-file for leading '-' or multi-line.
 
@@ -93,14 +93,18 @@ Options:
                             edit, shell, grep, glob, list, web-fetch,
                             web-search, subagent, skill);
                             'native:<name>' passes a harness-native or
-                            extension tool through (claude, pi; a bare
+                            extension tool through (claude, pi, grok; a bare
                             name matching a configured toolset expands
                             to it)
+                            Grok adds search_tool and use_tool implicitly.
+                            Include both in every nonempty Grok list.
+                            --tools read,native:search_tool,native:use_tool
+                            Grok cannot grant read alone.
   --exclude-tools <a,b>     Complement over known tools - canonical names
                             (same vocabulary, native:<name> passthrough);
                             mutually exclusive with --tools (claude, pi)
   --autonomy                Enable autonomy flag (claude/codex/muse/cursor/antigravity/
-                            opencode)
+                            opencode/grok)
   --no-autonomy             Disable autonomy
   --write                   Enable write (muse)
   --no-write                Disable write
@@ -110,7 +114,8 @@ Options:
                             hcn's memory-off override. Does not force memory
                             on when native settings disable it
   --no-memory               Disable persistent memory (claude: env var;
-                            codex: --disable memories; pi: no-op, no built-in
+                            codex: --disable memories; grok: --no-memory;
+                            pi: no-op, no built-in
                             memory;
                             muse/cursor/antigravity/opencode: refuse - no off switch,
                             reported as divergence by the default profile)
@@ -122,11 +127,12 @@ Options:
                             nothing
   --system-prompt <text>    Replace the built-in system prompt (claude, pi:
                             flag; codex: -c instructions=<text-or-path>;
-                            muse/cursor/antigravity/opencode refuse. claude pairs the
+                            muse/cursor/antigravity/opencode/grok refuse. claude pairs the
                             dynamic-section
                             exclusion automatically. Opt-in; no default)
   --append-system-prompt <text>
-                            Append to the built-in prompt (claude, pi only)
+                            Append to the built-in prompt (claude, pi only; grok
+                            refuses)
   --extension <path>        Load this extension file for the turn (pi only;
                             absolute path to a regular file; repeatable;
                             loads even with --no-extensions)
@@ -146,7 +152,7 @@ Options:
                             --sandbox workspace-write; cursor runs the SDK
                             toolset unconfined (sandbox off - commands,
                             not confinement); pi and muse add no
-                            restrictions. opencode refuses --access.
+                            restrictions. opencode and grok refuse --access.
                             The sandbox covers Bash, not file or web tools.
                             Native tool denials, Bash checks and network
                             limits still apply. Unless managed policy
@@ -200,7 +206,7 @@ Options:
                             and may announce a fresh conversation.
   --session-id <id>         Alias for --resume (mutually exclusive with --resume)
   --resume-last             Resume the most recent session in the spawn cwd
-                            (claude, codex, pi, antigravity; muse,
+                            (claude, codex, pi, antigravity, grok; muse,
                             opencode, and cursor's SDK backend refuse).
                             Mutually exclusive with --resume/--session-id.
   --native-settings-fingerprint <hash>
@@ -251,12 +257,12 @@ Defaults with no flags:
   'hcn inspect <harness>' for the resolved argv of a bare run.
 `;
 
-export const SESSION_HELP = `hcn session - Interactive session (claude, pi, antigravity, codex, cursor)
+export const SESSION_HELP = `hcn session - Interactive session (claude, pi, antigravity, codex, cursor, grok)
 
 Usage: hcn session <harness> [options]
 
 Arguments:
-  <harness>               claude | codex | pi | cursor | antigravity
+  <harness>               claude | codex | pi | cursor | antigravity | grok
 
 Options:
   --json                    Machine surface: NDJSON events on stdout, NDJSON
@@ -273,7 +279,7 @@ Options:
                             never run through a session send - change pi's
                             model and effort with the settings op.
                             {"op":"settings","id":..,"model":..,"effort":..}
-                            (claude, pi; at least one field) changes the
+                            (claude, pi, grok; at least one field) changes the
                             session's model and/or effort from the next
                             model request, validated as the spawn flags;
                             one settings event per op (applied with the
@@ -457,7 +463,7 @@ export const INSPECT_HELP = `hcn inspect - Descriptor / argv inspection
 Usage: hcn inspect <harness> [options]
 
 Arguments:
-  <harness>                 claude | codex | pi | muse | cursor | antigravity | opencode
+  <harness>                 claude | codex | pi | muse | cursor | antigravity | opencode | grok
 
 Options:
   --transcript              Report passive transcript methods and evidence;

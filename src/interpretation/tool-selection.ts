@@ -195,11 +195,31 @@ export const renderToolSelection = (
       .map((c) => nativeFor(table, c, h.name, toolMap))
       .filter((n): n is string => n !== null);
 
+  const known = h.tools.builtins.map((t) => t.name);
+  const strictList = (names: string[], passthrough: string[]): RenderedToolSelection => {
+    if (names.length === 0 && h.tools.emptyIncludeMeans === "all") {
+      const flags = h.tools.categories.flatMap((c) => (c.disableFlag ? [c.disableFlag] : []));
+      return { tokens: [excludeFlag, known.join(","), ...flags], passthrough };
+    }
+    const extra = h.tools.implicitIncludes?.filter((id) => !names.includes(id));
+    if (extra?.length) {
+      throw new ArgvRefusalError({
+        issue: "unsupported-option",
+        harness: h.name,
+        option: hasInclude ? "tools" : "excludeTools",
+        supported: ["an empty list or a list containing the implicit tools"],
+        detail: `${includeFlag} would also offer ${extra.join(", ")}`,
+      });
+    }
+    return { tokens: [includeFlag, names.join(",")], passthrough };
+  };
+
   if (hasInclude) {
     const include = selection.include;
     if (include === undefined) throw new Error("tool selection include is missing");
     const names = include;
     if (names.length === 0) {
+      if (h.tools.emptyIncludeMeans === "all") return strictList([], []);
       if (h.tools.includeIsStrictAllowlist) {
         throw new ArgvRefusalError({
           issue: "invalid-tool-grant",
@@ -209,7 +229,6 @@ export const renderToolSelection = (
           detail: "empty include list",
         });
       }
-      const known = h.tools.builtins.map((t) => t.name);
       return { tokens: [excludeFlag, known.join(",")], passthrough: [] };
     }
     const { canonical, passthrough } = splitSelection(names);
@@ -219,7 +238,6 @@ export const renderToolSelection = (
       // claude's include flag pre-approves without restricting, so an exact
       // allowlist renders as the deny complement - always, even when the
       // complement is empty.
-      const known = h.tools.builtins.map((t) => t.name);
       const excluded = known.filter((n) => !mapped.includes(n));
       return {
         tokens: [
@@ -231,10 +249,7 @@ export const renderToolSelection = (
         passthrough,
       };
     }
-    return {
-      tokens: [includeFlag, [...mapped, ...passthrough].join(",")],
-      passthrough,
-    };
+    return strictList([...mapped, ...passthrough], passthrough);
   }
 
   // exclude
@@ -244,6 +259,15 @@ export const renderToolSelection = (
   const { canonical, passthrough: excludedPassthrough } = splitSelection(names);
   requireCounterparts(canonical, "excludeTools", toolMapHint);
   const mapped = nativeNames(canonical);
+  // Some built-ins have no canonical selector. A native id from the
+  // descriptor can still participate in the deny-all complement.
+  if (
+    h.tools.emptyIncludeMeans === "all" &&
+    known.every((id) => mapped.includes(id) || excludedPassthrough.includes(id)) &&
+    excludedPassthrough.every((id) => known.includes(id))
+  ) {
+    return strictList([], []);
+  }
   if (excludedPassthrough.length > 0) {
     if (!h.tools.includeIsStrictAllowlist) {
       const tokens = [excludeFlag, [...mapped, ...excludedPassthrough].join(",")];
@@ -257,9 +281,9 @@ export const renderToolSelection = (
       detail: `cannot exclude unknown name(s) ${excludedPassthrough.join(", ")}: the complement cannot be computed`,
     });
   }
-  const kept = h.tools.builtins.filter((t) => !mapped.includes(t.name)).map((t) => t.name);
+  const kept = known.filter((id) => !mapped.includes(id));
   if (!h.tools.includeIsStrictAllowlist) {
     return { tokens: [excludeFlag, mapped.join(",")], passthrough: [] };
   }
-  return { tokens: [includeFlag, kept.join(",")], passthrough: [] };
+  return strictList(kept, []);
 };

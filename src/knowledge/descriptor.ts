@@ -18,6 +18,7 @@ export const HARNESS_NAMES = [
   "cursor",
   "antigravity",
   "opencode",
+  "grok",
 ] as const;
 export type HarnessName = (typeof HARNESS_NAMES)[number];
 
@@ -71,8 +72,16 @@ export const CWD_SLUGS = deepFreeze([
   "pi-dash-wrapped",
   "verbatim",
   "md5-hex",
+  "url-encoded",
 ] as const);
 export type CwdSlug = (typeof CWD_SLUGS)[number];
+
+/** How the one-shot prompt travels in the argv. `positional` is a bare
+ * argv entry; `flag-value` is the value of a flag the prompt follows
+ * (grok's `-p <PROMPT>`) - the flag itself is declared per descriptor as
+ * `launch.promptFlag`, so the renderer never hardcodes a spelling. */
+export const PROMPT_STYLES = deepFreeze(["positional", "flag-value"] as const);
+export type PromptStyle = (typeof PROMPT_STYLES)[number];
 
 export const RESUME_STYLES = deepFreeze(["flag", "positional"] as const);
 export type ResumeStyle = (typeof RESUME_STYLES)[number];
@@ -119,6 +128,7 @@ export const SESSION_INPUT_KINDS = [
   "antigravity-stream-user",
   "codex-jsonrpc",
   "cursor-sdk",
+  "acp-jsonrpc",
 ] as const;
 export type SessionInputKind = (typeof SESSION_INPUT_KINDS)[number];
 
@@ -573,7 +583,10 @@ export interface HarnessDescriptor {
     | { readonly kind: Extract<VersionSourceKind, "npm">; readonly package: string }
     | { readonly kind: Extract<VersionSourceKind, "installed"> };
   /** Headless one-turn launch shape. `promptStyle: "positional"` means the
-   * prompt travels as a bare argv entry (ordering constraints apply).
+   * prompt travels as a bare argv entry (ordering constraints apply);
+   * `"flag-value"` means it is the value of `promptFlag` (grok's `-p
+   * <PROMPT>` - the flag consumes the next argv token, so the prompt must
+   * sit immediately behind its flag).
    * `streamFlags` is the output flag set a headless turn launches with so
    * its stream is parseable and token-granular where the harness supports
    * it - the v1 stall-watchdog scar was launching bare and then waiting for
@@ -585,7 +598,10 @@ export interface HarnessDescriptor {
      * filtering non-dash tokens would silently promote flag VALUES like
      * `workspace-write` into subcommands. */
     readonly subcommands: readonly string[];
-    readonly promptStyle: "positional";
+    readonly promptStyle: PromptStyle;
+    /** The flag whose value the prompt is, required by (and only read
+     * under) `promptStyle: "flag-value"`. Ignored for `positional`. */
+    readonly promptFlag?: string;
     /** A verified alternate transport for prompts too large for argv. */
     readonly stdinPrompt?: { readonly argument: string; readonly aboveBytes: number };
     readonly streamFlags: readonly string[];
@@ -643,6 +659,8 @@ export interface HarnessDescriptor {
    * id - pi rpc is identity-silent at startup (spike evidence:
    * test/fixtures/pi-rpc-spike), so identity needs a round trip. */
   readonly sessionMode: {
+    /** Process override when the one-shot memory flag is unavailable on sessions. */
+    readonly disableMemoryEnv?: Readonly<Record<string, string>>;
     readonly flags: readonly string[];
     /** The flag that names a fresh session (caller-assigned identity at
      * spawn). Null only when the harness mints the id itself. */
@@ -963,6 +981,10 @@ export interface HarnessDescriptor {
     readonly includeFlag: string | null;
     readonly excludeFlag: string | null;
     readonly includeIsStrictAllowlist: boolean;
+    /** Effect of a blank strict allowlist. Null when there is no strict list. */
+    readonly emptyIncludeMeans: "none" | "all" | null;
+    /** Built-ins the harness adds to a nonempty allowlist even when omitted. */
+    readonly implicitIncludes?: readonly string[];
     readonly builtins: ReadonlyArray<{
       readonly name: string;
       readonly defaultEnabled: boolean;

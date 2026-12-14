@@ -256,6 +256,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   tools: {
     includeFlag: null,
     excludeFlag: null,
+    emptyIncludeMeans: null,
     includeIsStrictAllowlist: false,
     builtins: [],
     categories: [],
