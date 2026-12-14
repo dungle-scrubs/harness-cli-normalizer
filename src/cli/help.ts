@@ -409,30 +409,17 @@ ${DENIAL_COUNT_HELP}
   --no-memory               Disable persistent memory (DEFAULT; claude
                             spawns with CLAUDE_CODE_DISABLE_AUTO_MEMORY=1,
                             pi has no built-in memory)
-  --system-prompt <text>    Replace the built-in system prompt at the session
-                            spawn, with the same meaning, validation and
-                            rendering as hcn run (claude renders
-                            --system-prompt plus the dynamic-section
-                            exclusion; an empty text refuses exit 2).
-                            Claude only: its session grammar is the run
-                            print grammar. Other session harnesses refuse
-                            exit 2 (their session grammars are separate
-                            and unverified for it). A spawn property: it
-                            holds for the whole session
+  --system-prompt <text>    Replace the system prompt for the whole session
+                            (claude and pi). Claude also excludes dynamic
+                            sections. Empty prompts refuse exit 2
   --append-system-prompt <text>
-                            Append to the built-in prompt at the session
-                            spawn, same rules as --system-prompt (claude
-                            only; others refuse exit 2)
-  --no-extensions           Disable extensions discovery facet at the session
-                            spawn, rendered exactly as on hcn run (claude
-                            pins --setting-sources project; refuses together
-                            with an explicit --setting-sources, as on run).
-                            Claude only; other session harnesses refuse
-                            exit 2
-  --no-skills               Disable skills discovery facet at the session
-                            spawn, rendered exactly as on hcn run (claude
-                            --disable-slash-commands). Claude only; other
-                            session harnesses refuse exit 2
+                            Append text to the session prompt (claude and pi)
+  --no-instruction-files    Disable instruction file discovery (pi)
+  --no-extensions           Disable extension discovery (pi: -ne). Claude
+                            pins --setting-sources project and refuses an
+                            explicit --setting-sources alongside this flag
+  --no-skills               Disable skill discovery (claude:
+                            --disable-slash-commands, pi: -ns)
   --timeout <seconds>       Wall-clock budget for the whole session
                             (all session harnesses, hcn-enforced; 0 disables;
                             no default; config key "timeout"). When it
@@ -443,9 +430,10 @@ ${DENIAL_COUNT_HELP}
                             exits 1. Never paused: an approval a host is
                             deciding does not extend the budget
   --                        Passthrough: native harness args verbatim,
-                            appended to the session argv (claude only -
-                            its session grammar is the run print grammar).
-                            Failures surface as labeled native errors.
+                            appended to the session argv. Claude accepts
+                            arbitrary native arguments. Pi accepts only
+                            -nt -ne -ns -nc -np --no-themes --no-mcp
+                            --no-approve. Put prompt flags before --.
                             Other session harnesses refuse exit 2
   --cwd <path>              Working directory
   --help                    Show help
@@ -510,9 +498,10 @@ Options:
                             interactive. Session previews need no prompt.
                             For sessions, --runtime requires --resume and
                             refuses native passthrough.
-                            Claude session --argv also accepts --system-prompt,
+                            Claude and Pi session --argv accept --system-prompt,
                             --append-system-prompt, --no-skills, --no-extensions,
-                            --timeout and native arguments after --.
+                            --timeout and the session switches after --.
+                            Pi also accepts --no-instruction-files.
                             hcn validates the timeout but never forwards it.
   --prompt <text>           Prompt for argv preview
   --prompt-file <path|->    Read prompt from file

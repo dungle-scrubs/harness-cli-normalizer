@@ -264,17 +264,10 @@ export interface OpenSessionOptions extends SessionPermissionOptions {
   /** Issue #457: which settings scopes the session child loads (claude's
    * --setting-sources). The descriptor's default renders when omitted. */
   readonly settingSources?: readonly string[];
-  /** The run spawn configuration rides the session spawn (claude's session
-   * grammar is the run print grammar): replaces (systemPrompt) or appends
-   * to (appendSystemPrompt) the built-in prompt, rendered by the one
-   * owner a one-shot launch uses and refused on a harness whose session
-   * grammar is not the run grammar. A spawn property: it holds for the
-   * whole session. */
+  /** Session-wide prompt overrides use the verified run renderings. */
   readonly systemPrompt?: string;
   readonly appendSystemPrompt?: string;
-  /** Native passthrough tail after hcn's bare `--`, appended to the session
-   * argv (claude). Refused on a harness whose session grammar declares no
-   * placement; never dropped. */
+  /** Native arguments after `--`, subject to the session descriptor's restrictions. */
   readonly passthrough?: readonly string[];
 }
 

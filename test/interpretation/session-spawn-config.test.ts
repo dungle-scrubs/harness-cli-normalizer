@@ -1,13 +1,4 @@
-/**
- * The run spawn configuration on a session spawn (ADR 0016): the
- * system-prompt pair, the discovery facets and the native passthrough tail
- * render on a claude session through the SAME owners a one-shot launch uses
- * (renderTurnOptions, ADR 0003's tail placement), and every other session
- * harness refuses before spawn with the unsupported-option shape, because
- * only claude's session grammar is the run print grammar
- * (sessionMode.turnOptions / sessionMode.passthrough, live-verified
- * 2.1.337).
- */
+/** Session launch flags use the run renderers where verified (ADR 0016). */
 import { describe, expect, test } from "vitest";
 import { buildSessionArgv } from "../../src/interpretation/argv.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
@@ -181,20 +172,13 @@ describe("buildSessionArgv run spawn configuration (claude)", () => {
 });
 
 describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
-  test("a system prompt refuses on pi, naming where it is supported", () => {
-    const err = refuse(() => buildSessionArgv(piCli, { sessionId: sid, systemPrompt: "x" }));
-    expect(err.issue).toBe("unsupported-option");
-    expect(err.option).toBe("systemPrompt");
-    expect(err.supported).toEqual(["claude"]);
-  });
-
   test("an append system prompt refuses on codex even though its turn grammar has one", () => {
     const err = refuse(() =>
       buildSessionArgv(codexCli, { sessionId: sid, appendSystemPrompt: "x" }),
     );
     expect(err.issue).toBe("unsupported-option");
     expect(err.option).toBe("appendSystemPrompt");
-    expect(err.supported).toEqual(["claude"]);
+    expect(err.supported).toEqual(["claude", "pi"]);
   });
 
   test("the skills facet refuses on antigravity, with the facet named", () => {
@@ -204,7 +188,7 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
     expect(err.issue).toBe("unsupported-option");
     expect(err.option).toBe("discovery");
     expect(err.facet).toBe("skills");
-    expect(err.supported).toEqual(["claude"]);
+    expect(err.supported).toEqual(["claude", "pi"]);
   });
 
   test("the extensions facet refuses on the cursor SDK session", () => {
@@ -215,15 +199,7 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
       }),
     );
     expect(err.issue).toBe("unsupported-option");
-    expect(err.supported).toEqual(["claude"]);
-  });
-
-  test("a passthrough tail refuses on pi, naming the session that takes one", () => {
-    const err = refuse(() =>
-      buildSessionArgv(piCli, { sessionId: sid, passthrough: ["--restricted"] }),
-    );
-    expect(err.issue).toBe("unsupported-passthrough");
-    expect(err.supported).toEqual(["hcn session claude -- <native args>"]);
+    expect(err.supported).toEqual(["claude", "pi"]);
   });
 
   test("a passthrough tail refuses on the cursor SDK worker", () => {
@@ -238,4 +214,56 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
       "no passthrough tail: the cursor SDK worker takes no native CLI flags",
     ]);
   });
+});
+
+describe("Pi RPC session flags", () => {
+  const flags = ["-nt", "-ne", "-ns", "-nc", "-np", "--no-themes", "--no-mcp", "--no-approve"];
+  for (const isResume of [false, true]) {
+    test(`closed argv, isResume=${isResume}`, () => {
+      expect(
+        buildSessionArgv(piCli, {
+          sessionId: sid,
+          isResume,
+          systemPrompt: "Text",
+          appendSystemPrompt: "More",
+          passthrough: flags,
+        }),
+      ).toEqual([
+        "pi",
+        "--mode",
+        "rpc",
+        "--session-id",
+        sid,
+        "--system-prompt",
+        "Text",
+        "--append-system-prompt",
+        "More",
+        ...flags,
+      ]);
+    });
+  }
+  for (const flag of [
+    "--mode",
+    "--session-id",
+    "--session",
+    "--no-session",
+    "-c",
+    "--continue",
+    "-r",
+    "--resume",
+    "--mode=json",
+    "--session-id=other",
+    "--restricted",
+    "-e",
+    "positional",
+  ]) {
+    test(`refuses ${flag} even after a verified switch`, () => {
+      const err = refuse(() =>
+        buildSessionArgv(piCli, { sessionId: sid, passthrough: ["-nt", flag] }),
+      );
+      expect(err.issue).toBe("unsupported-passthrough");
+      expect(err.message).toContain(flag.split("=")[0]);
+      expect(err.supported).toEqual(flags);
+    });
+  }
 });

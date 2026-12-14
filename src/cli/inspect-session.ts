@@ -59,6 +59,7 @@ const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
   "append-system-prompt",
   "no-skills",
   "no-extensions",
+  "no-instruction-files",
   "timeout",
 ]);
 

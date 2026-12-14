@@ -60,7 +60,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // session mode is available the moment its descriptor declares one.
   const h = resolveHarness(harnessName);
   // A session takes a passthrough tail only where the descriptor's
-  // sessionMode declares the placement (claude). parseCommonFlags strips
+  // sessionMode declares the placement. parseCommonFlags strips
   // the tail silently, so capture it from the raw argv here; the one
   // owner (buildSessionArgv) refuses a harness whose session grammar
   // cannot carry it, before any spawn - never a silent drop.

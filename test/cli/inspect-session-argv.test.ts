@@ -60,6 +60,35 @@ const flagValue = (argv: readonly string[], flag: string): string | undefined =>
 };
 
 for (const runtime of runtimes) {
+  test(`${runtime}: Pi previews all discovery switches and refuses native mode overrides`, () => {
+    const args = [
+      "pi",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--no-tools",
+      "--no-instruction-files",
+      "--no-extensions",
+      "--no-skills",
+    ];
+    const result = runInspect(runtime, args);
+    expect(result.status, result.stderr).toBe(0);
+    expect(argvOf(result.stdout)).toEqual([
+      "pi",
+      "--mode",
+      "rpc",
+      "--session-id",
+      PREVIEW_ID,
+      "-nt",
+      "-nc",
+      "-ne",
+      "-ns",
+    ]);
+    const conflict = runInspect(runtime, [...args, "--", "--mode", "json"]);
+    expect(conflict.status).toBe(2);
+    expect(conflict.stderr).toContain("refuses --mode after --");
+  });
+
   test(`${runtime}: the session preview names the placeholder id when none is given`, () => {
     const result = runInspect(runtime, ["claude", "--argv", "--mode", "headless-session"]);
     expect(result.status, result.stderr).toBe(0);
