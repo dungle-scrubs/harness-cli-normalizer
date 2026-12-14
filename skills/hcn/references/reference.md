@@ -654,7 +654,8 @@ Pi accepts only those seven switches and `-nt` after `--`. Put both prompt flags
 before the separator. hcn sets `--mode rpc` and `--session-id`. Repeat the same
 options with `--resume <id>` to reopen a saved session. Other native arguments
 refuse before spawn with exit 2. Use `hcn inspect pi --argv --mode headless-session`
-with the same options to preview the launch.
+with the same options to preview the launch. The preview accepts `--questions`, which renders
+nothing in argv.
 
 Preview the effective session spawn without a model call:
 

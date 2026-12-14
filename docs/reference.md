@@ -1554,8 +1554,8 @@ For persistent startup use `--argv --mode headless-session`. It needs no
 prompt. Use `--resume <id>` to preview a resume or `--session-id <id>` to
 preview a fresh session. The preview uses a fixed placeholder UUID if you
 omit both. It does not check the session store. The preview accepts model,
-effort, provider, cwd and the session permission controls below where
-supported. Cursor and Antigravity use their native memory defaults and
+effort, provider, cwd, the question mode and the session permission
+controls below where supported. The question mode renders nothing in argv. Cursor and Antigravity use their native memory defaults and
 report the difference on stderr.
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,

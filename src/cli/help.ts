@@ -524,16 +524,15 @@ Options:
                             (claude renders an env var, codex --disable
                             memories; inspect --argv shows it in the spawn
                             env, not the argv)
-  --questions <ask|assume|none>
-                            (accepted; renders nothing - rides the run prompt)
   --max-steps <n>
   --isolation <tool-free> (fresh claude turn only)
   --no-tools, --no-instruction-files, --no-extensions, --no-skills
   --setting-sources <list>  (claude and cursor; session previews and
                             headless-turn)
   --questions <ask|assume|none>
-                            Accepted; renders nothing in argv (the mode
-                            rides the run prompt, not a harness flag)
+                            Accepted, session previews too; renders nothing
+                            in argv (the mode rides the run prompt and the
+                            session supervisor, not a harness flag)
   --cwd <path>
   --env KEY=VAL
   --resume-last
