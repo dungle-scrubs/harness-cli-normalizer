@@ -55,6 +55,7 @@ muse@1.4.25 (installed:muse)
 cursor@1.5.4 (npm:@cursor/sdk)
 antigravity@1.5.24 (installed:agy)
 opencode@1.19.6 (npm:opencode-ai)
+grok@0.0.0 (installed:grok)
 ```
 
 To teach your coding agents hcn's flags, events and refusals, install its agent skill:
@@ -80,8 +81,8 @@ provenance: questions = ask (default)
   ○ clean (exit 0)
 ```
 
-To use another harness, replace `claude` with `codex`, `pi`, `muse`, `cursor`, `antigravity`, or
-`opencode` and keep the other flags. hcn checks `--model` and `--effort` against the harness first.
+To use another harness, replace `claude` with `codex`, `pi`, `muse`, `cursor`, `antigravity`,
+`opencode`, or `grok` and keep the other flags. hcn checks `--model` and `--effort` against the harness first.
 On claude, `--setting-sources <list>` (`user`, `project`, `local`) picks which settings scopes the
 child loads; runs pass nothing by default and sessions pin `project`. On cursor,
 `--setting-sources` selects the SDK's scopes (`project`, `user`); the default is `project,user`.
@@ -214,8 +215,8 @@ session, `--native-approvals` forwards each permission request, AskUserQuestion 
 to you as `approval-request` events; on a pi session it forwards each extension `select` and `input`
 dialog (a dialog stays open across turns), plus an extension's marked `[hcn-question]` editor
 dialog, which asks hcn's own question set (checkboxes, free text, per-question notes). See
-[the reference](docs/reference.md#session-native-approvals). On Claude and pi sessions, the
-`settings` op changes model and effort mid-session, and `send` takes `"verbatim": true` to type
+[the reference](docs/reference.md#session-native-approvals). On Claude, pi, and grok sessions, the
+`settings` op changes model and effort mid-session. On Claude and pi, `send` takes `"verbatim": true` to type
 the harness's own slash command untouched (Claude slash commands; on pi only extension commands
 such as `/skill:x` run); see
 [the reference](docs/reference.md#mid-session-model-and-effort). A Claude session also
@@ -225,7 +226,9 @@ takes the run spawn configuration - `--system-prompt`,
 meaning and validation as `hcn run`, so a long tool-using run moves to a
 live session unchanged except that the prompt arrives as a `send` op;
 other session harnesses refuse those flags (exit 2). Sessions work
-with Claude Code, Codex, pi, Cursor, and Antigravity CLI. Cursor sessions run the SDK
+with Claude Code, Codex, pi, Cursor, Antigravity CLI, and Grok Build over ACP stdio
+(`grok agent stdio`: hcn cancels permission requests and answers unknown methods
+with JSON-RPC -32601. Sessions refuse `--autonomy`). Cursor sessions run the SDK
 in hcn's worker: a busy send is rejected by the SDK (no queue), `interrupt` is best-effort
 cancellation, and the session surface takes no access options, so a Cursor session runs at
 the SDK's native defaults. Without `--json`, `hcn session claude` opens an interactive prompt.
@@ -311,9 +314,9 @@ hcn check                      Compare those versions with the latest releases
 ```
 
 `<harness>` is one of `claude`, `codex`, `pi`, `muse`, `cursor`, `antigravity` (binary `agy`),
-or `opencode`. Cursor runs through the Cursor SDK in a worker process, not the native
-`agent` binary, which remains available for historical native terminal operations and CLI version
-inspection. `hcn <command> --help` lists every flag.
+`opencode`, or `grok` (Grok Build). Cursor runs through the Cursor SDK in a worker process, not
+the native `agent` binary, which remains available for historical native terminal operations and
+CLI version inspection. `hcn <command> --help` lists every flag.
 
 Session `send` and `answer` commands accept `delivery: "queue"` or `"steer"` where supported.
 The [session controls reference](docs/reference.md#delivery-and-interruption-controls) covers
@@ -407,8 +410,9 @@ hcn runs these CLIs: [Claude Code](https://www.npmjs.com/package/@anthropic-ai/c
 [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent), Muse (installed from source,
 not on a registry), Cursor through the [Cursor TypeScript SDK](https://www.npmjs.com/package/@cursor/sdk)
 (the native CLI, installed via script as binary `agent`, is no longer run headless and is not on
-a registry), [Antigravity CLI](https://antigravity.google/docs/cli/), and
-[OpenCode CLI](https://www.npmjs.com/package/opencode-ai).
+a registry), [Antigravity CLI](https://antigravity.google/docs/cli/),
+[OpenCode CLI](https://www.npmjs.com/package/opencode-ai), and Grok Build (installed from
+`x.ai/cli/install.sh`; its `--version` line is the anchor).
 
 ## License
 

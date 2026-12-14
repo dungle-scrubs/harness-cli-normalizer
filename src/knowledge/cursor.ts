@@ -813,6 +813,7 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
     // refuses instead of pretending.
     includeFlag: null,
     excludeFlag: null,
+    emptyIncludeMeans: null,
     includeIsStrictAllowlist: false,
     builtins: [],
     categories: [],

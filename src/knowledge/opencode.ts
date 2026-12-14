@@ -174,6 +174,7 @@ export const opencodeCli: HarnessDescriptor = deepFreeze({
   tools: {
     includeFlag: null,
     excludeFlag: null,
+    emptyIncludeMeans: null,
     includeIsStrictAllowlist: false,
     builtins: [],
     categories: [],

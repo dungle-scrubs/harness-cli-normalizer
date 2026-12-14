@@ -194,7 +194,7 @@ fi
 
 # Flags the SKILL.md body and references/reference.md flag table print.
 require "hcn run --help" "$help_run" \
-  "claude | codex | pi | muse | cursor | antigravity" \
+  "claude | codex | pi | muse | cursor | antigravity | opencode | grok" \
   "--prompt-file" \
   "--model" \
   "--effort" \
@@ -344,7 +344,7 @@ esac
 
 # Session roster, questions, effort, and write-through sends.
 require "hcn session --help" "$help_session" \
-  "claude | codex | pi | cursor | antigravity" \
+  "claude | codex | pi | cursor | antigravity | grok" \
   "--session-id" \
   "--questions <ask|assume|none>" \
   "--effort" \

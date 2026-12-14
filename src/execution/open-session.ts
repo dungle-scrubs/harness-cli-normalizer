@@ -20,7 +20,7 @@
 import { randomUUID } from "node:crypto";
 import {
   buildSessionArgv,
-  buildTurnEnv,
+  buildSessionEnv,
   type SessionPermissionOptions,
 } from "../interpretation/argv.js";
 import {
@@ -29,6 +29,7 @@ import {
   type SessionControlsCapability,
   sessionControlsOf,
 } from "../interpretation/capabilities.js";
+import { freshReaderState } from "../interpretation/content.js";
 import { cursorSdkSettingSources } from "../interpretation/cursor-sdk.js";
 import { overflowIsEcho } from "../interpretation/overflow.js";
 import { composeEscalatedPrompt, type QuestionMode } from "../interpretation/question.js";
@@ -43,6 +44,7 @@ import {
   encodeSessionInput,
   encodeSessionInterrupt,
   encodeSessionStopBackground,
+  hasInterruptReceipt,
   hasNativeReceipts,
   publishesTurnOnRunEvidence,
   readInputUuids,
@@ -114,7 +116,12 @@ export interface SessionSendResult {
    * must stay distinguishable. `unsupported-delivery` is an explicit
    * delivery mode this harness does not support: nothing was written and
    * the session stays usable. */
-  readonly reason?: "closed" | "native-rejected" | "write-failed" | "unsupported-delivery";
+  readonly reason?:
+    | "closed"
+    | "native-rejected"
+    | "write-failed"
+    | "unsupported-delivery"
+    | "interrupted";
   /** Resolves when a harness with command receipts accepts or rejects the input. */
   readonly settled?: Promise<SessionSendResult>;
 }
@@ -166,9 +173,8 @@ export interface SessionInterruptReceipt {
  * A decision is consumed before its write and never retried. The
  * answer outcome type lives with the tracker. */
 
-/** `requested`: the native cancellation request was written, and `settled`
- * resolves exactly once with the terminal receipt. `rejected`: nothing was
- * written. */
+/** `requested` means the native request was written and `settled` resolves
+ * with its terminal receipt. A local refusal returns `rejected` immediately. */
 export type SessionInterruptResult =
   | { readonly state: "requested"; readonly settled: Promise<SessionInterruptReceipt> }
   | { readonly state: "rejected"; readonly reason: "unsupported" | "closed" | "write-failed" };
@@ -308,12 +314,13 @@ export class SessionSpawnError extends Error {
 }
 
 /** True for the session input that waits for the spawn-probe identity
- * before any send can be written (codex needs the thread id on every
- * request). pi's prompt-wire is identity-silent and writes at send time.
- * The single predicate `send` uses to buffer before identity and the
- * #345 arm uses to settle buffered sends when the probe fails. */
+ * before any send can be written (codex needs the thread id, ACP the
+ * minted session id, on every request). pi's prompt-wire is
+ * identity-silent and writes at send time. The single predicate `send`
+ * uses to buffer before identity and the #345 arm uses to settle buffered
+ * sends when the probe fails. */
 const buffersSendsBeforeIdentity = (input: SessionInputContract): boolean =>
-  input.kind === "codex-jsonrpc";
+  input.kind === "codex-jsonrpc" || input.kind === "acp-jsonrpc";
 
 /** True for harnesses whose sends are written one at a time, each only
  * after the previous send's native receipt. pi answers rpc commands
@@ -324,7 +331,7 @@ const buffersSendsBeforeIdentity = (input: SessionInputContract): boolean =>
  * order instead; when the input runs stays the harness's own decision
  * (steer, followUp), so this gates the wire, not the queue (ADR 0007). */
 const gatesSendsOnReceipt = (input: SessionInputContract): boolean =>
-  input.kind === "pi-rpc-prompt";
+  input.kind === "pi-rpc-prompt" || input.kind === "acp-jsonrpc";
 
 /** Native run output: what shows a run is producing work, as opposed to an
  * identity announcement, progress, or a failure observed locally. */
@@ -430,10 +437,9 @@ export const openSession = (
     throw cause;
   }
 
-  // Descriptor-derived spawn env (claude's memory disable) - same merge
+  // Descriptor-derived session memory override - same merge
   // rule as streamTurn: rendered at spawn, reported in the open log line.
-  const turnEnv =
-    opts.memory !== undefined ? buildTurnEnv(h, { memory: opts.memory }, "launch") : {};
+  const turnEnv = opts.memory !== undefined ? buildSessionEnv(h, opts.memory) : {};
   const envKeys = Object.keys(turnEnv).length > 0 ? Object.keys(turnEnv) : undefined;
 
   let proc: SpawnedProcess;
@@ -498,7 +504,7 @@ export const openSession = (
   const pendingTurns: SentCommand[] = [];
   // Sends awaiting a native receipt, by the per-command token they carry.
   const awaitingReceipt = new Map<string, SentCommand>();
-  // Receipt-gated sends (pi): arrived from the caller but not yet written,
+  // Receipt-gated sends (pi and ACP): arrived from the caller but not yet written,
   // oldest first. They pre-register their receipt above, so a session that
   // dies while they wait still settles them; nothing is dropped silently.
   const heldSends: SentCommand[] = [];
@@ -596,6 +602,14 @@ export const openSession = (
   // model write and its effective state after the writes. settingsModel
   // tracks the last applied model so a later op's effort ladder follows
   // the model the session actually runs, not the spawn one (F14).
+  // ACP (grok): a settings op names the session the AGENT minted, so an op
+  // that arrives before the identity probe has answered parks here and
+  // submits once identity lands - writing it immediately would name an
+  // empty session id and fail natively for no host-visible reason.
+  const parkedSettingsOps: Array<{
+    readonly request: SessionSettingsRequest;
+    readonly resolve: (receipt: SessionSettingsReceipt) => void;
+  }> = [];
   let settingsModel = opts.model;
   const settings: SettingsSequencer = createSettingsSequencer(h, sessionInput, {
     sessionId: opts.sessionId,
@@ -611,6 +625,11 @@ export const openSession = (
       sup.escalate();
     },
     ...(opts.provider !== undefined ? { sessionProvider: opts.provider } : {}),
+    // ACP: set_config_option names the session the agent minted, which is
+    // only known once the identity probe answers - read at write time.
+    ...(sessionInput.kind === "acp-jsonrpc"
+      ? { nativeSessionId: () => state.lastSeenId ?? undefined }
+      : {}),
     currentModel: () => settingsModel,
     onModelResolved: (model) => {
       settingsModel = model;
@@ -645,6 +664,7 @@ export const openSession = (
   // detected.
   let turnAsked = false;
   let turnEscalationDetection: EscalationDetection = "none";
+  let acpOpening = sessionInput.kind === "acp-jsonrpc";
   let identityAnnounced = false;
   // A stall killed the process on purpose, so the signal death it caused
   // reports as "stall", not "killed".
@@ -805,7 +825,7 @@ export const openSession = (
     readonly pending: Map<string, E>;
     readonly entry: (resolve: (receipt: R) => void) => E;
   }):
-    | { readonly ok: true; readonly settled: Promise<R> }
+    | { readonly ok: true; readonly settled: Promise<R>; readonly token: string }
     | { readonly ok: false; readonly reason: "unsupported" | "closed" | "write-failed" } => {
     const rejected = (reason: "unsupported" | "closed" | "write-failed") => {
       log({
@@ -850,18 +870,22 @@ export const openSession = (
       token,
       state: "requested",
     });
-    return { ok: true as const, settled };
+    return { ok: true as const, settled, token };
   };
   /** The run of `turn` settled. It decides only the requests written while
    * that turn was live: an accepted one settles now, an unanswered one holds
    * the first outcome for its answer. Another turn's settlement never
-   * touches them. */
+   * touches them. A kind whose interrupt carries no native receipt (ACP:
+   * session/cancel is a notification) settles here directly - the target's
+   * own settlement IS the confirmation, so nothing waits for an answer that
+   * can never arrive. */
   const observeSettlement = (turn: AsyncChannel<HarnessEvent> | null, aborted: boolean): void => {
     if (turn === null) return;
     const settlement: TargetSettlement = { state: aborted ? "interrupted" : "not-active" };
     for (const [token, pending] of [...pendingInterrupts]) {
       if (pending.target !== turn) continue;
-      if (pending.phase.kind === "awaiting-settlement") settleInterrupt(token, settlement);
+      if (pending.phase.kind === "awaiting-settlement" || !hasInterruptReceipt(sessionInput.kind))
+        settleInterrupt(token, settlement);
       else if (pending.phase.settlement === null) {
         pending.phase = { kind: "awaiting-receipt", settlement };
       }
@@ -888,8 +912,10 @@ export const openSession = (
       ...(command.uuid === undefined ? {} : { uuid: command.uuid }),
       // Codex requests carry the minted thread id; the thread-open
       // response binds it before any send is written.
-      ...(sessionInput.kind === "codex-jsonrpc" && state.lastSeenId !== null
-        ? { sessionId: state.lastSeenId }
+      ...(sessionInput.kind === "codex-jsonrpc" || sessionInput.kind === "acp-jsonrpc"
+        ? state.lastSeenId !== null
+          ? { sessionId: state.lastSeenId }
+          : {}
         : {}),
       // Codex steer precondition: the tracked id of the running
       // native turn. Unknown (receipt still in flight) renders as
@@ -955,9 +981,8 @@ export const openSession = (
     }
     if (!written.written) return;
     if (!busy) {
-      // The same provisional open an idle send() gets: a gated prompt can
-      // still run nothing (handled), so the turn publishes on run evidence.
-      startTurn(next, { provisional: true });
+      // Pi can consume a prompt without a run. ACP opens at write time.
+      startTurn(next, { provisional: publishesTurnOnRunEvidence(sessionInput.kind) });
     }
     log({
       event: "send",
@@ -990,6 +1015,8 @@ export const openSession = (
    * provisional turn is busy and supervised from now, but stays internal
    * until publishTurn. */
   const startTurn = (opener?: SentCommand, options?: { readonly provisional?: boolean }): void => {
+    // A failed ACP request has no stopReason record to clear partial text.
+    if (sessionInput.kind === "acp-jsonrpc") state.readerState = freshReaderState(h.name);
     turnLimitSeen = false;
     turnFailures = [];
     turnDenialCount = 0;
@@ -1335,9 +1362,14 @@ export const openSession = (
     // buffers sends that arrived before the response; the flush replays
     // them with the minted id bound.
     const flushPreIdentity = (): void => {
+      if (sessionInput.kind === "acp-jsonrpc") {
+        // ACP answers a prompt only at turn end. The same receipt gate
+        // serializes the opening backlog and sends made during a turn.
+        for (const pending of preIdentityPending.splice(0)) heldSends.push(pending);
+        writeNextHold();
+        return;
+      }
       for (const pending of preIdentityPending.splice(0)) {
-        // Codex opens its turn on the native receipt, not at write time,
-        // so the flush only writes; the receipt drives the turn.
         try {
           writeUser(pending, activeTurn !== null);
         } catch (cause) {
@@ -1349,14 +1381,48 @@ export const openSession = (
         }
       }
     };
+    // The model and effort are separate writes. Keep the prompt behind
+    // both confirmations without blocking the stdout pump that reads them.
+    const configureAcp = async (): Promise<void> => {
+      if (opts.model !== undefined || opts.effort !== undefined) {
+        const receipt = await settings.submit({
+          id: "hcn-open",
+          ...(opts.model === undefined ? {} : { model: opts.model }),
+          ...(opts.effort === undefined ? {} : { effort: opts.effort }),
+        });
+        if (dead || closing) return;
+        if (receipt.state !== "applied") {
+          const parts = [
+            ...(receipt.reason !== undefined ? [receipt.reason] : []),
+            ...(receipt.model !== undefined ? [`model ${receipt.model} applied`] : []),
+            ...(receipt.effort !== undefined ? [`effort ${receipt.effort} applied`] : []),
+          ];
+          const message = `session configuration failed: ${parts.join(", ")}`;
+          void routeEvent({ kind: "error", message });
+          if (sessionFailure === undefined)
+            sessionFailure = failureFromNativeRejection(h, message, deps.clock);
+          void pushFailure(sessionFailure);
+          void close(false);
+          return;
+        }
+      }
+      while (parkedSettingsOps.length > 0 && !dead && !closing) {
+        const parked = parkedSettingsOps.shift();
+        if (parked !== undefined) parked.resolve(await settings.submit(parked.request));
+      }
+      if (dead || closing) return;
+      acpOpening = false;
+      flushPreIdentity();
+    };
     if (sessionInputMode?.idFlag === null) {
       // Harness-MINTED identity (pi rpc: `--session` refuses unknown ids,
       // so fresh sessions omit the flag; codex mints through the
-      // spawn probe). The minted id IS the identity;
-      // opts.sessionId stays the caller-side handle.
+      // spawn probe; grok mints through session/new). The minted id IS
+      // the identity; opts.sessionId stays the caller-side handle.
       identityAnnounced = true;
       state.lastSeenId = announced;
-      flushPreIdentity();
+      if (acpOpening) void configureAcp();
+      else flushPreIdentity();
       await routeEvent({
         kind: "identity",
         sessionId: announced,
@@ -1401,6 +1467,10 @@ export const openSession = (
       model: sessionModel,
       effort: opts.effort,
       clientVersion: opts.clientVersion,
+      // ACP opens the session on the cwd the caller selected; the spawn's
+      // own cwd is the fallback, as the ACP spec binds the session to the
+      // request's cwd regardless of where the process was spawned.
+      ...(sessionInput.kind === "acp-jsonrpc" ? { cwd: opts.cwd ?? process.cwd() } : {}),
       // Issue #521: the SDK open line carries the effective selection
       // (explicit or the descriptor's project+user default), the same
       // resolution a one-shot turn's open line applies.
@@ -1425,9 +1495,29 @@ export const openSession = (
         }
         return;
       }
-      // Interpretation says what the record means; this runner only routes
-      // on the kind (ADR 0005: no harness field names here).
-      const record = decodeSessionRecord(h, parsed);
+      const record = decodeSessionRecord(h, parsed, {
+        ...(opts.isResume === true ? { resumeId: opts.sessionId } : {}),
+      });
+      // A held prompt already has a receipt token. An early or duplicate
+      // response must neither consume that receipt nor close another turn.
+      if (
+        sessionInput.kind === "acp-jsonrpc" &&
+        (record.kind === "turn-end" || record.kind === "command-failed") &&
+        (activeTurnOpener === undefined || record.inputId !== activeTurnOpener.token)
+      ) {
+        if (record.kind === "command-failed") {
+          // Log only a token hcn issued. Native error text and unknown ids stay out.
+          log({
+            event: "unexpected_response",
+            sessionId: opts.sessionId,
+            kind: record.kind,
+            ...(record.inputId !== undefined && awaitingReceipt.has(record.inputId)
+              ? { token: record.inputId }
+              : {}),
+          });
+        }
+        return;
+      }
       const structuredFailure =
         sessionInput.kind === "cursor-sdk"
           ? failureFromCursorSdkRecord(h, parsed, deps.clock)
@@ -1678,6 +1768,31 @@ export const openSession = (
           await routeEvent(event);
           return;
         }
+        case "agent-request": {
+          // An agent-to-client JSON-Rpc request (ACP): answer it now or the
+          // agent hangs. The reply line is pre-encoded in interpretation
+          // (permission policy and -32601 for unknown methods); only the
+          // write is the runner's.
+          log({
+            event: "agent_request",
+            sessionId: opts.sessionId,
+            method: record.method,
+          });
+          try {
+            stdin.write(record.response);
+          } catch {
+            // The same broken-pipe path a send takes: nothing more can
+            // reach the child, so the session ends through the exit path.
+            void routeEvent({
+              kind: "error",
+              message: "agent request reply failed: session stdin is gone",
+            });
+            closing = true;
+            wireClosed = true;
+            sup.escalate();
+          }
+          return;
+        }
         case "settings-answered": {
           // Synchronous: the op's settlement (and any queued op it drains
           // into) completes before this call returns, so the pump reads
@@ -1690,6 +1805,12 @@ export const openSession = (
         case "ignored":
           return;
         case "turn-end": {
+          // ACP: this record is ALSO the native receipt of the send that
+          // opened the turn (the prompt's response). Settle that send's
+          // disposition before the turn ends, so the receipt reaches the
+          // consumer ahead of the turn's done.
+          const command = record.inputId === undefined ? undefined : takeReceipt(record.inputId);
+          command?.settle?.({ disposition: "started" });
           // Issue #426: a uuid-correlated native turn ended that no send
           // opened (claude background task output): a result no record
           // named a send for. It is surfaced as a turn with no input id,
@@ -1734,6 +1855,7 @@ export const openSession = (
             cause: turnLimitSeen ? "limit" : resultError ? "crash" : "clean",
           });
           observeSettlement(ending, record.aborted === true);
+          if (command !== undefined) freeGate(command);
           return;
         }
         case "content": {
@@ -1815,6 +1937,11 @@ export const openSession = (
     // with the process; each is owed its one receipt, queued ones too -
     // they never reached the wire, but the receipt must still arrive.
     settings.closeAll();
+    // ACP ops parked before identity never reached the sequencer at all;
+    // they are owed the same rejected receipt.
+    for (const parked of parkedSettingsOps.splice(0)) {
+      parked.resolve({ state: "rejected", reason: "closed" });
+    }
     // Issue #454: every request still waiting dies with the process. The
     // cleared events land before the dying turn's done; with no turn open
     // they are bare lines on the turns iterable (issue #469), never
@@ -2096,7 +2223,7 @@ export const openSession = (
       };
       // Codex sends before the thread-open response wait for identity;
       // the flush replays them with the minted thread id bound.
-      if (buffersSendsBeforeIdentity(sessionInput) && state.lastSeenId === null) {
+      if (buffersSendsBeforeIdentity(sessionInput) && (state.lastSeenId === null || acpOpening)) {
         preIdentityPending.push(command);
         // The receipt registration exists from now, so the flushed
         // write settles THIS promise.
@@ -2176,6 +2303,25 @@ export const openSession = (
       };
     },
     interrupt(request: { readonly id: string }): SessionInterruptResult {
+      if (sessionInput.kind === "acp-jsonrpc" && acpOpening && !dead && !closing) {
+        // Until ACP opens, only local sends can be cancelled. No native
+        // request was written, so the CLI must not emit a requested phase.
+        const result = { state: "rejected", reason: "unsupported" } as const;
+        const metadata = {
+          sessionId: opts.sessionId,
+          id: request.id,
+          token: String(++commandSeq),
+          ...result,
+        };
+        log({ event: "interrupt", ...metadata });
+        const buffered = preIdentityPending.splice(0);
+        for (const pending of buffered) {
+          dropReceipt(pending);
+          pending.settle?.({ disposition: "rejected", reason: "interrupted" });
+        }
+        log({ event: "interrupt_settled", ...metadata, interruptedSends: buffered.length });
+        return result;
+      }
       // Bound before the write: the harness may answer for this turn after
       // another one has opened.
       const target = activeTurn;
@@ -2188,7 +2334,13 @@ export const openSession = (
           id: request.id,
         },
         supported: controls.interrupt.supported,
-        encode: (token) => encodeSessionInterrupt(sessionInput, token),
+        encode: (token) =>
+          encodeSessionInterrupt(sessionInput, token, {
+            // ACP names the session it cancels; the other kinds ignore it.
+            ...(sessionInput.kind === "acp-jsonrpc" && state.lastSeenId !== null
+              ? { sessionId: state.lastSeenId }
+              : {}),
+          }),
         failMessage: "interrupt failed: session stdin is gone",
         pending: pendingInterrupts,
         entry: (resolve): PendingInterrupt => ({
@@ -2199,6 +2351,12 @@ export const openSession = (
         }),
       });
       if (!written.ok) return { state: "rejected", reason: written.reason };
+      // A kind whose interrupt has no native receipt settles on the target
+      // turn's own end; written while idle there is no target turn, so the
+      // request settles not-active at once rather than waiting for a turn
+      // it never bound (nothing was running to cancel).
+      if (!hasInterruptReceipt(sessionInput.kind) && target === null)
+        settleInterrupt(written.token, { state: "not-active" });
       return { state: "requested", settled: written.settled };
     },
     stopBackground(request: {
@@ -2225,6 +2383,13 @@ export const openSession = (
       return approvals.answer(decision);
     },
     settings(request: SessionSettingsRequest): Promise<SessionSettingsReceipt> {
+      // ACP before identity: the op parks until the minted session id is
+      // known (see parkedSettingsOps); every other kind submits now.
+      if (acpOpening) {
+        return new Promise<SessionSettingsReceipt>((resolve) => {
+          parkedSettingsOps.push({ request, resolve });
+        });
+      }
       return settings.submit(request);
     },
     close,

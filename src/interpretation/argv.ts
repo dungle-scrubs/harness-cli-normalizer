@@ -271,7 +271,14 @@ const turnTail = (
   if (stdinPrompt === null) assertCleanPrompt(h, opts.prompt);
   const promptToken =
     stdinPrompt === null ? promptTextOf(opts) : (h.launch.stdinPrompt?.argument ?? "");
-  const tail = prompt === "inline" ? [promptToken] : [];
+  // `positional` places the prompt as a bare argv entry; `flag-value`
+  // pairs it behind its flag (`grok -p <PROMPT>`), the flag consuming the
+  // immediately following token.
+  const promptTokens =
+    h.launch.promptStyle === "flag-value" && h.launch.promptFlag !== undefined
+      ? [h.launch.promptFlag, promptToken]
+      : [promptToken];
+  const tail = prompt === "inline" ? promptTokens : [];
   tail.push(...h.launch.streamFlags);
   if (opts.model !== undefined) {
     const validated = validateModel(h, opts.model);
@@ -393,6 +400,12 @@ export const buildTurnEnv = (
 ): Record<string, string> => {
   const { env } = renderTurnOptions(h, { prompt: "", memory: opts.memory }, phase);
   return env;
+};
+
+export const buildSessionEnv = (h: HarnessDescriptor, memory: boolean): Record<string, string> => {
+  const override = h.sessionMode?.disableMemoryEnv;
+  if (override !== undefined) return memory ? {} : { ...override };
+  return buildTurnEnv(h, { memory }, "launch");
 };
 
 /** A session id that fails the shape rule is a spawn-boundary refusal like
@@ -753,7 +766,11 @@ const renderSessionPermissions = (
       harness: h.name,
       option: dimension.option,
       supported,
-      detail: "the session spawn carries no permission dimension",
+      detail:
+        h.sessionMode?.input?.kind === "acp-jsonrpc" &&
+        (dimension.option === "tools" || dimension.option === "excludeTools")
+          ? "this ACP session has no per-session tool selection"
+          : "the session spawn carries no permission dimension",
       hint:
         supported.length > 0
           ? `route this permission work to ${supported.join(" or ")}, or drop the option`
@@ -977,6 +994,9 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     ...(flag !== null ? [flag, opts.sessionId] : []),
   ];
   const settings: JsonSettingsFragment[] = [];
+  // ACP applies model and effort after opening the session. The capture
+  // confirms reasoning_effort only. Validate both before spawning.
+  const acpSession = h.sessionMode.input?.kind === "acp-jsonrpc";
   if (opts.model !== undefined) {
     const validated = validateModel(h, opts.model);
     if (!validated.ok) {
@@ -993,7 +1013,9 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     // app-server: -c model=...). Same tokensFor rule the turn options
     // use, so the config-kv quoting stays identical.
     const modelRender = h.sessionMode.modelRender;
-    if (modelRender !== undefined) {
+    if (acpSession) {
+      // no argv tokens - the open sequence carries it
+    } else if (modelRender !== undefined) {
       const parts = renderArgvParts(modelRender, validated.id);
       argv.push(...parts.tokens);
       settings.push(...parts.settings);
@@ -1031,8 +1053,13 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
       } as TurnOptions,
       "resume",
     );
-    argv.push(...rendered.tokens);
-    settings.push(...rendered.settings);
+    // ACP: the dimensions still validate (an unknown effort refuses before
+    // spawn exactly as a one-shot launch refuses), but no tokens ride the
+    // argv - the open sequence writes the effort as a config option.
+    if (!acpSession) {
+      argv.push(...rendered.tokens);
+      settings.push(...rendered.settings);
+    }
   }
   // issue #443: the rendered permission dimensions ride the session
   // spawn, beside the other spawn properties.

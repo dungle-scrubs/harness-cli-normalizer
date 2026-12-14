@@ -28,5 +28,9 @@ export const successfulTurnEnd = (harness: HarnessName, raw: unknown): boolean =
       // The turn's own delimiter: the final `step_finish`, whose reason
       // is `stop` (a mid-turn step finishes with `tool-calls`).
       return r.type === "step_finish" && at(r, "part.reason") === "stop";
+    case "grok":
+      // The messages-format result: `success` subtypes with no error flag
+      // (grok's docs: a refused or token-capped turn is success-shaped).
+      return r.type === "result" && r.subtype === "success" && r.is_error !== true;
   }
 };

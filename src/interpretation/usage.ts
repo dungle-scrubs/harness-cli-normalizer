@@ -1,6 +1,9 @@
 import type { HarnessName } from "../knowledge/descriptor.js";
 import { asRecord, readPath } from "./shape.js";
 
+const numberOr = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+
 /** Native accounting observations, not hcn estimates or billing data.
  * Message/tool/compaction counts are per completed operation. Turn counts
  * cover the main loop; session counts are cumulative snapshots, not deltas.
@@ -139,6 +142,66 @@ function usageEvent(
  * list whenever at least one was attested and singles out `model` only
  * when exactly one was). Pi's assistant messages attest the model on
  * the same record, so its message-scoped events read it directly. */
+/** Grok's spend surfaces: the one-shot `result` record (turn-scoped usage,
+ * session-scoped cost, per-model rows) and the ACP session lane's
+ * `usage_update`. No Grok capture shows an ACP usage_update or cost field.
+ * The USD cost mapping follows the ACP schema alone. Every
+ * numeric field the messages format reports is a bucket grok itself zeroes
+ * when unknown ("Read an all-zero usage here as 'unknown', not 'free'"),
+ * so an observation whose numbers are all zero carries no information and
+ * is dropped - hcn never reports unknown as zero (ADR 0012). */
+const GROK_RESULT_FIELDS: Fields = {
+  inputTokens: "input_tokens",
+  outputTokens: "output_tokens",
+  cacheReadTokens: "cache_read_input_tokens",
+  cacheWriteTokens: "cache_creation_input_tokens",
+  reasoningTokens: "reasoning_tokens",
+};
+const GROK_MODEL_FIELDS: Fields = {
+  inputTokens: "inputTokens",
+  outputTokens: "outputTokens",
+  cacheReadTokens: "cacheReadInputTokens",
+  cacheWriteTokens: "cacheCreationInputTokens",
+  costUsd: "costUSD",
+};
+
+/** True when at least one numeric field is non-zero (the observation
+ * carries information); an all-zero grok observation is unknown, not free. */
+const carriesANumber = (event: UsageEvent): boolean =>
+  Object.entries(event).some(
+    ([key, value]) => typeof value === "number" && value !== 0 && key !== "kind" && key !== "scope",
+  );
+
+const grokUsageEvents = (
+  r: Record<string, unknown>,
+  turnModels?: readonly string[],
+): UsageEvent[] => {
+  if (r.type === "result") {
+    const events = [
+      ...usageEvent(r.usage, GROK_RESULT_FIELDS, "turn", {
+        ...(turnModels !== undefined && turnModels.length === 1 ? { model: turnModels[0] } : {}),
+        ...(turnModels !== undefined && turnModels.length > 0 ? { models: turnModels } : {}),
+      }),
+      ...usageEvent(r, { costUsd: "total_cost_usd" }, "session"),
+      ...Object.entries(asRecord(r.modelUsage) ?? {}).flatMap(([model, usage]) =>
+        usageEvent(usage, GROK_MODEL_FIELDS, "session").map((event) => ({ ...event, model })),
+      ),
+    ];
+    return events.filter(carriesANumber);
+  }
+  // ACP used is current context occupancy, not cumulative token usage.
+  if (r.method === "session/update") {
+    const update = asRecord(asRecord(r.params)?.update);
+    if (update?.sessionUpdate !== "usage_update") return [];
+    const cost = asRecord(update.cost);
+    const amount = numberOr(cost?.amount);
+    const currency = typeof cost?.currency === "string" ? cost.currency : undefined;
+    if (!amount || currency !== "USD") return [];
+    return [{ kind: "usage", scope: "session", costUsd: amount }];
+  }
+  return [];
+};
+
 export function usageEventsOf(
   harness: HarnessName,
   r: Record<string, unknown>,
@@ -239,5 +302,7 @@ export function usageEventsOf(
       return r.type === "step_finish"
         ? usageEvent(r, OPENCODE_FIELDS, "message", { inputIncludesCache: false })
         : [];
+    case "grok":
+      return grokUsageEvents(r, turnModels);
   }
 }

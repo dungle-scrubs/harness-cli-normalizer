@@ -363,7 +363,7 @@ describe("config errors without --json are unchanged", () => {
   });
 });
 
-const HARNESSES = ["claude", "codex", "pi", "muse", "cursor", "antigravity", "opencode"];
+const HARNESSES = ["claude", "codex", "pi", "muse", "cursor", "antigravity", "opencode", "grok"];
 
 test("inspect --help documents the --json refusal contract", () => {
   const result = hcn(["inspect", "--help"]);
@@ -482,7 +482,7 @@ const OTHER_REFUSALS: ReadonlyArray<{
     issue: "invalid-option-value",
     supported: HARNESSES,
     stderr:
-      "inspect requires <harness>; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n",
+      "inspect requires <harness>; supported: claude, codex, pi, muse, cursor, antigravity, opencode, grok\n",
   },
   {
     name: "an unknown harness",
@@ -490,7 +490,7 @@ const OTHER_REFUSALS: ReadonlyArray<{
     issue: "unsupported-option",
     supported: HARNESSES,
     stderr:
-      'unknown harness "nope"; supported: claude, codex, pi, muse, cursor, antigravity, opencode\n',
+      'unknown harness "nope"; supported: claude, codex, pi, muse, cursor, antigravity, opencode, grok\n',
   },
 ];
 

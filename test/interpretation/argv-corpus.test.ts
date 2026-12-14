@@ -35,6 +35,7 @@ import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 import type { HarnessDescriptor } from "../../src/knowledge/descriptor.js";
+import { grokCli } from "../../src/knowledge/grok.js";
 import { museCode } from "../../src/knowledge/muse.js";
 import { opencodeCli } from "../../src/knowledge/opencode.js";
 import { piCli } from "../../src/knowledge/pi.js";
@@ -51,6 +52,7 @@ const HARNESSES: readonly HarnessDescriptor[] = [
   cursorCli,
   antigravityCli,
   opencodeCli,
+  grokCli,
 ];
 const SESSION_ID = "0199a4c5-1111-2222-3333-444455556666";
 const SNAPSHOT = join(import.meta.dirname, "argv-corpus.snapshot.json");
@@ -63,7 +65,9 @@ const modelFor = (h: HarnessDescriptor): string =>
     ? "sonnet"
     : h.name === "opencode"
       ? "opencode/big-pickle"
-      : (h.vocabulary.models[0] as string);
+      : h.name === "grok"
+        ? "grok-4.7"
+        : (h.vocabulary.models[0] as string);
 
 /** The merged shape a turn option carries (RFC-02 change 8). */
 const TOOL_MAP = {

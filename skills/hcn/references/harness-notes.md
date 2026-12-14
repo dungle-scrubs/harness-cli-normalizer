@@ -3,8 +3,9 @@
 Read this before relying on behavior that differs by harness: model choice,
 provider selection, live-session controls, Claude write sandbox limits, the
 Claude configuration directory, native approvals and input requests, Cursor
-SDK authentication, model and access behavior, Antigravity results, and
-OpenCode's free tier and event stream. The flag table and support matrix are in
+SDK authentication, model and access behavior, Antigravity results,
+OpenCode's free tier and event stream, and Grok's ACP session. The flag
+table and support matrix are in
 [reference.md](reference.md).
 
 ## Claude models
@@ -344,3 +345,43 @@ Only the one-shot turn is supported. There is no persistent session mode, no
 transcript reading (OpenCode files its sessions in a SQLite store under the
 XDG data root), no context inspection, no compaction claim, no tool selection
 and no access preset.
+
+## Grok
+
+Grok Build runs one-shot turns as `grok -p <prompt> --output-format
+streaming-messages-json --include-partial-messages` (a Claude-shaped wire:
+`system/init`, assistant/user message bodies, a terminal `result`). Every
+line carries `session_id`; an all-zero `usage` on the result means unknown,
+not free, so hcn drops it. The model vocabulary is open: the catalog is
+account-dependent (grok routed claude, gpt, gemini and more through xAI on
+the capture account), so `--model` passes clean selectors through. The
+effort ladder is the session option's four rungs (low, medium, high,
+xhigh). The weekly usage limit classifies `weekly-limit` (its wording rides
+the result's `errors[]`, stderr, and the ACP prompt response's
+`data.message`); "Not signed in" and "Authentication required" classify
+`not-logged-in`.
+
+Sessions speak ACP over `grok agent stdio`. The argv is bare - agent
+options sit between `agent` and the mode word, and the session grammar
+takes nothing after it - so a session spawn's model and effort ride
+`session/set_config_option` requests written at open, the same op as the
+mid-session `settings` op (a rejected open config fails the session). The
+agent mints the session id (`session/new`; `session/resume` with the
+caller's id on resume, unknown ids answer -32603 and fail the open). A
+prompt's JSON-RPC response both settles its send's disposition and ends
+the turn: `end_turn`, `refusal` and `max_tokens` are clean (grok's own
+result records are success-shaped for them), `cancelled` is an
+interruption, and `max_turn_requests` or an unrecognized reason fails the
+turn. The agent's `session/request_permission` requests are answered
+`cancelled`. Grok sessions refuse `--autonomy`. Unknown requests receive -32601. Grok's `_x.ai/*` notifications are bookkeeping and stay
+ignored. Only the grok session answers its own permissions this way:
+there is no `--native-approvals` host forwarding. `--trust` is never
+rendered (it persists trust across processes).
+
+The descriptor's anchor stays `0.0.0` until the smoke suites run green
+for grok: the live 2.0.15 probes verified the non-inference surfaces
+(evidence in test/fixtures/grok-2.0.15), and the inference paths - token
+streaming, tool calls, permission requests, per-turn usage, compaction,
+escalation - are written from the docs and the ACP schema and pending a
+live capture. Treat an unexpected grok event shape as unverified
+behaviour and report it rather than working around it.

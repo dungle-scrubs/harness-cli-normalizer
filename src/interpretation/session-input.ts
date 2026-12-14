@@ -25,6 +25,7 @@ import {
   type SessionApprovalProposal,
 } from "./session-approvals.js";
 import {
+  acpSettingsAnswerOf,
   claudeSettingsAnswerOf,
   type PiModelEntry,
   type PiStateAnswer,
@@ -159,6 +160,25 @@ export const encodeSessionInput = (
         text,
       );
     }
+    case "acp-jsonrpc": {
+      // ACP (grok agent stdio): one session/prompt request line per send,
+      // the prompt as a text content block. The JSON-Rpc response ENDS the
+      // turn (stopReason), so the send's native receipt is that response.
+      // A busy send is the same request - ACP defines no steer mechanism
+      // - and no explicit delivery mode
+      // is verified, so one refuses.
+      if (options?.delivery !== undefined)
+        throw new SessionInputRefusalError("unsupported-delivery");
+      return `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: options === undefined ? SEND_ID : `${SEND_ID_PREFIX}${options.id}`,
+        method: "session/prompt",
+        params: {
+          sessionId: options?.sessionId ?? "",
+          prompt: [{ type: "text", text }],
+        },
+      })}\n`;
+    }
   }
 };
 
@@ -169,9 +189,15 @@ export const encodeSessionInput = (
  * worker (issue #440) writes its private abort line, which the worker
  * answers with a receipt and then settles with a native cancelled turn
  * end or an explicit cancellation of deferred input before any run exists.
- * Acceptance alone is never read as cancellation. Every other kind
- * refuses. */
-export const encodeSessionInterrupt = (input: SessionInputContract, token: string): string => {
+ * ACP (grok) writes the `session/cancel` NOTIFICATION - no response ever
+ * names the token, so the interrupt settles on the target turn's own
+ * settlement (the prompt response's `cancelled` stopReason), never on
+ * acceptance alone. Every other kind refuses. */
+export const encodeSessionInterrupt = (
+  input: SessionInputContract,
+  token: string,
+  opts?: { readonly sessionId?: string },
+): string => {
   const id = `${INTERRUPT_ID_PREFIX}${token}`;
   switch (input.kind) {
     case "pi-rpc-prompt":
@@ -184,6 +210,12 @@ export const encodeSessionInterrupt = (input: SessionInputContract, token: strin
       })}\n`;
     case "cursor-sdk":
       return encodeCursorSdkAbort(id);
+    case "acp-jsonrpc":
+      return `${JSON.stringify({
+        jsonrpc: "2.0",
+        method: "session/cancel",
+        params: { sessionId: opts?.sessionId ?? "" },
+      })}\n`;
     default:
       throw new SessionInputRefusalError("unsupported-interrupt");
   }
@@ -278,6 +310,11 @@ export const encodeIdentityProbe = (
     /** Issue #521: the setting-source selection a cursor-sdk open line
      * carries; every other input kind ignores it. */
     readonly settingSources?: readonly string[];
+    /** ACP: the working directory the session/new (or session/resume)
+     * request opens the session on - the protocol's cwd, which the ACP
+     * spec binds the session to regardless of where the agent process
+     * was spawned. Every other input kind ignores it. */
+    readonly cwd?: string;
   },
 ): string | null => {
   const mode = h.sessionMode;
@@ -292,6 +329,37 @@ export const encodeIdentityProbe = (
       ...(opts?.effort !== undefined ? { effort: opts.effort } : {}),
       ...(opts?.settingSources !== undefined ? { settingSources: opts.settingSources } : {}),
     });
+  if (mode.input.kind === "acp-jsonrpc") {
+    // The ACP open sequence: the initialize handshake (no fs or terminal
+    // client capabilities are advertised - hcn implements neither), then
+    // the session open - session/new for a fresh session, session/resume
+    // with the caller's id for a resume. Only session/new returns an id.
+    const initialize = `${JSON.stringify({
+      jsonrpc: "2.0",
+      id: INITIALIZE_ID,
+      method: "initialize",
+      params: {
+        protocolVersion: 1,
+        clientCapabilities: {},
+        clientInfo: { name: "hcn", version: opts?.clientVersion ?? "0" },
+      },
+    })}\n`;
+    const open =
+      opts?.isResume === true
+        ? {
+            jsonrpc: "2.0",
+            id: IDENTITY_PROBE_ID,
+            method: "session/resume",
+            params: { sessionId: opts?.sessionId ?? "", cwd: opts?.cwd ?? "", mcpServers: [] },
+          }
+        : {
+            jsonrpc: "2.0",
+            id: IDENTITY_PROBE_ID,
+            method: mode.identityProbe.command,
+            params: { cwd: opts?.cwd ?? "", mcpServers: [] },
+          };
+    return `${initialize}${JSON.stringify(open)}\n`;
+  }
   if (mode.input.kind !== "codex-jsonrpc") return null;
   const initialize = `${JSON.stringify({
     jsonrpc: "2.0",
@@ -346,10 +414,23 @@ export const encodeCursorSdkIdentityProbe = (opts?: {
 
 /** Kinds whose send requests are answered by a native receipt the runner
  * can correlate (pi rpc responses; codex JSON-RPC responses; the cursor
- * SDK worker's receipt lines, which settle when Agent.send resolves).
- * The runner settles the send's disposition on that receipt. */
+ * SDK worker's receipt lines, which settle when Agent.send resolves; the
+ * ACP prompt response, which arrives when the turn ends). The runner
+ * settles the send's disposition on that receipt. */
 export const hasNativeReceipts = (kind: SessionInputKind): boolean =>
-  kind === "pi-rpc-prompt" || kind === "codex-jsonrpc" || kind === "cursor-sdk";
+  kind === "pi-rpc-prompt" ||
+  kind === "codex-jsonrpc" ||
+  kind === "cursor-sdk" ||
+  kind === "acp-jsonrpc";
+
+/** Kinds whose interrupt command is ANSWERED by the harness (pi's abort
+ * response, claude's interrupt control_response, the cursor worker's
+ * abort receipt). ACP's session/cancel is a notification with no
+ * response ever naming the token, so an interrupt there settles on the
+ * target turn's own settlement instead - acceptance is never read as
+ * cancellation. */
+export const hasInterruptReceipt = (kind: SessionInputKind): boolean =>
+  kind === "pi-rpc-prompt" || kind === "claude-sdk-user-message" || kind === "cursor-sdk";
 
 /** Issue #426: kinds whose turn records name the native message uuids of
  * the inputs they answer (claude `user_message_uuids`). The runner stamps
@@ -430,24 +511,43 @@ export type SessionRecord =
   | { readonly kind: "approval-invalid"; readonly requestId: string; readonly message: string }
   /** Issue #456: the harness answered a settings command hcn wrote
    * (`set_model` / `apply_flag_settings` on claude; `set_model` /
-   * `set_thinking_level` / `get_available_models` / `get_state` on pi).
-   * `model` is the native confirmation where the harness returns one,
-   * `models` is pi's catalog answer, `state` pi's effective-state
-   * readback; else absent. */
+   * `set_thinking_level` / `get_available_models` / `get_state` on pi;
+   * `session/set_config_option` on ACP). `model` is the native
+   * confirmation where the harness returns one, `models` is pi's catalog
+   * answer, `state` pi's effective-state readback; else absent. */
   | {
       readonly kind: "settings-answered";
       readonly token: string;
       readonly part: "model" | "effort" | "catalog" | "state";
       readonly ok: boolean;
       readonly model?: string;
+      readonly effort?: string;
       readonly models?: readonly PiModelEntry[];
       readonly state?: PiStateAnswer;
+    }
+  /** A JSON-Rpc REQUEST the agent sent to its client (ACP:
+   * session/request_permission, or any method hcn does not implement).
+   * The runner must answer or the agent hangs; `response` is the complete
+   * reply line to write - cancelled for a permission request, -32601 for
+   * an unknown method. */
+  | {
+      readonly kind: "agent-request";
+      readonly method: string;
+      readonly response: string;
     }
   /** The record that delimits a turn, with the harness's own error flag.
    * `aborted` is present when the harness reports the run was cancelled
    * (pi agent_settled.aborted true, claude result terminal_reason
-   * aborted_streaming or aborted_tools). */
-  | { readonly kind: "turn-end"; readonly isError: boolean; readonly aborted?: true }
+   * aborted_streaming or aborted_tools). `inputId` is present when the
+   * delimiter IS the native receipt of the send that opened the turn
+   * (ACP: the prompt's JSON-Rpc response both settles the send and ends
+   * the turn); the runner settles that send's disposition from it. */
+  | {
+      readonly kind: "turn-end";
+      readonly isError: boolean;
+      readonly aborted?: true;
+      readonly inputId?: string;
+    }
   /** Anything else: content for the stream decoder. */
   | { readonly kind: "content" };
 
@@ -465,12 +565,124 @@ const matchesTurnEnd = (
   spec: Readonly<Record<string, string>>,
 ): boolean => Object.entries(spec).every(([key, expected]) => record[key] === expected);
 
+/** The error text of one JSON-Rpc error response, with the provider detail
+ * grok nests in error.data.message (the weekly-limit wall travels there) so
+ * the wall matchers read the same wording the one-shot lane sees. */
+const jsonrpcErrorMessage = (parsed: Record<string, unknown>): string => {
+  const error = asRecord(parsed.error);
+  if (error === null || typeof error.message !== "string")
+    return `jsonrpc request failed: ${JSON.stringify(parsed)}`;
+  const data = asRecord(error.data);
+  const detail =
+    typeof data?.message === "string" && data.message !== "" ? `: ${data.message}` : "";
+  return `jsonrpc request failed: ${JSON.stringify(parsed.id)} - ${error.message}${detail}`;
+};
+
+const agentRequestResponse = (parsed: Record<string, unknown>): string => {
+  const reply = (result: unknown): string =>
+    `${JSON.stringify({ jsonrpc: "2.0", id: parsed.id, result })}\n`;
+  if (parsed.method === "session/request_permission")
+    return reply({ outcome: { outcome: "cancelled" } });
+  return `${JSON.stringify({
+    jsonrpc: "2.0",
+    id: parsed.id,
+    error: { code: -32601, message: "Method not found" },
+  })}\n`;
+};
+
+/** ACP stop reasons grok itself treats as failures. Grok's result records
+ * map end_turn, refusal and max_tokens to SUCCESS shapes (a refused or
+ * token-capped turn is success-shaped, exit 0), and cancelled is a
+ * cancellation, not an error; the request cap (`max_turn_requests`) is
+ * error-shaped, and an unrecognized stop reason is not a success either -
+ * grok's own docs say so. Exported for the content reader, which surfaces
+ * an error-shaped stop reason as the turn's terminal error. */
+const ACP_SUCCESS_STOP_REASONS: ReadonlySet<string> = new Set([
+  "end_turn",
+  "refusal",
+  "max_tokens",
+]);
+
+export const acpStopReasonIsError = (stopReason: unknown): boolean =>
+  stopReason === "cancelled"
+    ? false
+    : typeof stopReason !== "string" ||
+      stopReason === "" ||
+      !ACP_SUCCESS_STOP_REASONS.has(stopReason);
+
+const decodeAcpRecord = (
+  parsed: Record<string, unknown>,
+  mode: NonNullable<HarnessDescriptor["sessionMode"]>,
+  resumeId?: string,
+): SessionRecord => {
+  const method = typeof parsed.method === "string" ? parsed.method : undefined;
+  // An agent-to-client REQUEST (method + id): answered here, never routed
+  // to the content reader (the agent waits for the reply).
+  if (method !== undefined && "id" in parsed) {
+    return { kind: "agent-request", method, response: agentRequestResponse(parsed) };
+  }
+  // Notifications: only session/update carries content (message chunks,
+  // tool calls, plans, usage); grok's _x.ai/* bookkeeping and any other
+  // extension notification are ignored - nothing hcn normalizes rides
+  // them in the captured evidence.
+  if (method !== undefined)
+    return method === "session/update" ? { kind: "content" } : { kind: "ignored" };
+  // Responses, correlated by the id hcn wrote.
+  const id = typeof parsed.id === "string" ? parsed.id : undefined;
+  if (id === INITIALIZE_ID && asRecord(parsed.error) !== null)
+    return { kind: "probe-failed", message: jsonrpcErrorMessage(parsed) };
+  if (id === undefined || id === INITIALIZE_ID) return { kind: "ignored" };
+  if (id === IDENTITY_PROBE_ID) {
+    if (asRecord(parsed.error) !== null)
+      return { kind: "probe-failed", message: jsonrpcErrorMessage(parsed) };
+    // ACP resume confirms the existing session without minting another id.
+    if (resumeId !== undefined && asRecord(parsed.result) !== null)
+      return { kind: "identity", sessionId: resumeId };
+    const probe = mode.identityProbe;
+    const announced = probe === null ? undefined : readPath(parsed, probe.responseIdField);
+    return typeof announced === "string" && announced !== ""
+      ? { kind: "identity", sessionId: announced }
+      : { kind: "probe-failed", message: "session open response carried no session id" };
+  }
+  if (asRecord(parsed.error) !== null) {
+    const named = parseSettingsId(id);
+    if (named !== null)
+      return { kind: "settings-answered", token: named.token, part: named.part, ok: false };
+    const inputId = id.startsWith(SEND_ID_PREFIX) ? id.slice(SEND_ID_PREFIX.length) : undefined;
+    return {
+      ...(inputId === undefined ? {} : { inputId }),
+      kind: "command-failed",
+      message: jsonrpcErrorMessage(parsed),
+    };
+  }
+  const named = parseSettingsId(id);
+  if (named !== null) {
+    const answer = acpSettingsAnswerOf(parsed, named.part);
+    if (answer === null) return { kind: "ignored" };
+    return {
+      kind: "settings-answered",
+      token: named.token,
+      part: named.part,
+      ...answer,
+    };
+  }
+  const inputId = id.startsWith(SEND_ID_PREFIX) ? id.slice(SEND_ID_PREFIX.length) : undefined;
+  if (inputId === undefined) return { kind: "ignored" };
+  // The prompt response: both the turn delimiter and the send's receipt.
+  const stopReason = asRecord(parsed.result)?.stopReason;
+  if (stopReason === "cancelled")
+    return { kind: "turn-end", isError: false, aborted: true, inputId };
+  return { kind: "turn-end", isError: acpStopReasonIsError(stopReason), inputId };
+};
+
 export const decodeSessionRecord = (
   h: HarnessDescriptor,
   parsed: Record<string, unknown>,
+  opts?: { readonly resumeId?: string },
 ): SessionRecord => {
   const mode = h.sessionMode;
   if (mode === null) return { kind: "content" };
+  if (mode.input.kind === "acp-jsonrpc") return decodeAcpRecord(parsed, mode, opts?.resumeId);
   if (mode.input.kind === "codex-jsonrpc") {
     // JSON-RPC responses carry an id; notifications carry a method.
     if (parsed.method !== undefined) {

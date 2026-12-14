@@ -423,6 +423,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   tools: {
     includeFlag: "--allowedTools",
     excludeFlag: "--disallowedTools",
+    emptyIncludeMeans: null,
     includeIsStrictAllowlist: false,
     builtins: [
       // New in the 2.1.329 init capture; artifacts surface alongside Task.

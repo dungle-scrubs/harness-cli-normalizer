@@ -27,6 +27,10 @@ export const NATIVE_APPROVAL_PROTOCOLS = deepFreeze({
   // `opencode run` auto-rejects permission requests; there is no approval
   // channel to forward.
   opencode: null,
+  // Grok sessions answer their own permission requests (cancelled, or the
+  // allow option under autonomy - grok's own headless rule); there is no
+  // host-forwarding channel.
+  grok: null,
 } as const);
 
 export const NATIVE_APPROVAL_REQUEST_IDS = deepFreeze({

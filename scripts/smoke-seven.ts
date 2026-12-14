@@ -22,6 +22,7 @@ import { claudeCode } from "../src/knowledge/claude-code.js";
 import { codexCli } from "../src/knowledge/codex.js";
 import { cursorCli } from "../src/knowledge/cursor.js";
 import type { HarnessDescriptor } from "../src/knowledge/descriptor.js";
+import { grokCli } from "../src/knowledge/grok.js";
 import { museCode } from "../src/knowledge/muse.js";
 import { piCli } from "../src/knowledge/pi.js";
 import { smokeCwd, smokeDeps, smokeHarnesses } from "./smoke-options.js";
@@ -35,6 +36,7 @@ const HARNESSES = smokeHarnesses([
   museCode,
   cursorCli,
   antigravityCli,
+  grokCli,
 ]);
 const cwd = smokeCwd;
 // pi is pinned to the free local model; the others use their defaults.

@@ -56,7 +56,7 @@ export const parseSettingsId = (
 
 /** Session input kinds with a native mid-session settings mechanism. */
 export const supportsSessionSettings = (kind: SessionInputKind): boolean =>
-  kind === "claude-sdk-user-message" || kind === "pi-rpc-prompt";
+  kind === "claude-sdk-user-message" || kind === "pi-rpc-prompt" || kind === "acp-jsonrpc";
 
 export type SessionSettingsRejection = "invalid-model" | "invalid-effort" | "unsupported";
 
@@ -360,12 +360,17 @@ export const piStateOf = (parsed: Record<string, unknown>): PiStateAnswer => {
 };
 
 /** The native command(s) one validated half of a settings op becomes.
- * Claude writes control requests; pi writes rpc commands. Each carries
- * the request id its answer will name, so the runner can correlate. */
+ * Claude writes control requests; pi writes rpc commands; ACP (grok)
+ * writes `session/set_config_option` with a BARE string value (the
+ * guide's `value: {value: ...}` form is rejected by grok 2.0.15 as an
+ * untagged-enum mismatch; the bare string is the ACP schema's default
+ * variant). Each carries the request id its answer will name, so the
+ * runner can correlate. `acpSessionId` is the session the agent MINTED -
+ * set_config_option params require it. */
 export const encodeSessionSettingsModel = (
   input: SessionInputContract,
   requestId: string,
-  model: { readonly id: string; readonly pi?: PiModelRef },
+  model: { readonly id: string; readonly pi?: PiModelRef; readonly acpSessionId?: string },
 ): string =>
   input.kind === "claude-sdk-user-message"
     ? `${JSON.stringify({
@@ -373,19 +378,32 @@ export const encodeSessionSettingsModel = (
         request_id: requestId,
         request: { subtype: "set_model", model: model.id },
       })}\n`
-    : `${JSON.stringify({
-        id: requestId,
-        type: "set_model",
-        provider: model.pi?.provider,
-        modelId: model.pi?.modelId,
-      })}\n`;
+    : input.kind === "acp-jsonrpc"
+      ? `${JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "session/set_config_option",
+          params: {
+            sessionId: model.acpSessionId ?? "",
+            configId: "model",
+            value: model.id,
+          },
+        })}\n`
+      : `${JSON.stringify({
+          id: requestId,
+          type: "set_model",
+          provider: model.pi?.provider,
+          modelId: model.pi?.modelId,
+        })}\n`;
 
 /** Effort is not cleared by a model change: this writes exactly the word
- * the op named (claude `effortLevel`, pi's thinking level). */
+ * the op named (claude `effortLevel`, pi's thinking level, grok's
+ * `reasoning_effort` config option). */
 export const encodeSessionSettingsEffort = (
   input: SessionInputContract,
   requestId: string,
   effort: string,
+  acpSessionId?: string,
 ): string =>
   input.kind === "claude-sdk-user-message"
     ? `${JSON.stringify({
@@ -393,7 +411,18 @@ export const encodeSessionSettingsEffort = (
         request_id: requestId,
         request: { subtype: "apply_flag_settings", settings: { effortLevel: effort } },
       })}\n`
-    : `${JSON.stringify({ id: requestId, type: "set_thinking_level", level: effort })}\n`;
+    : input.kind === "acp-jsonrpc"
+      ? `${JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "session/set_config_option",
+          params: {
+            sessionId: acpSessionId ?? "",
+            configId: "reasoning_effort",
+            value: effort,
+          },
+        })}\n`
+      : `${JSON.stringify({ id: requestId, type: "set_thinking_level", level: effort })}\n`;
 
 /** Pi only: the catalog read that precedes a model write, so the model
  * resolves against the session's own providers exactly the way the
@@ -419,6 +448,7 @@ export const encodeSessionSettingsState = (
  * the native confirmation where the harness returns one (claude's
  * `response.model`, pi's `data.id`), else undefined. */
 export interface SessionSettingsAnswer {
+  readonly effort?: string;
   readonly ok: boolean;
   readonly model?: string;
 }
@@ -472,4 +502,29 @@ export const piSettingsAnswerOf = (
     ok: true,
     ...(typeof model === "string" && model !== "" ? { model } : {}),
   };
+};
+
+/** The answer inside an ACP `session/set_config_option` response: the
+ * response returns the COMPLETE updated option list, so the part's config
+ * id reads its `currentValue` back as the native confirmation (the
+ * effective value, not the requested one). `model` is the part whose
+ * confirmation is read - for the effort part the confirmation is the
+ * reasoning_effort option's value, reported by the caller as the effort
+ * word. Missing confirmation rejects the write. */
+export const acpSettingsAnswerOf = (
+  parsed: Record<string, unknown>,
+  part: SettingsPart,
+): SessionSettingsAnswer | null => {
+  const configId = part === "model" ? "model" : part === "effort" ? "reasoning_effort" : undefined;
+  if (configId === undefined) return null;
+  const options = asRecord(parsed.result)?.configOptions;
+  if (!Array.isArray(options)) return { ok: false };
+  for (const raw of options) {
+    const option = asRecord(raw);
+    if (option === null || option.id !== configId) continue;
+    const current = option.currentValue;
+    if (typeof current !== "string" || current === "") return { ok: false };
+    return part === "model" ? { ok: true, model: current } : { ok: true, effort: current };
+  }
+  return { ok: false };
 };

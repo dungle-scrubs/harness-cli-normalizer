@@ -406,6 +406,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
   tools: {
     includeFlag: "--tools",
     excludeFlag: "--exclude-tools",
+    emptyIncludeMeans: "none",
     includeIsStrictAllowlist: true,
     builtins: [
       { name: "read", defaultEnabled: true, canonical: "read" },
