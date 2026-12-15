@@ -174,12 +174,16 @@ export type ClosedThreadRecord =
   | { readonly kind: "unreadable"; readonly error: string };
 
 /** Why a stored thread's record does not show a closed thread, or undefined
- * when it does: its first record is this thread's start in the closed working
- * directory, it records at least one turn, every turn ran there with the
- * closed approvals and sandbox, and it records no tools. Codex rollouts
- * replay a thread's recorded tools and instructions on resume, which no
- * launch switch removes (verified live, codex 0.177.3), so a thread that
- * ever ran another way stays out. */
+ * when it does. Codex rollouts replay a thread's recorded tools, instructions
+ * and context on resume, which no launch switch removes (verified live, codex
+ * 0.177.3), so the record must show the closed launch positively: its first
+ * record is this thread's start in the closed working directory; every
+ * developer item it records is the thread's own base instructions (a closed
+ * launch records nothing else, with or without a system prompt, while memory,
+ * skills, permissions and tool context each arrive as further developer
+ * items); it records no tools; it records at least one turn; and every turn
+ * ran in the closed working directory with the closed approvals and sandbox.
+ * Records are parsed one at a time, and the first that fails ends the check. */
 const notClosedBecause = (
   text: string,
   facts: {
@@ -189,29 +193,44 @@ const notClosedBecause = (
     readonly sandbox: string | undefined;
   },
 ): string | undefined => {
-  const lines = text.split("\n").filter((line) => line.trim() !== "");
-  const records: Array<ReturnType<typeof object>> = [];
-  for (const [at, line] of lines.entries()) {
-    try {
-      records.push(object(parseNativeJson(line)));
-    } catch {
-      return `record ${at + 1} is not JSON`;
-    }
-  }
-  const [first, ...rest] = records;
-  const meta = object(first?.payload);
-  if (string(first?.type) !== "session_meta" || string(meta?.id) !== facts.sessionId)
-    return "its first record is not this thread's start";
-  const startedIn = string(meta?.cwd) ?? undefined;
-  if (startedIn === undefined || trimSlashes(startedIn) !== trimSlashes(facts.work))
-    return `it started in ${startedIn ?? "an unrecorded directory"}`;
+  let at = 0;
+  let instructions: string | undefined;
   let turns = 0;
-  for (const record of rest) {
-    const payload = object(record?.payload);
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    at += 1;
+    let record: ReturnType<typeof object>;
+    try {
+      record = object(parseNativeJson(line));
+    } catch {
+      return `record ${at} is not JSON`;
+    }
     const type = string(record?.type);
+    const payload = object(record?.payload);
+    if (at === 1) {
+      if (type !== "session_meta" || string(payload?.id) !== facts.sessionId)
+        return "its first record is not this thread's start";
+      const startedIn = string(payload?.cwd) ?? undefined;
+      if (startedIn === undefined || trimSlashes(startedIn) !== trimSlashes(facts.work))
+        return `it started in ${startedIn ?? "an unrecorded directory"}`;
+      instructions = string(object(payload?.base_instructions)?.text) ?? undefined;
+      continue;
+    }
     if (type === "response_item" && string(payload?.type) === "additional_tools") {
       const tools = payload?.tools;
       if (!Array.isArray(tools) || tools.length > 0) return "it recorded tools";
+    }
+    if (
+      type === "response_item" &&
+      string(payload?.type) === "message" &&
+      string(payload?.role) === "developer"
+    ) {
+      const content = payload?.content;
+      const text = Array.isArray(content)
+        ? content.map((part) => string(object(part)?.text) ?? "").join("")
+        : undefined;
+      if (instructions === undefined || text !== instructions)
+        return "it recorded developer context beyond its own instructions";
     }
     if (type !== "turn_context") continue;
     turns += 1;
@@ -226,6 +245,7 @@ const notClosedBecause = (
     )
       return `turn ${turns} ran in ${cwd ?? "an unrecorded directory"} with approvals ${approval ?? "unrecorded"} and sandbox ${sandbox ?? "unrecorded"}`;
   }
+  if (at === 0) return "its first record is not this thread's start";
   return turns === 0 ? "it records no turn" : undefined;
 };
 

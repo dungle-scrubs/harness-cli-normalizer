@@ -182,9 +182,18 @@ describe("closed resume params", () => {
 
 describe("closed resume origin", () => {
   const work = "/state/work";
+  const instructions = "You are a helpful assistant.";
   const start = (payload: Record<string, unknown> = {}) => ({
     type: "session_meta",
-    payload: { id: sid, cwd: work, ...payload },
+    payload: { id: sid, cwd: work, base_instructions: { text: instructions }, ...payload },
+  });
+  const developer = (...texts: string[]) => ({
+    type: "response_item",
+    payload: {
+      type: "message",
+      role: "developer",
+      content: texts.map((text) => ({ type: "input_text", text })),
+    },
   });
   const turn = (payload: Record<string, unknown> = {}) => ({
     type: "turn_context",
@@ -212,6 +221,8 @@ describe("closed resume origin", () => {
       check(rollout(start(), message, turn(), message, turn({ cwd: `${work}/` }))),
     ).not.toThrow();
     expect(check(rollout(start(), tools([]), turn()))).not.toThrow();
+    // A closed launch records its own instructions as its one developer item.
+    expect(check(rollout(start(), developer(instructions), turn()))).not.toThrow();
   });
 
   test.each([
@@ -236,6 +247,22 @@ describe("closed resume origin", () => {
     ],
     ["a turn elsewhere", rollout(start(), turn({ cwd: "/repo" })), "turn 1 ran in /repo"],
     ["no turn", rollout(start()), "records no turn"],
+    [
+      "a memory section beside its instructions",
+      rollout(start(), developer(instructions), developer("## Memory\nnotes"), turn()),
+      "developer context beyond its own instructions",
+    ],
+    [
+      "its instructions with context appended",
+      rollout(start(), developer(instructions, "<skills_instructions>"), turn()),
+      "developer context beyond its own instructions",
+    ],
+    [
+      "a developer item and no recorded instructions",
+      rollout(start({ base_instructions: undefined }), developer(instructions), turn()),
+      "developer context beyond its own instructions",
+    ],
+    ["an empty record", { kind: "read" as const, text: "\n" }, "not this thread's start"],
     [
       "a record that is not JSON",
       { kind: "read" as const, text: `${JSON.stringify(start())}\n{not json\n` },

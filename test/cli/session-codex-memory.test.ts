@@ -51,9 +51,10 @@ const launch = (runtime: string, flags: readonly string[], store = false): strin
 const RESUME_NOTE = "a resumed codex thread keeps the memory context it recorded when it started";
 
 for (const runtime of runtimes) {
-  test(`${runtime}: memory off by default renders --disable memories on preview and launch`, () => {
+  test(`${runtime}: memory off by default renders --disable memories on preview, launch and resume`, () => {
     expect(preview(runtime, [])).toEqual(MEMORY_OFF);
     expect(launch(runtime, [])).toEqual(MEMORY_OFF);
+    expect(launch(runtime, ["--resume", SESSION_ID], true)).toEqual(MEMORY_OFF);
   });
 
   test(`${runtime}: --no-memory renders --disable memories on preview, launch and resume`, () => {

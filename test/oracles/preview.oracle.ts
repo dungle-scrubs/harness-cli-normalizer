@@ -599,8 +599,11 @@ const closedCases: ClosedCase[] = [
     ["--memory"],
     ["--runtime", "--resume", id],
     ["--native-approvals"],
-    // A native tail comes last, after the separator.
+    // A native tail comes last, after the separator: a config override, a
+    // native flag with a value, and a lone native flag.
     ["--", "-c", "model=fixture"],
+    ["--", "--sandbox", "read-only"],
+    ["--", "--yolo"],
   ].map((flag) => ({ kind: "beside" as const, flag })),
   ...["unset", "default", ...forbiddenFiles].map((home) => ({ kind: "home" as const, home })),
 ];
@@ -609,7 +612,7 @@ const closedLabel = (c: ClosedCase) =>
     ? `valid ${c.origin}${c.prompt ? " prompt" : ""}`
     : c.kind === "beside"
       ? c.flag[0] === "--"
-        ? "beside a native tail"
+        ? `beside a native tail ${c.flag.slice(1).join(" ")}`
         : `beside ${c.flag[0]}${c.flag[0] === "--skills" ? ` ${c.flag[1]}` : ""}`
       : `home ${c.home}`;
 

@@ -42,3 +42,14 @@ test("a missing state directory below an existing one resolves that ancestor", (
   });
   expect(paths.home).toBe(`${state}/closed-session/codex/home`);
 });
+
+test("the session store follows the descriptor's own store resolution", () => {
+  const home = dedicatedHome();
+  const env = { CODEX_HOME: home, HOME: home, HCN_STATE_DIR: join(dedicatedHome(), "state") };
+  expect(closedSessionPaths(codexCli, env).store).toBe(join(home, "sessions"));
+  const moved = {
+    ...codexCli,
+    store: { ...codexCli.store, rootEnv: [{ name: "CODEX_HOME", suffix: "threads" }] },
+  };
+  expect(closedSessionPaths(moved, env).store).toBe(join(home, "threads"));
+});

@@ -5,8 +5,8 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
-import { codexThreadCwd } from "../../src/execution/native-codex-record.js";
+import { afterEach, describe, expect, test } from "vitest";
+import { codexThreadCwd, readCodexRollout } from "../../src/execution/native-codex-record.js";
 
 const sid = "01a277e5-99cf-7a01-9301-6f392f0bf3ef";
 const roots: string[] = [];
@@ -54,9 +54,50 @@ test("a rollout that is a link reads as unknown", () => {
   const link = join(day, `rollout-2026-12-15T00-00-01-${sid}.jsonl`);
   rmSync(join(day, `rollout-2026-12-15T00-00-00-${sid}.jsonl`));
   symlinkSync(target, link);
-  expect(() => codexThreadCwd(root, sid)).toThrow();
+  expect(() => codexThreadCwd(root, sid)).toThrow(/ELOOP/);
 });
 
 test("a first record that is not JSON throws", () => {
-  expect(() => codexThreadCwd(store("{not json\n"), sid)).toThrow();
+  expect(() => codexThreadCwd(store("{not json\n"), sid)).toThrow(SyntaxError);
+});
+
+describe("readCodexRollout", () => {
+  const text = meta({ id: sid, cwd: "/w" });
+  const size = Buffer.byteLength(text);
+
+  test("reads a rollout up to the bound whole", () => {
+    expect(readCodexRollout(store(text), sid, size)).toEqual({ kind: "read", text });
+  });
+
+  test("a rollout one byte over the bound is too large, unread", () => {
+    expect(readCodexRollout(store(text), sid, size - 1)).toEqual({
+      kind: "too-large",
+      maxBytes: size - 1,
+    });
+  });
+
+  test("a missing thread is missing", () => {
+    expect(readCodexRollout(store(text), "11111111-1111-4111-8111-111111111111", size)).toEqual({
+      kind: "missing",
+    });
+  });
+
+  test("a rollout that is a link throws instead of being followed", () => {
+    const root = store("");
+    const day = join(root, "2026", "12", "15");
+    const target = join(root, "elsewhere.jsonl");
+    writeFileSync(target, text);
+    rmSync(join(day, `rollout-2026-12-15T00-00-00-${sid}.jsonl`));
+    symlinkSync(target, join(day, `rollout-2026-12-15T00-00-01-${sid}.jsonl`));
+    expect(() => readCodexRollout(root, sid, size)).toThrow(/ELOOP/);
+  });
+
+  test("bytes that are not UTF-8 throw", () => {
+    const root = store("");
+    writeFileSync(
+      join(root, "2026", "12", "15", `rollout-2026-12-15T00-00-00-${sid}.jsonl`),
+      Buffer.from([0xff, 0xfe, 0x0a]),
+    );
+    expect(() => readCodexRollout(root, sid, 1024)).toThrow(TypeError);
+  });
 });

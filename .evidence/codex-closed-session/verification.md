@@ -177,3 +177,15 @@ has the repository's `.git` above it.
   `config.toml` in the dedicated home. One of the repository-started probe
   threads refused before spawning: exit 2, option `closed`, "did not run
   closed: it started in" the repository.
+- Developer items (review round 4: a rollout with closed turns could still
+  carry a recorded memory section, which resume replays). A closed thread's
+  rollout records one developer item, and it is the thread's own base
+  instructions: with `--system-prompt`, the prompt (50 characters, the
+  `session_meta.base_instructions` text, provenance `custom`); without one,
+  through the closed switches against the loopback endpoint in a throwaway
+  home, Codex's model instructions (25,933 characters, provenance `model`),
+  again equal to `base_instructions`, with no `additional_tools` item and a
+  `never`/`read-only` turn. The repository-started threads record twelve more
+  developer items (skills, permissions, tools and other context), and a
+  memory-on start adds the memory section as one. So a closed resume also
+  refuses a thread with any developer item other than its base instructions.

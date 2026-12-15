@@ -1647,7 +1647,9 @@ included), `--native-approvals` and a native tail. A resume looks for the
 session in the dedicated home, and reopens only a thread whose rollout shows
 it ran closed throughout: it started in the closed working directory, records
 at least one turn, every turn ran there with approvals `never` and the
-read-only sandbox, and it records no tools. Resuming any other thread replays
+read-only sandbox, it records no tools, and every developer item it records
+is the thread's own base instructions (memory, skills, permissions and tool
+context would each be another). Resuming any other thread replays
 the tools and instructions it ran with (verified with Codex 0.177.3), so that
 refuses with exit 2, and so does a rollout hcn cannot read (a link included)
 or one over 32 MiB. Codex restores a resumed thread's saved working directory,

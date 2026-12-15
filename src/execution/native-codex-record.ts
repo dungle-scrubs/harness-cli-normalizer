@@ -1,5 +1,6 @@
 import { closeSync, opendirSync, readSync } from "node:fs";
 import { join } from "node:path";
+import type { ClosedThreadRecord } from "../interpretation/closed-session.js";
 import { asRecord } from "../interpretation/shape.js";
 import { storePath } from "../interpretation/store.js";
 import { codexCli } from "../knowledge/codex.js";
@@ -71,11 +72,9 @@ export function codexThreadCwd(root: string, sessionId: string): string | undefi
   }
 }
 
-/** A stored Codex rollout, read whole through a regular file. */
-export type CodexRollout =
-  | { readonly kind: "read"; readonly text: string }
-  | { readonly kind: "missing" }
-  | { readonly kind: "too-large"; readonly maxBytes: number };
+/** A stored Codex rollout, read whole through a regular file: every
+ * outcome of a closed thread's record except an I/O failure, which throws. */
+export type CodexRollout = Exclude<ClosedThreadRecord, { readonly kind: "unreadable" }>;
 
 /** Reads the rollout for exactly this id under `root`, up to `maxBytes`.
  * Throws on a scan that overruns its bound, a link in place of the rollout
@@ -91,13 +90,11 @@ export function readCodexRollout(root: string, sessionId: string, maxBytes: numb
     let count = 0;
     while (count < bytes.length) {
       const read = readSync(file.fd, bytes, count, bytes.length - count, count);
-      if (read === 0) break;
+      // A file that shrank while being read would pass as its prefix.
+      if (read === 0) throw new Error("rollout ended before its recorded size");
       count += read;
     }
-    return {
-      kind: "read",
-      text: new TextDecoder("utf8", { fatal: true }).decode(bytes.subarray(0, count)),
-    };
+    return { kind: "read", text: new TextDecoder("utf8", { fatal: true }).decode(bytes) };
   } finally {
     closeSync(file.fd);
   }
