@@ -37,12 +37,16 @@ describe("RFC-06 Phase 3: store-root and scope-dir resolution", () => {
     ).toBe("/tmp/cfg/projects");
   });
 
-  test("codex resolves CODEX_HOME, else home/.codex, with no scope dir", () => {
-    expect(resumeLastStoreRoot(codexCli, { env: {}, cwd, home })).toBe("/tmp/fake-home/.codex");
-    expect(resumeLastStoreRoot(codexCli, { env: { CODEX_HOME: "/tmp/ch" }, cwd, home })).toBe(
-      "/tmp/ch",
+  // The codex store table names the sessions directory under CODEX_HOME,
+  // the same directory the resume guard checks.
+  test("codex resolves CODEX_HOME/sessions, else home/.codex/sessions, with no scope dir", () => {
+    expect(resumeLastStoreRoot(codexCli, { env: {}, cwd, home })).toBe(
+      "/tmp/fake-home/.codex/sessions",
     );
-    expect(resumeLastScopeDir(codexCli, { root: "/tmp/ch", cwd, home })).toBeNull();
+    expect(resumeLastStoreRoot(codexCli, { env: { CODEX_HOME: "/tmp/ch" }, cwd, home })).toBe(
+      "/tmp/ch/sessions",
+    );
+    expect(resumeLastScopeDir(codexCli, { root: "/tmp/ch/sessions", cwd, home })).toBeNull();
   });
 
   test("pi resolves the sessions dir with the slug, which is its own scope dir", () => {
