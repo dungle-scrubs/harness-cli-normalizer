@@ -45,7 +45,9 @@
  * Codex closed paragraph; .evidence/codex-closed-session/verification.md).
  * Amended by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: each of those
  * refusals exits 2 with a refusal naming option closed, so a build that refuses
- * --closed as an unknown flag does not pass. And
+ * --closed as an unknown flag does not pass. Widened by Kevin Frilot (GitHub
+ * dungle-scrubs), 2026-12-15: --closed beside a native tail or
+ * --native-approvals refuses the same way. And
  * for every codex preview with --resume, stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
  * or pi resume carry none (issue #577, docs/reference.md Machine session).
@@ -596,6 +598,9 @@ const closedCases: ClosedCase[] = [
     ["--skills", "demo"],
     ["--memory"],
     ["--runtime", "--resume", id],
+    ["--native-approvals"],
+    // A native tail comes last, after the separator.
+    ["--", "-c", "model=fixture"],
   ].map((flag) => ({ kind: "beside" as const, flag })),
   ...["unset", "default", ...forbiddenFiles].map((home) => ({ kind: "home" as const, home })),
 ];
@@ -603,7 +608,9 @@ const closedLabel = (c: ClosedCase) =>
   c.kind === "valid"
     ? `valid ${c.origin}${c.prompt ? " prompt" : ""}`
     : c.kind === "beside"
-      ? `beside ${c.flag[0]}${c.flag[0] === "--skills" ? ` ${c.flag[1]}` : ""}`
+      ? c.flag[0] === "--"
+        ? "beside a native tail"
+        : `beside ${c.flag[0]}${c.flag[0] === "--skills" ? ` ${c.flag[1]}` : ""}`
       : `home ${c.home}`;
 
 // Run one closed preview under a synthetic operator home, dedicated home and
@@ -656,9 +663,9 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
   law: {
     statement:
-      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory or --runtime exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
+      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal and widened the same day to a native tail and --native-approvals. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
       "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
   },

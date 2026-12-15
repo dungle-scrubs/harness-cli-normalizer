@@ -170,3 +170,10 @@ has the repository's `.git` above it.
   first exchange replayed, the memory divergence note on stderr). hcn's
   closed `home` and `work` directories held nothing afterwards, and the
   dedicated home gained no `config.toml`.
+- Under the rollout rule (review round 4), through the built hcn: the real
+  closed thread above resumed again (its rollout held two closed turns; exit
+  0, `done` clean, the same `sessionId`, 1,435 input tokens with both earlier
+  exchanges replayed), with hcn's closed directories empty afterwards and no
+  `config.toml` in the dedicated home. One of the repository-started probe
+  threads refused before spawning: exit 2, option `closed`, "did not run
+  closed: it started in" the repository.
