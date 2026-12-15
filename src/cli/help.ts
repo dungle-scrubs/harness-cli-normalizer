@@ -419,11 +419,12 @@ ${DENIAL_COUNT_HELP}
                             read-only sandbox. Needs CODEX_HOME set to a
                             dedicated directory (not ~/.codex) holding no
                             AGENTS.md, AGENTS.override.md, config.toml or
-                            hooks.json. Runs codex with HOME at an empty
-                            directory under hcn's state directory and a
-                            closed copy of \`codex debug models --bundled\`.
-                            Refuses --memory, permission, skills and
-                            approvals options and a native tail (exit 2)
+                            hooks.json. Runs codex with HOME and the cwd at
+                            empty directories under hcn's state directory
+                            and a closed copy of \`codex debug models
+                            --bundled\`. Refuses --cwd, --memory, permission,
+                            skills and approvals options and a native tail
+                            (exit 2)
   --append-system-prompt <text>
                             Append text to the session prompt (claude and pi)
   --no-instruction-files    Disable instruction file discovery (pi)

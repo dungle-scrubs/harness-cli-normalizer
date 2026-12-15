@@ -152,12 +152,15 @@ try {
     });
     assert.equal(sessionHelp.status, 0, sessionHelp.stderr);
     if (sessionHelp.stdout.includes("--exclude-tools")) {
+      const sessionPreview = (harness, flags, extraEnv = {}) =>
+        spawnSync(bin, ["inspect", harness, "--argv", "--mode", "headless-session", ...flags], {
+          cwd: root,
+          env: { ...env, ...extraEnv },
+          encoding: "utf8",
+          timeout: 20000,
+        });
       const preview = (harness, flags) => {
-        const result = spawnSync(
-          bin,
-          ["inspect", harness, "--argv", "--mode", "headless-session", ...flags],
-          { cwd: root, env, encoding: "utf8", timeout: 20000 },
-        );
+        const result = sessionPreview(harness, flags);
         assert.equal(result.error, undefined);
         assert.equal(result.status, 0, result.stderr);
         return JSON.parse(result.stdout);
@@ -179,13 +182,8 @@ try {
       if (sessionHelp.stdout.includes("--closed")) {
         const dedicated = join(root, "codex-dedicated");
         mkdirSync(dedicated, { recursive: true });
-        const closedPreview = (home) =>
-          spawnSync(bin, ["inspect", "codex", "--argv", "--mode", "headless-session", "--closed"], {
-            cwd: root,
-            env: { ...env, CODEX_HOME: home },
-            encoding: "utf8",
-            timeout: 20000,
-          });
+        const closedPreview = (home, flags = []) =>
+          sessionPreview("codex", ["--closed", ...flags], { CODEX_HOME: home });
         const closed = closedPreview(dedicated);
         assert.equal(closed.status, 0, closed.stderr);
         const argv = JSON.parse(closed.stdout);
@@ -195,6 +193,8 @@ try {
         assert.ok(argv.includes('approval_policy="never"'));
         assert.ok(argv.includes('sandbox_mode="read-only"'));
         assert.ok(argv.some((arg) => arg.startsWith("model_catalog_json=")));
+        assert.match(closed.stderr, /cwd: \S+\/closed-session\/codex\/work\n/);
+        assert.equal(closedPreview(dedicated, ["--cwd", root]).status, 2);
         writeFileSync(join(dedicated, "AGENTS.md"), "");
         assert.equal(closedPreview(dedicated).status, 2);
         console.log("ok: Codex closed session preview matches the skill");

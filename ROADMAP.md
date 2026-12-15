@@ -139,10 +139,12 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
   skills), the `--timeout` whole-session wall clock, and the native
   passthrough tail - through the same renderers, validation and refusals
   the run lane uses. Claude's session grammar is the run print grammar
-  (live-verified 2.1.337); the other session harnesses refuse these exit 2
-  until their own grammars are probed, so widening to pi or codex later is
-  a probe plus two descriptor facts (`sessionMode.turnOptions`,
-  `sessionMode.passthrough`). A host moves a `hcn run claude` research
+  (live-verified 2.1.337). Pi followed (hcn PR 578: both prompt flags, the
+  discovery facets, a limited tail) and Codex followed with
+  `--system-prompt` (`-c instructions=`, live-verified 0.177.3) and the
+  closed text-only `--closed` launch; cursor and antigravity still refuse
+  these exit 2 until their grammars are probed (a probe plus two
+  descriptor facts, `sessionMode.turnOptions`, `sessionMode.passthrough`). A host moves a `hcn run claude` research
   command to `hcn session claude --json` keeping the whole flag line and
   steering the turn with `send` ops on stdin.
 

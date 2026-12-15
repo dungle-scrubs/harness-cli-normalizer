@@ -2,6 +2,8 @@
 import { describe, expect, test } from "vitest";
 import { buildSessionArgv, type SessionOptions } from "../../src/interpretation/argv.js";
 import {
+  assertClosedDirectoriesEmpty,
+  assertClosedFlagsAlone,
   assertDedicatedHome,
   closedSessionEnv,
   closeModelCatalog,
@@ -57,6 +59,13 @@ describe("closeModelCatalog", () => {
     }
   });
 
+  test("a native number keeps its native text", () => {
+    const printed = '{"models":[{"slug":"a","context_window":9007199254740993,"price":1.50}]}';
+    const closed = closeModelCatalog(codexCli, printed);
+    expect(closed).toContain('"context_window":9007199254740993');
+    expect(closed).toContain('"price":1.50');
+  });
+
   test.each([
     ["not JSON", "models:"],
     ["not an object", "[1]"],
@@ -92,7 +101,13 @@ describe("renderClosedSession and closedSessionEnv", () => {
 });
 
 describe("assertDedicatedHome", () => {
-  const ok = { value: "/d", resolved: "/d", defaultResolved: "/u/.codex", present: [] };
+  const ok = {
+    value: "/d",
+    resolved: "/d",
+    defaultResolved: "/u/.codex",
+    present: [],
+    closedRoot: "/state/closed-session/codex",
+  };
 
   test("a dedicated directory holding none of the forbidden entries passes", () => {
     expect(() => assertDedicatedHome(codexCli, ok)).not.toThrow();
@@ -105,10 +120,41 @@ describe("assertDedicatedHome", () => {
     ["the default", { value: "/u/.codex/", resolved: "/u/.codex/" }, "is the default"],
     ["holding AGENTS.md", { present: ["AGENTS.md"] }, "holds AGENTS.md"],
     ["holding config.toml", { present: ["config.toml", "hooks.json"] }, "config.toml, hooks.json"],
+    ["holding hcn's closed files", { closedRoot: "/d/state/closed-session/codex" }, "overlap"],
+    ["inside hcn's closed files", { value: "/s/x", resolved: "/s/x", closedRoot: "/s" }, "overlap"],
   ])("a home that is %s refuses", (_name, facts, detail) => {
     const err = refuse(() => assertDedicatedHome(codexCli, { ...ok, ...facts }));
     expect(err.option).toBe("closed");
     expect(err.message).toContain(detail);
+  });
+});
+
+describe("assertClosedDirectoriesEmpty and assertClosedFlagsAlone", () => {
+  test("empty directories pass; the first entry found refuses", () => {
+    expect(() =>
+      assertClosedDirectoriesEmpty(codexCli, [{ path: "/h", entries: [] }]),
+    ).not.toThrow();
+    const err = refuse(() =>
+      assertClosedDirectoriesEmpty(codexCli, [
+        { path: "/h", entries: [] },
+        { path: "/w", entries: ["AGENTS.md"] },
+      ]),
+    );
+    expect(err.message).toContain("/w is not empty (AGENTS.md)");
+  });
+
+  test.each([
+    [{ cwd: true, skills: false }, "--cwd"],
+    [{ cwd: false, skills: true }, "--skills"],
+    [{ cwd: true, skills: true }, "--cwd and --skills"],
+  ])("%o refuses as mutually exclusive", (flags, named) => {
+    const err = refuse(() => assertClosedFlagsAlone(codexCli, flags));
+    expect(err.issue).toBe("mutually-exclusive-options");
+    expect(err.message).toContain(`--closed decides ${named} itself`);
+  });
+
+  test("neither flag passes", () => {
+    expect(() => assertClosedFlagsAlone(codexCli, { cwd: false, skills: false })).not.toThrow();
   });
 });
 

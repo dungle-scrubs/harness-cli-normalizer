@@ -785,7 +785,10 @@ claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, codex spawns
 preview, a fresh launch and a resume carry the same switch. A resumed codex
 thread replays the context it started with: memory off keeps a memory-off
 thread memory-off, but cannot remove a memory section that an earlier
-memory-on start already recorded.
+memory-on start already recorded. A codex resume (launch or preview) says
+so on stderr: `divergence: memory = <value> applies to threads codex
+starts; a resumed codex thread keeps the memory context it recorded when it
+started`.
 
 `--json` is the same session for a program instead of a human: NDJSON events
 on stdout, NDJSON commands on stdin, for a consumer that owns its own input
@@ -1623,18 +1626,25 @@ The closed launch needs things no switch provides:
 - `HOME` points at an empty directory under hcn's state directory
   (`<state>/closed-session/codex/home`): Codex expands `$name` mentions of
   skills under `$HOME/.agents/skills` even with the skill list off.
+- The working directory is another empty directory there
+  (`<state>/closed-session/codex/work`): Codex discovers and expands a
+  project's `.agents/skills` under its cwd the same way, with no switch.
+  `--cwd` refuses beside `--closed`. Both directories must be empty at
+  launch; an entry left in either refuses with exit 2. The state directory
+  must not overlap the dedicated home.
 - The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
   not from feature switches. hcn writes a closed copy of
   `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`
   on every launch and passes it as `model_catalog_json`, which replaces the
   remote catalog. hcn writes nothing into the dedicated home.
 
-`--closed` sets memory off and refuses `--memory`, the permission options,
-`--skills`, `--native-approvals` and a native tail. `--system-prompt` replaces
+`--closed` sets memory off and refuses `--memory`, `--cwd`, the permission
+options, `--skills` (an empty `--skills=` included), `--native-approvals` and
+a native tail. A resume looks for the session in the dedicated home. `--system-prompt` replaces
 Codex's built-in instructions; without it the session keeps them. Repeat
 `--closed` with `--resume <id>`. Preview with
-`hcn inspect codex --argv --mode headless-session --closed`; its `env:` line
-shows the two directories. The read-only sandbox does not confine the
+`hcn inspect codex --argv --mode headless-session --closed`; its `cwd:` and
+`env:` lines show the directories. The read-only sandbox does not confine the
 network, and the dedicated home still records Codex's own session state.
 
 Claude uses the existing `--allowedTools` grant and `--disallowedTools`

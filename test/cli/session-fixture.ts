@@ -134,3 +134,12 @@ export const runCliFixture = (
     rmSync(root, { recursive: true, force: true });
   }
 };
+
+/** A synthetic codex rollout for `sessionId` under the codex state
+ * directory `codexHome` (`<home>/.codex`, or a CODEX_HOME), dated the way
+ * codex files it: enough for hcn's resume guard to find the session. */
+export const writeCodexRollout = (codexHome: string, sessionId: string): void => {
+  const directory = join(codexHome, "sessions", "2026", "12", "15");
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, `rollout-fixture-${sessionId}.jsonl`), "{}\n");
+};

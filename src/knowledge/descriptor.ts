@@ -360,8 +360,11 @@ export interface JsonSettingsFragment {
 }
 
 /** The verified closed launch of a session grammar. The CLI prepares the
- * two paths (a closed copy of the native model catalog, an empty home)
- * and checks the dedicated home; interpretation renders the rest. */
+ * three paths (a closed copy of the native model catalog, an empty home,
+ * an empty working directory) and checks the dedicated home;
+ * interpretation renders the rest. The working directory is pinned
+ * because the harness discovers project resources (skills) under its
+ * cwd with no switch to exclude them. */
 export interface ClosedSessionMode {
   /** Fixed switches the closed launch adds to the session argv. */
   readonly flags: readonly string[];
@@ -372,7 +375,9 @@ export interface ClosedSessionMode {
   readonly catalog: {
     readonly source: readonly string[];
     readonly overrides: JsonObject;
-    readonly render: OptionRender;
+    /** Only a render that carries the path in argv: the catalog must be
+     * on the spawn line the preview prints. */
+    readonly render: Extract<OptionRender, { readonly kind: "config-kv" }>;
   };
   /** Environment variable that names the home directory the harness
    * discovers user-level resources under (skills); the closed launch
@@ -725,6 +730,11 @@ export interface HarnessDescriptor {
      * an empty one (pi) needs no fact, because the session spawn carries
      * the env overlay on every harness. */
     readonly memory?: "run";
+    /** A resumed native thread keeps the memory context it recorded when
+     * it started (codex 0.177.3, verified live): the spawn's memory
+     * switch governs threads the session starts, not one it resumes. The
+     * CLI reports that on a resume instead of claiming the switch. */
+    readonly memoryOnResume?: "thread-start";
     /** A closed text-only session (`hcn session --closed`): every built-in
      * tool, MCP server, skill, hook, plugin, instruction file and web tool
      * excluded, approvals never, a read-only sandbox. Absent means the

@@ -9,6 +9,8 @@
  *     // → session arguments ending in --native, without --timeout
  *   hcn inspect pi --argv --prompt x --mode headless-sesion --json
  *     // → exit 2, failure followed by done
+ *   hcn inspect codex --argv --mode headless-session --no-memory
+ *     // → codex app-server --disable memories
  *
  * A typo in headless-session must never turn a preview into a one-shot command.
  * A valid session may also include options that add no new argument. The timeout
@@ -23,18 +25,30 @@
  * For every valid preview return argv without crashing, and for every JSON refusal
  * exit 2 with one failure then done (docs/reference.md, Refusals).
  *
+ * Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15:
+ * For every harness with a session grammar (claude, codex, pi) and every memory
+ * input (omitted, --no-memory, --memory), a session preview carries the harness's
+ * memory-off rendering exactly when memory resolves off: codex the
+ * `--disable memories` pair in argv, claude the CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+ * env line and no argv token, pi nothing (docs/reference.md, the memory row and
+ * Machine session). A preview that only checks the command form misses this: a
+ * codex preview without the pair still starts with `codex app-server`.
+ *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
  * The tail must stay in order. A separate grid checks each harness's command
  * form and compares omitted mode with explicit turn mode. The last grid checks
  * the wire format on good requests and rejected options, including empty prompts.
+ * The memory grid crosses the three session harnesses with the three memory
+ * inputs on a fresh, a named and a resumed preview; the model reads the
+ * documented rendering table, and the driver reads the argv and the `env:` line.
  *
  * This tests plain argv previews with synthetic text and no user or project
  * configuration. It does not test native execution, store existence, runtime
  * probes, secret masking, or the wording of diagnostics.
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
-import { argvOf, drive, harnesses, preview, reply } from "./preview-driver.js";
+import { argvOf, drive, harnesses, preview, type Reply, reply } from "./preview-driver.js";
 
 const decision = "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-12";
 const session = ["--mode", "headless-session"];
@@ -306,6 +320,89 @@ oracleProperty({
       history: { enumerated: 1 },
       corrupt: (trace) => [
         { checkpoint: "exit", value: { status: 2, lines: reply(trace).lines.slice(0, 1) } },
+      ],
+    },
+  ],
+});
+
+// Memory: the documented rendering of memory off, per session harness. The
+// profile default is off, so an omitted input renders the same as --no-memory;
+// --memory removes the override and renders nothing (docs/reference.md, memory
+// row). The env value is what the `env:` diagnostic shows for the child.
+const memoryHarnesses = ["claude", "codex", "pi"] as const;
+const memoryInputs = ["omitted", "--no-memory", "--memory"] as const;
+const memoryOrigins = ["fresh", "--session-id", "--resume"] as const;
+const memoryOff: Record<(typeof memoryHarnesses)[number], { pair: boolean; env?: string }> = {
+  claude: { pair: false, env: "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1" },
+  codex: { pair: true },
+  pi: { pair: false },
+};
+const memoryCases = memoryHarnesses.flatMap((harness) =>
+  memoryInputs.flatMap((input) => memoryOrigins.map((origin) => ({ harness, input, origin }))),
+);
+
+// The observation: whether argv carries the adjacent `--disable memories` pair,
+// and which memory variables the `env:` line names.
+function memoryRendering(result: Reply) {
+  const argv = argvOf(result);
+  if (!argv) return undefined;
+  const pair = argv.some((token, i) => token === "--disable" && argv[i + 1] === "memories");
+  const line = (result.stderr ?? "").split("\n").find((l) => l.startsWith("env: ")) ?? "";
+  const env = line
+    .slice("env: ".length)
+    .split(" ")
+    .filter((entry) => entry.includes("MEMORY"));
+  return { pair, env };
+}
+
+oracleProperty({
+  id: "preview-memory",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
+  law: {
+    statement:
+      "For every harness with a session grammar (claude, codex, pi) and every memory input (omitted, --no-memory, --memory), the session preview carries the harness's memory-off rendering exactly when memory resolves off: codex the --disable memories pair in argv, claude the CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 env line and no argv token, pi nothing.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: issue #577. docs/reference.md, the memory row and Machine session.",
+    limits:
+      "No user configuration and no store lookup. Muse, cursor and antigravity are outside the domain: they refuse explicit memory or report divergence.",
+  },
+  histories: {
+    enumerated: memoryCases,
+    states: [...memoryHarnesses, ...memoryInputs, ...memoryOrigins],
+  },
+  label: ({ harness, input, origin }) => `${harness} ${input} ${origin}`,
+  reached: ({ harness, input, origin }) => [harness, input, origin],
+  model: ({ harness, input }) => {
+    const off = input !== "--memory";
+    const rendering = memoryOff[harness];
+    return {
+      pair: off && rendering.pair,
+      env: off && rendering.env !== undefined ? [rendering.env] : [],
+    };
+  },
+  driver: async ({ harness, input, origin }, observe) => {
+    const args = [
+      ...session,
+      ...(input === "omitted" ? [] : [input]),
+      ...(origin === "fresh" ? [] : [origin, id]),
+    ];
+    observe("exit", await preview({ harness, args }, { stderr: true }));
+  },
+  check: (_, trace, expected) => {
+    const observed = memoryRendering(reply(trace));
+    if (!observed) return violation("exit", "expected a valid preview", "memory rendering");
+    return differs("exit", "memory rendering", observed, expected) ?? pass;
+  },
+  calibrations: [
+    {
+      name: "codex memory off without the switch",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: { ...reply(trace), lines: [["codex", "app-server"]] },
+        },
       ],
     },
   ],

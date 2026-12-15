@@ -5,8 +5,12 @@ import type { FailureSummary } from "../execution/failure.js";
 import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
-import type { ClosedSessionPaths } from "../interpretation/closed-session.js";
+import { buildSessionArgv, buildTurnEnv, sessionResumeMemoryNote } from "../interpretation/argv.js";
+import {
+  assertClosedFlagsAlone,
+  type ClosedSessionPaths,
+  closedSessionEnv,
+} from "../interpretation/closed-session.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
@@ -283,7 +287,28 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const sessionId = resumeId ?? randomUUID();
   let isResume = false;
   const model = values.model as string | undefined;
-  const cwd = values.cwd as string | undefined;
+  // A closed session's paths and dedicated-home check come first, so a
+  // refusal spawns nothing; the catalog copy is produced just before the
+  // spawn, once every other refusal has had its turn. The closed launch
+  // runs in its own empty working directory, so --cwd refuses beside it,
+  // and so does any --skills value, an empty one included.
+  let closed: ClosedSessionPaths | undefined;
+  if (values.closed === true) {
+    try {
+      assertClosedFlagsAlone(h, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+      const { closedSessionPaths } = await import("./closed-session.js");
+      closed = closedSessionPaths(h);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
+  const cwd = closed?.work ?? (values.cwd as string | undefined);
   const provider = values.provider as string | undefined;
   const agent = values.agent as string | undefined;
   const effort = values.effort as string | undefined;
@@ -444,11 +469,10 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     // The guard reads the child's effective environment once (sessions take
     // no --env, but the descriptor turn env still overlays the child), and
     // home comes from that same env.
-    const guardEnv = effectiveGuardEnv(
-      process.env,
-      launchEnv.env,
-      memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {},
-    );
+    const guardEnv = effectiveGuardEnv(process.env, launchEnv.env, {
+      ...(memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {}),
+      ...(closed === undefined ? {} : closedSessionEnv(h, closed)),
+    });
     const { path: storePath, exists } = checkResumeStore(h, {
       home: guardEnv.HOME ?? guardEnv.USERPROFILE ?? "",
       cwd: cwd ?? process.cwd(),
@@ -472,6 +496,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
   }
+
+  // Issue #577: the memory switch governs threads this session starts; a
+  // resumed thread on a harness that replays its start context keeps the
+  // memory context it recorded then.
+  const resumeMemory = memoryExpressible ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
+  if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
 
   delete (process.env as Record<string, string | undefined>).HERDR_ENV;
 
@@ -553,21 +583,6 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
     : sessionDeps;
 
-  // A closed session's paths and dedicated-home check come first, so a
-  // refusal spawns nothing; the catalog copy is produced just before the
-  // spawn, once every other refusal has had its turn.
-  let closed: ClosedSessionPaths | undefined;
-  if (values.closed === true) {
-    try {
-      const { closedSessionPaths } = await import("./closed-session.js");
-      closed = closedSessionPaths(h);
-    } catch (err) {
-      if (!(err instanceof ArgvRefusalError)) throw err;
-      const { refusalOf, refuse } = await import("./refuse.js");
-      refuse(refusalOf(err), jsonMode, "closed");
-      return;
-    }
-  }
   const sessionOptions: OpenSessionOptions = {
     sessionId,
     model,
@@ -620,7 +635,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   if (closed !== undefined) {
     try {
       const { prepareClosedSession } = await import("./closed-session.js");
-      prepareClosedSession(h);
+      await prepareClosedSession(h, closed, deps);
     } catch (err) {
       if (!(err instanceof ArgvRefusalError)) throw err;
       const { refusalOf, refuse } = await import("./refuse.js");

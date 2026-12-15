@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { stateDir } from "./state-dir.js";
 
 /** Durable command ledger (standards-cli: durable start/end records).
  *
@@ -11,16 +11,7 @@ import { dirname, join } from "node:path";
  * a hung or SIGKILLed invocation - the one death that fires no event.
  * Appends are diagnostics: a failed append must never fail the command.
  *
- * Root resolution honors `HCN_STATE_DIR`, then `XDG_STATE_HOME`, then the
- * XDG default `~/.local/state/hcn`. Read at call time so tests can point
- * it at a temp directory. */
-export const stateDir = (): string => {
-  const override = process.env.HCN_STATE_DIR;
-  if (override && override !== "") return override;
-  const xdg = process.env.XDG_STATE_HOME;
-  if (xdg && xdg !== "") return join(xdg, "hcn");
-  return join(homedir(), ".local", "state", "hcn");
-};
+ * The ledger lives in hcn's state directory (state-dir.ts). */
 
 export const commandLedgerPath = (): string => join(stateDir(), "commands.jsonl");
 

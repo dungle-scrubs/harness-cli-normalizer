@@ -1,8 +1,10 @@
 /**
  * `hcn session codex --closed` through the built CLI: the preview and the
  * launch spawn the same closed argv, the launch writes the closed catalog
- * copy under hcn's state directory and spawns with the empty home and the
- * dedicated CODEX_HOME, and every unsafe setup refuses before any spawn.
+ * copy under hcn's state directory and spawns in the empty working
+ * directory with the empty home and the dedicated CODEX_HOME, a resume
+ * looks for the session in the dedicated home, and every unsafe setup
+ * refuses before any spawn.
  *
  * Synthetic processes: the fake codex prints a synthetic catalog for
  * `debug models --bundled` and, as the session peer, records its argv, the
@@ -13,7 +15,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { type CliFixtureRun, runCliFixture, runtimes } from "./session-fixture.js";
+import {
+  type CliFixtureRun,
+  runCliFixture,
+  runtimes,
+  writeCodexRollout,
+} from "./session-fixture.js";
 
 const SESSION_ID = "11111111-1111-4111-8111-111111111111";
 const DEDICATED = "dedicated";
@@ -37,6 +44,7 @@ const path = at === -1 ? null : JSON.parse(argv[at].slice("model_catalog_json=".
 argv.push(${JSON.stringify(MARK)} + JSON.stringify({
   HOME: process.env.HOME,
   CODEX_HOME: process.env.CODEX_HOME,
+  cwd: process.cwd(),
   catalog: path === null ? null : JSON.parse(fs.readFileSync(path, "utf8")),
 }));
 fs.writeFileSync(process.env.HCN_TEST_ARGV_CAPTURE, JSON.stringify(argv));
@@ -47,7 +55,11 @@ process.stdin.on("end", () => process.exit(0));
 interface Setup {
   readonly codexHome?: string | null;
   readonly dedicatedFiles?: readonly string[];
-  readonly store?: boolean;
+  /** Where a rollout for SESSION_ID exists: the dedicated home, or only
+   * the operator's own ~/.codex. */
+  readonly store?: "dedicated" | "operator";
+  /** An entry left in the closed session's home or working directory. */
+  readonly leftover?: "home" | "work";
   readonly env?: Record<string, string>;
 }
 
@@ -65,10 +77,16 @@ const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFi
       for (const name of setup.dedicatedFiles ?? []) {
         writeFileSync(join(root, DEDICATED, name), "");
       }
-      if (setup.store === true) {
-        const directory = join(root, ".codex", "sessions", "2026", "12", "15");
+      if (setup.store !== undefined) {
+        writeCodexRollout(
+          join(root, setup.store === "dedicated" ? DEDICATED : ".codex"),
+          SESSION_ID,
+        );
+      }
+      if (setup.leftover !== undefined) {
+        const directory = join(root, "state", "closed-session", "codex", setup.leftover);
         mkdirSync(directory, { recursive: true });
-        writeFileSync(join(directory, `rollout-fixture-${SESSION_ID}.jsonl`), "{}\n");
+        writeFileSync(join(directory, ".profile"), "");
       }
     },
   });
@@ -82,6 +100,7 @@ const spawnOf = (result: CliFixtureRun) => {
     facts: JSON.parse((facts ?? `${MARK}{}`).slice(MARK.length)) as {
       HOME?: string;
       CODEX_HOME?: string;
+      cwd?: string;
       catalog?: { models: Record<string, unknown>[] };
     },
   };
@@ -145,7 +164,7 @@ for (const runtime of runtimes) {
       expect(preview.status, preview.stderr).toBe(0);
       const previewed = JSON.parse(preview.stdout) as string[];
       const launch = run(runtime, ["session", "codex", "--json", ...options], {
-        store: id[0] === "--resume",
+        ...(id[0] === "--resume" ? { store: "dedicated" as const } : {}),
       });
       expect(launch.spawned, launch.stderr).toBe(true);
       const { argv, facts } = spawnOf(launch);
@@ -165,7 +184,9 @@ for (const runtime of runtimes) {
       expect(preview.stderr).toMatch(
         /env: HOME=\S+\/state\/closed-session\/codex\/home CODEX_HOME=\S+\/dedicated/,
       );
+      expect(preview.stderr).toMatch(/cwd: \S+\/state\/closed-session\/codex\/work\n/);
       expect(facts.HOME).toMatch(/\/state\/closed-session\/codex\/home$/);
+      expect(facts.cwd).toMatch(/\/state\/closed-session\/codex\/work$/);
       expect(facts.CODEX_HOME).toMatch(/\/dedicated$/);
       expect(facts.catalog?.models).toEqual([
         {
@@ -188,6 +209,29 @@ for (const runtime of runtimes) {
     ["CODEX_HOME missing", [], { codexHome: "absent" }, "existing directory"],
     ["AGENTS.md in the home", [], { dedicatedFiles: ["AGENTS.md"] }, "holds AGENTS.md"],
     ["config.toml in the home", [], { dedicatedFiles: ["config.toml"] }, "holds config.toml"],
+    ["hooks.json in the home", [], { dedicatedFiles: ["hooks.json"] }, "holds hooks.json"],
+    [
+      "AGENTS.override.md in the home",
+      [],
+      { dedicatedFiles: ["AGENTS.override.md"] },
+      "holds AGENTS.override.md",
+    ],
+    [
+      "hcn's state inside the home",
+      [],
+      { env: { HCN_STATE_DIR: `${DEDICATED}/state` } },
+      "overlap",
+    ],
+    ["a leftover in the closed home", [], { leftover: "home" }, "is not empty (.profile)"],
+    ["a leftover in the working directory", [], { leftover: "work" }, "is not empty (.profile)"],
+    ["a working directory", ["--cwd", "."], {}, "--closed decides --cwd"],
+    ["an empty skills selection", ["--skills="], {}, "--closed decides --skills"],
+    [
+      "a resume whose session is only in the operator's ~/.codex",
+      ["--resume", SESSION_ID],
+      { store: "operator" },
+      `no codex session ${SESSION_ID} found`,
+    ],
     ["memory on", ["--memory"], {}, "--memory"],
     ["a tool grant", ["--tools", "read"], {}, "--tools"],
     ["a native tail", ["--", "--enable", "shell_tool"], {}, "native tail"],
@@ -220,6 +264,7 @@ for (const runtime of runtimes) {
       "--closed",
     ]);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain("closed");
+    // The preview's own refusal, not the parser's unknown-flag error.
+    expect(result.stderr).toContain("Unsupported persistent session preview options: closed");
   });
 }

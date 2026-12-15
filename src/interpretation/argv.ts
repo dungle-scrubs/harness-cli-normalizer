@@ -718,6 +718,18 @@ const renderSessionClosed = (h: HarnessDescriptor, opts: SessionOptions): string
 };
 
 /** Issue #577: the memory decision's argv share on a session spawn. */
+/** Issue #577: the memory switch governs threads a session starts. On a
+ * harness whose resumed thread replays the context it started with, a
+ * resume reports that instead of claiming the switch; else undefined. */
+export const sessionResumeMemoryNote = (
+  h: HarnessDescriptor,
+  memory: boolean,
+  isResume: boolean,
+): string | undefined =>
+  isResume && h.sessionMode?.memoryOnResume === "thread-start"
+    ? `memory = ${memory} applies to threads ${h.name} starts; a resumed ${h.name} thread keeps the memory context it recorded when it started`
+    : undefined;
+
 const renderSessionMemory = (
   h: HarnessDescriptor,
   memory: boolean | undefined,
@@ -761,29 +773,26 @@ const sessionPermissionHarnesses = (): readonly string[] =>
     .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.permissions === "run")
     .map((d) => d.name);
 
+/** One spawn configuration option a session names: a prompt, or one
+ * discovery facet. */
+type SpawnSelection =
+  | { readonly option: "systemPrompt" | "appendSystemPrompt" }
+  | { readonly option: "discovery"; readonly facet: DiscoveryFacet };
+
 /** Whether a harness's session grammar takes one spawn configuration
  * option: the run grammar rides the session, and the harness declares that
  * option (or that discovery facet) at all. */
-const sessionTakesSpawnOption = (
-  h: HarnessDescriptor,
-  option: "systemPrompt" | "appendSystemPrompt" | "discovery",
-  facet: DiscoveryFacet | undefined,
-): boolean => {
+const sessionTakesSpawnOption = (h: HarnessDescriptor, selection: SpawnSelection): boolean => {
   if (h.sessionMode?.turnOptions !== "run") return false;
-  if (option !== "discovery") return h.turnOptions[option] !== undefined;
+  if (selection.option !== "discovery") return h.turnOptions[selection.option] !== undefined;
   const spec = h.turnOptions.discovery;
-  return spec?.kind === "discovery" && facet !== undefined && spec.facets[facet] !== undefined;
+  return spec?.kind === "discovery" && spec.facets[selection.facet] !== undefined;
 };
 
 /** The same, for one spawn configuration option a session grammar accepts. */
-const sessionSpawnConfigHarnesses = (
-  option: "systemPrompt" | "appendSystemPrompt" | "discovery",
-  facet: DiscoveryFacet | undefined,
-): readonly string[] =>
+const sessionSpawnConfigHarnesses = (selection: SpawnSelection): readonly string[] =>
   Object.values(defaultDescriptors())
-    .filter(
-      (d): d is HarnessDescriptor => d !== undefined && sessionTakesSpawnOption(d, option, facet),
-    )
+    .filter((d): d is HarnessDescriptor => d !== undefined && sessionTakesSpawnOption(d, selection))
     .map((d) => d.name);
 
 /** The same, for a native passthrough tail on a session spawn. */
@@ -911,31 +920,20 @@ const renderSessionSpawnConfig = (
           ...(facets.extensions !== undefined ? { extensions: facets.extensions } : {}),
           ...(facets.skills !== undefined ? { skills: facets.skills } : {}),
         } as DiscoveryOptions);
-  const nothingSelected =
-    opts.systemPrompt === undefined &&
-    opts.appendSystemPrompt === undefined &&
-    (spawnFacets === undefined || Object.keys(spawnFacets).length === 0);
-  if (nothingSelected) return { tokens: [], settings: [] };
-  const selected: ReadonlyArray<{
-    readonly option: "systemPrompt" | "appendSystemPrompt" | "discovery";
-    readonly facet: DiscoveryFacet | undefined;
-  }> = [
-    ...(opts.systemPrompt !== undefined
-      ? [{ option: "systemPrompt" as const, facet: undefined }]
-      : []),
-    ...(opts.appendSystemPrompt !== undefined
-      ? [{ option: "appendSystemPrompt" as const, facet: undefined }]
-      : []),
+  const selected: readonly SpawnSelection[] = [
+    ...(opts.systemPrompt !== undefined ? [{ option: "systemPrompt" as const }] : []),
+    ...(opts.appendSystemPrompt !== undefined ? [{ option: "appendSystemPrompt" as const }] : []),
     ...DISCOVERY_FACETS.filter(present).map((facet) => ({ option: "discovery" as const, facet })),
   ];
-  const refused = selected.find(({ option, facet }) => !sessionTakesSpawnOption(h, option, facet));
+  if (selected.length === 0) return { tokens: [], settings: [] };
+  const refused = selected.find((selection) => !sessionTakesSpawnOption(h, selection));
   if (refused !== undefined) {
-    const supported = sessionSpawnConfigHarnesses(refused.option, refused.facet);
+    const supported = sessionSpawnConfigHarnesses(refused);
     throw new ArgvRefusalError({
       issue: "unsupported-option",
       harness: h.name,
       option: refused.option,
-      ...(refused.facet === undefined ? {} : { facet: refused.facet }),
+      ...(refused.option === "discovery" ? { facet: refused.facet } : {}),
       supported,
       detail:
         h.sessionMode?.turnOptions === "run"

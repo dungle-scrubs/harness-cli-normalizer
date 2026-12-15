@@ -48,3 +48,25 @@ A real turn through the built hcn, `hcn session codex --json --closed
 `CODEX_HOME`: exit 0, session 1, disposition 1, turn 1, identity 1, message
 1, usage 1, done 1 (clean), closed 1. Usage: 41 input, 5 output, 46 total
 tokens. The same switches without hcn gave the same 41 input tokens.
+
+## The working directory (review round 1)
+
+The closed argv, started in a git project holding `AGENTS.md`, a
+`.codex/config.toml` (one MCP server, `developer_instructions`), a
+`.codex/hooks.json` and `.agents/skills/demo/SKILL.md`, with the prompt
+mentioning `$demo`: the project `AGENTS.md`, config, MCP server and hooks did
+not load (0 MCP, 0 hooks, no marker), but the repo skill was discovered
+(`skills/list` 1) and the mention injected its body into the user turn. No
+switch excludes it, so `--closed` now runs Codex in an empty working
+directory under hcn's state directory and refuses `--cwd`.
+
+In that directory (an ancestor is the operator's `$HOME`, which holds
+`.agents/skills`; no git repository): 0 tools, 0 deferred namespaces, 0
+skills, MCP servers, hooks, plugins and apps, and `$git`/`$hcn` mentions not
+injected, for a fresh thread and for a persisted thread resumed with
+`thread/resume`. The home and working directories stayed empty.
+
+A real turn through the rebuilt hcn, launched from that git project with the
+`$demo` mention: exit 0, done clean, 46 input and 5 output tokens (the
+longer prompt; an injected skill adds its whole body), both directories
+still empty afterwards.

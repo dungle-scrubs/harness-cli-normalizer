@@ -12,22 +12,31 @@ export const harnesses = [
 ] as const;
 type Harness = (typeof harnesses)[number];
 export type Request = { harness: Harness; args: string[] };
-export type Reply = { status: number; lines: unknown[]; error?: string };
+export type Reply = { status: number; lines: unknown[]; error?: string; stderr?: string };
 
 // Drive the source dispatcher so the gap check can change the code under test.
 // Capture one invocation at a time and restore the worker even on a parser error.
-export async function preview({ harness, args }: Request): Promise<Reply> {
+// Stderr carries the preview's `env:` diagnostic; it is kept only on request,
+// so the laws that compare whole replies see the same shape as before.
+export async function preview(
+  { harness, args }: Request,
+  capture: { readonly stderr?: boolean } = {},
+): Promise<Reply> {
   const { stdout, stderr, exitCode } = process;
   const out = stdout.write;
   const err = stderr.write;
   let text = "";
+  let diagnostics = "";
   try {
     process.exitCode = 0;
     stdout.write = (chunk: string | Uint8Array) => {
       text += String(chunk);
       return true;
     };
-    stderr.write = () => true;
+    stderr.write = (chunk: string | Uint8Array) => {
+      diagnostics += String(chunk);
+      return true;
+    };
     await dispatch(["inspect", harness, "--argv", "--json", ...args]);
     const lines =
       text.trimEnd() === ""
@@ -36,7 +45,11 @@ export async function preview({ harness, args }: Request): Promise<Reply> {
             .trimEnd()
             .split("\n")
             .map((line) => JSON.parse(line));
-    return { status: Number(process.exitCode), lines };
+    return {
+      status: Number(process.exitCode),
+      lines,
+      ...(capture.stderr === true ? { stderr: diagnostics } : {}),
+    };
   } catch (error) {
     return { status: Number(process.exitCode), lines: [], error: String(error) };
   } finally {

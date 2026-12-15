@@ -1,6 +1,6 @@
 import { redactArgv } from "../execution/stream-turn.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
-import { closedSessionEnv } from "../interpretation/closed-session.js";
+import { buildSessionArgv, buildTurnEnv, sessionResumeMemoryNote } from "../interpretation/argv.js";
+import { assertClosedFlagsAlone, closedSessionEnv } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
@@ -187,6 +187,12 @@ export async function inspectSessionRuntime(
     });
     // The closed preview renders the launch's paths without producing the
     // catalog copy, after the same dedicated-home check the launch runs.
+    if (values.closed === true) {
+      assertClosedFlagsAlone(harness, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+    }
     const closed = values.closed === true ? closedSessionPaths(harness) : undefined;
     // Issue #577: the preview renders the memory decision onto the argv
     // exactly as the launch does (codex: --disable memories).
@@ -220,6 +226,11 @@ export async function inspectSessionRuntime(
         `divergence: profile "memory" not expressible on ${harness.name}; harness default applies\n`,
       );
     }
+    const resumeMemory = useNativeMemory
+      ? undefined
+      : sessionResumeMemoryNote(harness, resolved.memory, isResume);
+    if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
+    if (closed !== undefined) process.stderr.write(`cwd: ${closed.work}\n`);
     if (Object.keys(turnEnv).length > 0) {
       process.stderr.write(
         `env: ${Object.entries(turnEnv)

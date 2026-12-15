@@ -100,6 +100,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     // on resume keeps a memory-off thread memory-off and cannot strip a
     // section an earlier memory-on start already recorded.
     memory: "run",
+    memoryOnResume: "thread-start",
     // Run turn options valid on the app-server grammar: the system prompt
     // (`-c instructions=...`) replaces the built-in base instructions on
     // a thread (verified live 0.177.3). Codex declares no discovery facet.
@@ -119,6 +120,10 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     // - Skills under $HOME/.agents/skills stay injectable by `$name`
     //   mention with the listing off; HOME points at an empty directory,
     //   which stays empty with shell_snapshot off.
+    // - Skills under the cwd's project (.agents/skills) are discovered and
+    //   injectable the same way, with no switch; the closed launch runs in
+    //   an empty working directory hcn owns, where AGENTS.md, project
+    //   config and repo skills cannot exist (verified fresh and resumed).
     // Memory is the memory dimension's switch (default off); a closed
     // session refuses memory on.
     closed: {
@@ -257,8 +262,11 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     // ~/.codex/sessions/YYYY/MM/DD/rollout-<stamp>-<threadId>.jsonl - the
     // date/stamp components need a store scan, so the template names the
     // sessions root; the execution layer resolves the rollout file.
-    template: "{home}/.codex/sessions",
+    // CODEX_HOME relocates the whole state directory, sessions included.
+    template: "{root}",
     cwdSlug: "verbatim",
+    rootEnv: [{ name: "CODEX_HOME", suffix: "sessions" }],
+    defaultRoot: "{home}/.codex/sessions",
   },
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live

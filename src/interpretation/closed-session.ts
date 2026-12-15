@@ -1,26 +1,25 @@
 /**
  * The closed text-only session (`hcn session --closed`): pure renders over
- * the descriptor's `sessionMode.closed` fact. The CLI owns the impure part
- * (running the catalog source, writing the closed copy, creating the empty
- * home, reading the dedicated home's entries) and hands the results here.
+ * the descriptor's `sessionMode.closed` fact. The CLI and the execution
+ * layer own the impure part (running the catalog source, writing the
+ * closed copy, creating the empty directories, reading the dedicated
+ * home's entries) and hand the results here.
  */
-import type {
-  ClosedSessionMode,
-  HarnessDescriptor,
-  JsonObject,
-  JsonValue,
-} from "../knowledge/descriptor.js";
+import type { ClosedSessionMode, HarnessDescriptor } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import { renderArgvParts } from "./inline-settings.js";
 import { ArgvRefusalError } from "./refusal.js";
+import { encodeJson, object, parseNativeJson } from "./transcript/json.js";
 
-/** The two paths a closed launch renders, prepared by the CLI. */
+/** The absolute paths a closed launch uses, resolved by the CLI. */
 export interface ClosedSessionPaths {
   /** The closed copy of the native model catalog. */
   readonly catalog: string;
   /** An empty directory hcn owns, the child's home. */
   readonly home: string;
-  /** The caller's dedicated harness state directory, as the caller named it. */
+  /** An empty directory hcn owns, the child's working directory. */
+  readonly work: string;
+  /** The caller's dedicated harness state directory, resolved. */
   readonly dedicatedHome: string;
 }
 
@@ -44,9 +43,6 @@ export const closedModeOf = (h: HarnessDescriptor): ClosedSessionMode => {
   return closed;
 };
 
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const refuseCatalog = (h: HarnessDescriptor, detail: string): never => {
   throw new ArgvRefusalError({
     issue: "invalid-option-value",
@@ -58,27 +54,29 @@ const refuseCatalog = (h: HarnessDescriptor, detail: string): never => {
 };
 
 /** The closed copy of the catalog the binary printed: every entry with the
- * descriptor's overrides applied, everything else byte-for-byte the
- * native value. A catalog hcn cannot read refuses; it never launches with
- * the native one. */
+ * descriptor's overrides applied, every other value the native one (numbers
+ * keep their native text). A catalog hcn cannot read refuses; it never
+ * launches with the native one. */
 export const closeModelCatalog = (h: HarnessDescriptor, printed: string): string => {
   const { overrides } = closedModeOf(h).catalog;
-  let parsed: unknown;
+  let parsed: ReturnType<typeof parseNativeJson>;
   try {
-    parsed = JSON.parse(printed);
+    parsed = parseNativeJson(printed);
   } catch {
     return refuseCatalog(h, "the catalog source printed no JSON");
   }
-  if (!isObject(parsed)) return refuseCatalog(h, "the catalog is not an object");
-  const models = parsed.models;
+  const catalog = object(parsed);
+  if (catalog === null) return refuseCatalog(h, "the catalog is not an object");
+  const models = catalog.models;
   if (!Array.isArray(models) || models.length === 0) {
     return refuseCatalog(h, "the catalog has no models list");
   }
-  const closed: JsonValue[] = models.map((model: JsonValue) => {
-    if (!isObject(model)) return refuseCatalog(h, "a catalog entry is not an object");
-    return { ...model, ...overrides };
+  const closed = models.map((model) => {
+    const entry = object(model);
+    if (entry === null) return refuseCatalog(h, "a catalog entry is not an object");
+    return { ...entry, ...overrides };
   });
-  return JSON.stringify({ ...parsed, models: closed });
+  return encodeJson({ ...catalog, models: closed });
 };
 
 /** The closed launch's argv share: the fixed switches, then the catalog. */
@@ -103,6 +101,13 @@ export const closedSessionEnv = (
 
 const trimSlashes = (path: string): string => path.replace(/\/+$/, "");
 
+/** Whether `inner` is `outer` or lies under it (both resolved). */
+const within = (inner: string, outer: string): boolean => {
+  const a = trimSlashes(inner);
+  const b = trimSlashes(outer);
+  return a === b || a.startsWith(`${b}/`);
+};
+
 /** The dedicated-home rule, over facts the CLI read: the variable's value
  * and its resolved path, the default directory's resolved path, and which
  * forbidden entries exist. Refuses unless the harness will run in a
@@ -114,6 +119,8 @@ export const assertDedicatedHome = (
     readonly resolved: string | undefined;
     readonly defaultResolved: string;
     readonly present: readonly string[];
+    /** The resolved directory holding hcn's closed-session files. */
+    readonly closedRoot: string;
   },
 ): void => {
   const { env, defaultDir, forbidden } = closedModeOf(h).dedicatedHome;
@@ -139,4 +146,46 @@ export const assertDedicatedHome = (
   if (found.length > 0) {
     refuse(`${env} holds ${found.join(", ")}, which load with no switch to exclude them`);
   }
+  const resolved = facts.resolved ?? "";
+  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot)) {
+    refuse(
+      `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
+    );
+  }
+};
+
+/** The CLI flags a closed launch decides before any argv exists: it runs
+ * in its own empty working directory, with no skills (an empty `--skills=`
+ * included). Naming either beside `--closed` refuses. */
+export const assertClosedFlagsAlone = (
+  h: HarnessDescriptor,
+  flags: { readonly cwd: boolean; readonly skills: boolean },
+): void => {
+  const beside = [...(flags.cwd ? ["--cwd"] : []), ...(flags.skills ? ["--skills"] : [])];
+  if (beside.length === 0) return;
+  throw new ArgvRefusalError({
+    issue: "mutually-exclusive-options",
+    harness: h.name,
+    option: "closed",
+    supported: ["--closed without --cwd or --skills"],
+    detail: `--closed decides ${beside.join(" and ")} itself (an empty working directory, no skills)`,
+  });
+};
+
+/** The closed launch's own directories must be empty when it spawns: an
+ * entry there (a home file, a project file) is configuration the harness
+ * would load. */
+export const assertClosedDirectoriesEmpty = (
+  h: HarnessDescriptor,
+  directories: ReadonlyArray<{ readonly path: string; readonly entries: readonly string[] }>,
+): void => {
+  const full = directories.find((d) => d.entries.length > 0);
+  if (full === undefined) return;
+  throw new ArgvRefusalError({
+    issue: "invalid-option-value",
+    harness: h.name,
+    option: "closed",
+    supported: ["empty closed-session home and working directories"],
+    detail: `${full.path} is not empty (${full.entries.slice(0, 3).join(", ")}); remove it and launch again`,
+  });
 };
