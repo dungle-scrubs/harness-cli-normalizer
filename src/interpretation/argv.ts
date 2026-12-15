@@ -6,6 +6,7 @@
  */
 import type {
   AccessValue,
+  DiscoveryFacet,
   HarnessDescriptor,
   JsonSettingsFragment,
   StreamingGranularity,
@@ -760,10 +761,29 @@ const sessionPermissionHarnesses = (): readonly string[] =>
     .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.permissions === "run")
     .map((d) => d.name);
 
-/** The same, for the run spawn configuration a session grammar accepts. */
-const sessionSpawnConfigHarnesses = (): readonly string[] =>
+/** Whether a harness's session grammar takes one spawn configuration
+ * option: the run grammar rides the session, and the harness declares that
+ * option (or that discovery facet) at all. */
+const sessionTakesSpawnOption = (
+  h: HarnessDescriptor,
+  option: "systemPrompt" | "appendSystemPrompt" | "discovery",
+  facet: DiscoveryFacet | undefined,
+): boolean => {
+  if (h.sessionMode?.turnOptions !== "run") return false;
+  if (option !== "discovery") return h.turnOptions[option] !== undefined;
+  const spec = h.turnOptions.discovery;
+  return spec?.kind === "discovery" && facet !== undefined && spec.facets[facet] !== undefined;
+};
+
+/** The same, for one spawn configuration option a session grammar accepts. */
+const sessionSpawnConfigHarnesses = (
+  option: "systemPrompt" | "appendSystemPrompt" | "discovery",
+  facet: DiscoveryFacet | undefined,
+): readonly string[] =>
   Object.values(defaultDescriptors())
-    .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.turnOptions === "run")
+    .filter(
+      (d): d is HarnessDescriptor => d !== undefined && sessionTakesSpawnOption(d, option, facet),
+    )
     .map((d) => d.name);
 
 /** The same, for a native passthrough tail on a session spawn. */
@@ -891,27 +911,36 @@ const renderSessionSpawnConfig = (
           ...(facets.extensions !== undefined ? { extensions: facets.extensions } : {}),
           ...(facets.skills !== undefined ? { skills: facets.skills } : {}),
         } as DiscoveryOptions);
-  const spawnFacet = spawnFacets === undefined ? undefined : DISCOVERY_FACETS.find(present);
   const nothingSelected =
     opts.systemPrompt === undefined &&
     opts.appendSystemPrompt === undefined &&
     (spawnFacets === undefined || Object.keys(spawnFacets).length === 0);
   if (nothingSelected) return { tokens: [], settings: [] };
-  if (h.sessionMode?.turnOptions !== "run") {
-    const supported = sessionSpawnConfigHarnesses();
+  const selected: ReadonlyArray<{
+    readonly option: "systemPrompt" | "appendSystemPrompt" | "discovery";
+    readonly facet: DiscoveryFacet | undefined;
+  }> = [
+    ...(opts.systemPrompt !== undefined
+      ? [{ option: "systemPrompt" as const, facet: undefined }]
+      : []),
+    ...(opts.appendSystemPrompt !== undefined
+      ? [{ option: "appendSystemPrompt" as const, facet: undefined }]
+      : []),
+    ...DISCOVERY_FACETS.filter(present).map((facet) => ({ option: "discovery" as const, facet })),
+  ];
+  const refused = selected.find(({ option, facet }) => !sessionTakesSpawnOption(h, option, facet));
+  if (refused !== undefined) {
+    const supported = sessionSpawnConfigHarnesses(refused.option, refused.facet);
     throw new ArgvRefusalError({
       issue: "unsupported-option",
       harness: h.name,
-      option:
-        opts.systemPrompt !== undefined
-          ? "systemPrompt"
-          : opts.appendSystemPrompt !== undefined
-            ? "appendSystemPrompt"
-            : "discovery",
-      ...(spawnFacet === undefined ? {} : { facet: spawnFacet }),
+      option: refused.option,
+      ...(refused.facet === undefined ? {} : { facet: refused.facet }),
       supported,
       detail:
-        "the session grammar is not the run grammar; the spawn configuration a one-shot turn takes refuses here",
+        h.sessionMode?.turnOptions === "run"
+          ? "the session takes the run spawn configuration, but this harness declares no rendering for this option"
+          : "the session grammar is not the run grammar; the spawn configuration a one-shot turn takes refuses here",
       hint:
         supported.length > 0
           ? `route the spawn configuration to ${supported.join(" or ")} sessions, or drop the option`

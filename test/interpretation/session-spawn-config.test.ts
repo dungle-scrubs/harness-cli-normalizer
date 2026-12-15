@@ -181,6 +181,21 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
     expect(err.supported).toEqual(["claude", "pi"]);
   });
 
+  test("codex takes the system prompt but refuses a facet it declares nothing for", () => {
+    expect(buildSessionArgv(codexCli, { sessionId: sid, systemPrompt: "be brief" })).toContain(
+      "instructions=be brief",
+    );
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, discovery: { skills: false } }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("discovery");
+    expect(err.facet).toBe("skills");
+    // Only harnesses that render the skills facet on a session, not every
+    // harness whose session takes some run spawn configuration.
+    expect(err.supported).toEqual(["claude", "pi"]);
+  });
+
   test("the skills facet refuses on antigravity, with the facet named", () => {
     const err = refuse(() =>
       buildSessionArgv(antigravityCli, { sessionId: sid, discovery: { skills: false } }),
