@@ -306,6 +306,14 @@ for (const runtime of runtimes) {
     ["memory on", ["--memory"], {}, "--memory"],
     ["a tool grant", ["--tools", "read"], {}, "--tools"],
     ["a native tail", ["--", "--enable", "shell_tool"], {}, "native tail"],
+    // The native tail is a closed conflict, refused before the sandbox
+    // option beside it is checked against the closed launch's access.
+    [
+      "a native tail beside a sandbox",
+      ["--sandbox", "read-only", "--", "-c", "model=fixture"],
+      {},
+      "native tail",
+    ],
     ["a failing catalog source", [], { env: { FAKE_CATALOG_FAIL: "1" } }, "exited 3"],
   ])(`${runtime}: %s refuses before the session spawns`, (_name, extra, setup, detail) => {
     const result = run(runtime, ["session", "codex", "--json", "--closed", ...extra], setup);

@@ -148,9 +148,11 @@ has the repository's `.git` above it.
   not cover (a matching cwd, recorded memory, a non-text content part,
   compacted history, world state).
 - Decision (Kevin Frilot, 2026-12-15): a closed session never resumes.
-  `--resume`, `--resume-last` and a `--session-id` naming a thread the
-  dedicated home already holds refuse with exit 2, option `closed`, before
-  anything spawns; the rollout reader and the resume check are gone. A
+  `--resume`, `--resume-last` and a `--session-id` naming a thread in the
+  dedicated home's active session store (`CODEX_HOME/sessions`) refuse with
+  exit 2, option `closed`, before anything spawns; an id held only in
+  `archived_sessions` is not looked up and starts a fresh thread. The
+  rollout reader and the resume check are gone. A
   caller that keeps a conversation across closed sessions sends the earlier
   exchanges itself (Home Base does, as it does for Pi).
 - The closed request from the operator's dedicated home matched the

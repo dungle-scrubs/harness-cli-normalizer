@@ -191,7 +191,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       // tools, instructions and developer context, compacted history and
       // world state included (0.177.3), over the launch's switches, and no
       // switch removes them, so --resume, --resume-last and a --session-id
-      // naming an existing thread refuse beside --closed.
+      // naming a thread in the dedicated home's active session store
+      // (CODEX_HOME/sessions) refuse beside --closed.
       dedicatedHome: {
         env: "CODEX_HOME",
         defaultDir: ".codex",
