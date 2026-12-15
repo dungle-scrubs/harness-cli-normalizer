@@ -13,6 +13,7 @@ import type {
 import { DISCOVERY_FACETS } from "../knowledge/descriptor.js";
 import type { NativeSettingsSnapshot } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
+import { type ClosedSessionPaths, renderClosedSession } from "./closed-session.js";
 import { hintFor } from "./hints.js";
 import { renderArgvParts, renderInlineSettings } from "./inline-settings.js";
 import { assertIsolationCombination } from "./isolation.js";
@@ -676,7 +677,44 @@ export interface SessionOptions extends SessionPermissionOptions {
    * renders argv tokens but whose session grammar does not declare
    * sessionMode.memory refuses before spawn. */
   readonly memory?: boolean;
+  /** A closed text-only session: the descriptor's verified closed launch
+   * with the catalog copy the CLI prepared. Refuses on a harness with no
+   * closed launch, with memory on, with a native tail, and with any
+   * permission, skills or approvals option, which the closed launch
+   * already decides. */
+  readonly closed?: Pick<ClosedSessionPaths, "catalog">;
 }
+
+/** The options a closed launch decides itself; naming one beside it refuses. */
+const CLOSED_EXCLUSIVE: ReadonlyArray<{
+  readonly present: (opts: SessionOptions) => boolean;
+  readonly flag: string;
+}> = [
+  { present: (o) => o.memory === true, flag: "--memory" },
+  { present: (o) => (o.passthrough ?? []).length > 0, flag: "a native tail after --" },
+  { present: (o) => o.tools !== undefined, flag: "--tools" },
+  { present: (o) => o.excludeTools !== undefined, flag: "--exclude-tools" },
+  { present: (o) => o.access !== undefined, flag: "--access" },
+  { present: (o) => o.autonomy !== undefined, flag: "--autonomy" },
+  { present: (o) => o.discovery !== undefined, flag: "a discovery facet" },
+  { present: (o) => o.skills !== undefined, flag: "--skills" },
+  { present: (o) => o.nativeApprovals === true, flag: "--native-approvals" },
+];
+
+const renderSessionClosed = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
+  if (opts.closed === undefined) return [];
+  const conflict = CLOSED_EXCLUSIVE.find((c) => c.present(opts));
+  if (conflict !== undefined) {
+    throw new ArgvRefusalError({
+      issue: "mutually-exclusive-options",
+      harness: h.name,
+      option: "closed",
+      supported: ["--closed alone, or the option without --closed"],
+      detail: `--closed decides ${conflict.flag} itself`,
+    });
+  }
+  return renderClosedSession(h, opts.closed);
+};
 
 /** Issue #577: the memory decision's argv share on a session spawn. */
 const renderSessionMemory = (
@@ -909,6 +947,9 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     });
   }
   refuseUnusableSessionId(h, opts.sessionId);
+  // The closed launch refuses first: a harness without one, or an option
+  // it decides itself, never reaches a partial render.
+  const closedTokens = renderSessionClosed(h, opts);
   // Issue #457 / #521: the setting-source selection validates here too, so
   // a refused value never reaches the session grammar. On the SDK session
   // grammar below the valid selection does not render argv - the worker's
@@ -1084,6 +1125,7 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // resume alike, through the same render a one-shot launch uses.
   argv.push(...memoryParts.tokens);
   settings.push(...memoryParts.settings);
+  argv.push(...closedTokens);
   // issue #332: the skills allowlist renders through the one owner a
   // launch argv uses (renderSkillsSelection, run above so an SDK session
   // refuses through it too) - a null-skills harness refuses before spawn

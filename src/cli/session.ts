@@ -6,6 +6,7 @@ import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
 import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import type { ClosedSessionPaths } from "../interpretation/closed-session.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
@@ -89,7 +90,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const { memoryFlagOf, parseCommonFlags, resumeIdOf } = await import("./args.js");
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, { nativeApprovals: true });
+    parsed = parseCommonFlags(rawArgs, { nativeApprovals: true, closed: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     process.stderr.write(`unknown flag: ${message}\n`);
@@ -552,6 +553,21 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
     : sessionDeps;
 
+  // A closed session's paths and dedicated-home check come first, so a
+  // refusal spawns nothing; the catalog copy is produced just before the
+  // spawn, once every other refusal has had its turn.
+  let closed: ClosedSessionPaths | undefined;
+  if (values.closed === true) {
+    try {
+      const { closedSessionPaths } = await import("./closed-session.js");
+      closed = closedSessionPaths(h);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
   const sessionOptions: OpenSessionOptions = {
     sessionId,
     model,
@@ -563,6 +579,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     ...(contextWindow !== undefined ? { contextWindow } : {}),
     isResume,
     ...(memoryExpressible ? { memory } : {}),
+    ...(closed !== undefined ? { closed } : {}),
     ...(skills !== undefined ? { skills } : {}),
     ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
     ...(settingSources === undefined ? {} : { settingSources }),
@@ -599,6 +616,20 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
       throw err;
     }
+  }
+  if (closed !== undefined) {
+    try {
+      const { prepareClosedSession } = await import("./closed-session.js");
+      prepareClosedSession(h);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+    process.stderr.write(
+      `provenance: closed = ${h.name} closed session (catalog ${closed.catalog}, home ${closed.home}, dedicated ${closed.dedicatedHome})\n`,
+    );
   }
   try {
     const { getVersion } = await import("./version.js");

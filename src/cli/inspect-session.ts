@@ -1,5 +1,6 @@
 import { redactArgv } from "../execution/stream-turn.js";
 import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import { closedSessionEnv } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
@@ -13,6 +14,7 @@ import {
   resumeIdOf,
   splitPassthrough,
 } from "./args.js";
+import { closedSessionPaths } from "./closed-session.js";
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
@@ -55,6 +57,9 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   // supervision and prompt wording, never the native argv; accepting it
   // lets a caller preview exactly the command line it launches.
   "questions",
+  // A closed text-only session (codex): the preview renders the same
+  // closed launch, catalog path and env the launch spawns with.
+  "closed",
 ]);
 
 // ADR 0016 launch options apply only to plain previews of run-style sessions.
@@ -77,7 +82,7 @@ export async function inspectSessionRuntime(
 ): Promise<boolean> {
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true });
+    parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true, closed: true });
   } catch (error) {
     refuse(
       {
@@ -103,6 +108,10 @@ export async function inspectSessionRuntime(
     (key) =>
       !SESSION_PREVIEW_OPTIONS.has(key) && !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
   );
+  // The runtime inspection spawns the harness, and a closed launch needs
+  // the catalog copy only a session launch produces: the closed preview is
+  // argv-only.
+  if (wantRuntime && values.closed === true) unsupported.push("closed");
   if (unsupported.length || parsed.positionals.length || (passthrough.length > 0 && !allowTail)) {
     refuse(
       {
@@ -176,10 +185,14 @@ export async function inspectSessionRuntime(
       project: projectConfig,
       user: userConfig,
     });
+    // The closed preview renders the launch's paths without producing the
+    // catalog copy, after the same dedicated-home check the launch runs.
+    const closed = values.closed === true ? closedSessionPaths(harness) : undefined;
     // Issue #577: the preview renders the memory decision onto the argv
     // exactly as the launch does (codex: --disable memories).
     const argv = buildSessionArgv(harness, {
       memory: resolved.memory,
+      ...(closed !== undefined ? { closed: { catalog: closed.catalog } } : {}),
       sessionId,
       isResume,
       model: typeof values.model === "string" ? values.model : undefined,
@@ -194,9 +207,10 @@ export async function inspectSessionRuntime(
     // Only the profile default may fall back to native memory settings.
     const useNativeMemory =
       !wantRuntime && resolved.tier === "profile" && harness.turnOptions.memory === undefined;
-    const turnEnv = useNativeMemory
-      ? {}
-      : buildTurnEnv(harness, { memory: resolved.memory }, "launch");
+    const turnEnv = {
+      ...(useNativeMemory ? {} : buildTurnEnv(harness, { memory: resolved.memory }, "launch")),
+      ...(closed !== undefined ? closedSessionEnv(harness, closed) : {}),
+    };
     const launchEnv = resolveLaunchEnvironment(harness, userConfig, process.env);
     writeProvenance(harness.name, launchEnv.provenance, []);
     if (!useNativeMemory) {

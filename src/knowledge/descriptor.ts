@@ -359,6 +359,36 @@ export interface JsonSettingsFragment {
   readonly value: JsonObject;
 }
 
+/** The verified closed launch of a session grammar. The CLI prepares the
+ * two paths (a closed copy of the native model catalog, an empty home)
+ * and checks the dedicated home; interpretation renders the rest. */
+export interface ClosedSessionMode {
+  /** Fixed switches the closed launch adds to the session argv. */
+  readonly flags: readonly string[];
+  /** The native model catalog, closed. `source` is the argv (after the
+   * binary) that prints the catalog the binary ships; `overrides` replace
+   * those fields on every catalog entry; `render` passes the closed copy's
+   * path. */
+  readonly catalog: {
+    readonly source: readonly string[];
+    readonly overrides: JsonObject;
+    readonly render: OptionRender;
+  };
+  /** Environment variable that names the home directory the harness
+   * discovers user-level resources under (skills); the closed launch
+   * points it at an empty directory hcn owns. */
+  readonly homeEnv: string;
+  /** The harness's own state directory, which must be a dedicated one:
+   * `env` must be set, must not be the default `<home>/<defaultDir>`,
+   * and none of `forbidden` may exist in it, because those entries load
+   * with no switch to exclude them. */
+  readonly dedicatedHome: {
+    readonly env: string;
+    readonly defaultDir: string;
+    readonly forbidden: readonly string[];
+  };
+}
+
 export type OptionRender =
   /** `--flag <value>`; `extraFlags` are fixed companion tokens emitted
    *  before the value pair (claude's --system-prompt pairs with
@@ -695,6 +725,11 @@ export interface HarnessDescriptor {
      * an empty one (pi) needs no fact, because the session spawn carries
      * the env overlay on every harness. */
     readonly memory?: "run";
+    /** A closed text-only session (`hcn session --closed`): every built-in
+     * tool, MCP server, skill, hook, plugin, instruction file and web tool
+     * excluded, approvals never, a read-only sandbox. Absent means the
+     * harness has no verified closed launch and `--closed` refuses. */
+    readonly closed?: ClosedSessionMode;
     /** Native passthrough tokens after hcn's bare `--` are valid on the
      * session spawn argv, at the same placement the run grammar uses
      * (claude: appended after the session flags). Absent means every

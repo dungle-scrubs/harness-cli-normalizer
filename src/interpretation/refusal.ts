@@ -53,6 +53,7 @@ export type RefusalOption =
   | "nativeApprovals"
   | "settingSources"
   | "resumeLast"
+  | "closed"
   | `discovery.${string}`;
 
 /** One helper builds the message from the structured fields so message and

@@ -176,6 +176,29 @@ try {
         assert.deepEqual(preview("codex", ["--memory"]), ["codex", "app-server"]);
         console.log("ok: Codex session memory preview matches the skill");
       }
+      if (sessionHelp.stdout.includes("--closed")) {
+        const dedicated = join(root, "codex-dedicated");
+        mkdirSync(dedicated, { recursive: true });
+        const closedPreview = (home) =>
+          spawnSync(bin, ["inspect", "codex", "--argv", "--mode", "headless-session", "--closed"], {
+            cwd: root,
+            env: { ...env, CODEX_HOME: home },
+            encoding: "utf8",
+            timeout: 20000,
+          });
+        const closed = closedPreview(dedicated);
+        assert.equal(closed.status, 0, closed.stderr);
+        const argv = JSON.parse(closed.stdout);
+        for (const feature of ["plugins", "hooks", "shell_tool", "multi_agent_v2", "code_mode"]) {
+          assert.equal(argv[argv.indexOf(feature) - 1], "--disable");
+        }
+        assert.ok(argv.includes('approval_policy="never"'));
+        assert.ok(argv.includes('sandbox_mode="read-only"'));
+        assert.ok(argv.some((arg) => arg.startsWith("model_catalog_json=")));
+        writeFileSync(join(dedicated, "AGENTS.md"), "");
+        assert.equal(closedPreview(dedicated).status, 2);
+        console.log("ok: Codex closed session preview matches the skill");
+      }
     }
     const inspected = spawnSync(bin, ["inspect", "cursor", "--json"], {
       cwd: root,

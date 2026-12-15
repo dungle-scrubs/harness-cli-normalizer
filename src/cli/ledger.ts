@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
  * Root resolution honors `HCN_STATE_DIR`, then `XDG_STATE_HOME`, then the
  * XDG default `~/.local/state/hcn`. Read at call time so tests can point
  * it at a temp directory. */
-const stateDir = (): string => {
+export const stateDir = (): string => {
   const override = process.env.HCN_STATE_DIR;
   if (override && override !== "") return override;
   const xdg = process.env.XDG_STATE_HOME;

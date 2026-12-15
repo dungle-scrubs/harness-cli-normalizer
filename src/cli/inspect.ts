@@ -43,7 +43,11 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   const h = resolveHarness(harnessName);
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, { nativeSettings: true, nativeSettingsFingerprint: true });
+    parsed = parseCommonFlags(rawArgs, {
+      nativeSettings: true,
+      nativeSettingsFingerprint: true,
+      closed: true,
+    });
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not
     // parse is its own `invalid-request` result, as for any invalid one.

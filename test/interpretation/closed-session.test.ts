@@ -1,0 +1,171 @@
+/** The closed text-only session's pure renders (`hcn session --closed`). */
+import { describe, expect, test } from "vitest";
+import { buildSessionArgv, type SessionOptions } from "../../src/interpretation/argv.js";
+import {
+  assertDedicatedHome,
+  closedSessionEnv,
+  closeModelCatalog,
+  renderClosedSession,
+} from "../../src/interpretation/closed-session.js";
+import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
+import { claudeCode } from "../../src/knowledge/claude-code.js";
+import { codexCli } from "../../src/knowledge/codex.js";
+import { piCli } from "../../src/knowledge/pi.js";
+
+const sid = "eb04301d-8756-4a8b-ae3e-aac0e71f7265";
+const catalog = "/state/closed-session/codex/catalog.json";
+
+const refuse = (fn: () => unknown): ArgvRefusalError => {
+  try {
+    fn();
+  } catch (err) {
+    expect(err).toBeInstanceOf(ArgvRefusalError);
+    return err as ArgvRefusalError;
+  }
+  throw new Error("expected an ArgvRefusalError");
+};
+
+/** A native entry with every field the closed copy overrides set open. */
+const openEntry = (slug: string) => ({
+  slug,
+  display_name: slug.toUpperCase(),
+  context_window: 500000,
+  tool_mode: "code_mode_only",
+  multi_agent_version: "v2",
+  experimental_supported_tools: ["clock", "request_user_input_async"],
+  apply_patch_tool_type: "freeform",
+  supports_search_tool: true,
+});
+
+describe("closeModelCatalog", () => {
+  test("every entry gets the closed tool fields; every other field and key stays native", () => {
+    const printed = JSON.stringify({ fetched: "x", models: [openEntry("a"), openEntry("b")] });
+    const closed = JSON.parse(closeModelCatalog(codexCli, printed));
+    expect(closed.fetched).toBe("x");
+    expect(closed.models).toHaveLength(2);
+    for (const [i, slug] of ["a", "b"].entries()) {
+      expect(closed.models[i]).toEqual({
+        slug,
+        display_name: slug.toUpperCase(),
+        context_window: 500000,
+        tool_mode: "direct",
+        multi_agent_version: "disabled",
+        experimental_supported_tools: [],
+        apply_patch_tool_type: null,
+        supports_search_tool: false,
+      });
+    }
+  });
+
+  test.each([
+    ["not JSON", "models:"],
+    ["not an object", "[1]"],
+    ["no models list", "{}"],
+    ["an empty models list", '{"models":[]}'],
+    ["a non-object entry", '{"models":["a"]}'],
+  ])("a catalog that is %s refuses instead of launching open", (_name, printed) => {
+    const err = refuse(() => closeModelCatalog(codexCli, printed));
+    expect(err.issue).toBe("invalid-option-value");
+    expect(err.option).toBe("closed");
+  });
+
+  test("a harness with no closed launch refuses", () => {
+    const err = refuse(() => closeModelCatalog(piCli, '{"models":[{}]}'));
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.supported).toEqual(["codex"]);
+  });
+});
+
+describe("renderClosedSession and closedSessionEnv", () => {
+  test("the catalog copy rides last, as a config override", () => {
+    const tokens = renderClosedSession(codexCli, { catalog });
+    expect(tokens.slice(-2)).toEqual(["-c", `model_catalog_json="${catalog}"`]);
+    expect(tokens.slice(0, -2)).toEqual(codexCli.sessionMode?.closed?.flags);
+  });
+
+  test("the env names the empty home and the dedicated state directory", () => {
+    expect(closedSessionEnv(codexCli, { home: "/state/home", dedicatedHome: "/d" })).toEqual({
+      HOME: "/state/home",
+      CODEX_HOME: "/d",
+    });
+  });
+});
+
+describe("assertDedicatedHome", () => {
+  const ok = { value: "/d", resolved: "/d", defaultResolved: "/u/.codex", present: [] };
+
+  test("a dedicated directory holding none of the forbidden entries passes", () => {
+    expect(() => assertDedicatedHome(codexCli, ok)).not.toThrow();
+  });
+
+  test.each([
+    ["unset", { value: undefined, resolved: undefined }, "is not set"],
+    ["empty", { value: "", resolved: undefined }, "is not set"],
+    ["missing", { value: "/gone", resolved: undefined }, "does not name an existing directory"],
+    ["the default", { value: "/u/.codex/", resolved: "/u/.codex/" }, "is the default"],
+    ["holding AGENTS.md", { present: ["AGENTS.md"] }, "holds AGENTS.md"],
+    ["holding config.toml", { present: ["config.toml", "hooks.json"] }, "config.toml, hooks.json"],
+  ])("a home that is %s refuses", (_name, facts, detail) => {
+    const err = refuse(() => assertDedicatedHome(codexCli, { ...ok, ...facts }));
+    expect(err.option).toBe("closed");
+    expect(err.message).toContain(detail);
+  });
+});
+
+describe("buildSessionArgv closed", () => {
+  test("memory off renders once, then the closed launch, then the system prompt", () => {
+    const argv = buildSessionArgv(codexCli, {
+      sessionId: sid,
+      memory: false,
+      closed: { catalog },
+      systemPrompt: "Be brief.",
+    });
+    expect(argv.filter((t) => t === "memories")).toHaveLength(1);
+    expect(argv.slice(0, 4)).toEqual(["codex", "app-server", "--disable", "memories"]);
+    const closedAt = argv.indexOf("plugins") - 1;
+    expect(
+      argv.slice(closedAt, closedAt + renderClosedSession(codexCli, { catalog }).length),
+    ).toEqual(renderClosedSession(codexCli, { catalog }));
+    expect(argv.slice(-2)).toEqual(["-c", "instructions=Be brief."]);
+  });
+
+  test("a resume renders the same closed argv", () => {
+    const fresh = buildSessionArgv(codexCli, {
+      sessionId: sid,
+      memory: false,
+      closed: { catalog },
+    });
+    expect(
+      buildSessionArgv(codexCli, {
+        sessionId: sid,
+        isResume: true,
+        memory: false,
+        closed: { catalog },
+      }),
+    ).toEqual(fresh);
+  });
+
+  test.each<[string, Partial<SessionOptions>]>([
+    ["memory on", { memory: true }],
+    ["a native tail", { passthrough: ["--enable", "shell_tool"] }],
+    ["a tool grant", { tools: ["read"] }],
+    ["an exclusion", { excludeTools: ["shell"] }],
+    ["an access preset", { access: "read" }],
+    ["autonomy", { autonomy: true }],
+    ["a discovery facet", { discovery: { tools: false } }],
+    ["a skills allowlist", { skills: { picks: [], known: [] } }],
+    ["native approvals", { nativeApprovals: true }],
+  ])("%s beside --closed refuses", (_name, extra) => {
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, closed: { catalog }, ...extra }),
+    );
+    expect(err.issue).toBe("mutually-exclusive-options");
+    expect(err.option).toBe("closed");
+  });
+
+  test.each([piCli, claudeCode])("$name refuses --closed", (h) => {
+    const err = refuse(() => buildSessionArgv(h, { sessionId: sid, closed: { catalog } }));
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.supported).toEqual(["codex"]);
+  });
+});

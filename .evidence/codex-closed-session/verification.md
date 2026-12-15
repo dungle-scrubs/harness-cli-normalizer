@@ -1,0 +1,50 @@
+# Codex 0.177.3 closed app-server session
+
+2026-12-15, Codex 0.177.3 on macOS. A probe drove `codex app-server` over
+JSON-RPC against a loopback Responses endpoint (a custom `model_provider`, so
+no credential was sent) and recorded the structure of the model request only:
+tool names, item roles and lengths, and marker hits. It also listed
+`skills/list`, `mcpServerStatus/list`, `hooks/list`, `plugin/list` and
+`app/list`. Every run used an empty working directory outside any repository.
+Counts below are from the first model request of one turn.
+
+| Launch | Callable tools | Deferred tool namespaces | MCP servers (tools) | Hooks | Plugins | Skills listed | Instruction file in context |
+|---|---:|---:|---|---:|---:|---|---|
+| `codex app-server`, operator's home | 11 | 15 | 3 (330) | 23 | 19 | 139 | yes |
+| Feature and config switches only, operator's home | 9 | 2 | 2 (3) | 0 | 0 | 127, listed in context | yes |
+| Dedicated `CODEX_HOME`, switches | 10 | 1 | 0 | 0 | 0 | 0 in context, 120 discoverable | no |
+| + closed catalog copy | 0 | 0 | 0 | 0 | 0 | 0 in context; a `$name` mention expanded one | no |
+| + `HOME` at an empty directory (the hcn `--closed` launch) | 0 | 0 | 0 | 0 | 0 | 0, and a `$name` mention expanded nothing | no |
+
+What each step showed:
+
+- With the operator's home the callable tools were `exec` (code mode),
+  `wait`, `request_user_input_async`, `list_agent_models`, `clock.sleep` and
+  six `collaboration` tools. `exec` and the collaboration tools follow the
+  model catalog's `tool_mode: code_mode_only` and `multi_agent_version: v2`;
+  `--disable code_mode`, `code_mode_host`, `multi_agent` and `multi_agent_v2`
+  left them. The closed catalog copy (`tool_mode: direct`,
+  `multi_agent_version: disabled`, no experimental tools, no apply_patch, no
+  search tool) removed them, and `tools.experimental_request_user_input =
+  {enabled=false}` removed the last one. No `/models` request was made with
+  `model_catalog_json` set.
+- `-c mcp_servers={}` and a `thread/start` `config: {mcp_servers: {}}` left
+  the configured servers; only per-name `enabled = false` removed them.
+- The home `AGENTS.md` reached the model with `project_doc_max_bytes=0`; only
+  a different `CODEX_HOME` removed it.
+- `skills.include_instructions=false` removed the skill list, but a `$name`
+  mention of a skill under `$HOME/.agents/skills` still expanded it.
+- With `shell_snapshot` on, startup ran the operator's login shell, which
+  wrote into the empty `HOME`; with it off the directory stayed empty.
+
+The exact argv `hcn inspect codex --argv --mode headless-session --closed`
+renders, run with that probe, sent two developer items (the replacement
+instructions) and the user line, with no tools, no deferred namespace and
+`instructionSources: []`. `thread/start` reported `approvalPolicy: never`
+and a read-only sandbox with network access off.
+
+A real turn through the built hcn, `hcn session codex --json --closed
+--system-prompt <text> --model gpt-6.2-sol` with a dedicated, signed-in
+`CODEX_HOME`: exit 0, session 1, disposition 1, turn 1, identity 1, message
+1, usage 1, done 1 (clean), closed 1. Usage: 41 input, 5 output, 46 total
+tokens. The same switches without hcn gave the same 41 input tokens.

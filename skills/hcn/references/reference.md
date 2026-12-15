@@ -657,6 +657,25 @@ refuse before spawn with exit 2. Use `hcn inspect pi --argv --mode headless-sess
 with the same options to preview the launch. The preview accepts `--questions`, which renders
 nothing in argv.
 
+For a text-only Codex session, in builds whose `hcn session --help` lists
+`--closed`, use `--closed` with `CODEX_HOME` set to a dedicated, signed-in
+directory that is not `~/.codex` and holds no `AGENTS.md`,
+`AGENTS.override.md`, `config.toml` or `hooks.json`:
+
+```sh
+CODEX_HOME=/path/to/dedicated-codex-home \
+  hcn session codex --json --closed --system-prompt 'Text' --model gpt-6.2-sol
+```
+
+Codex 0.177.3 then sent the model no tools, MCP servers, skills, hooks,
+plugins, instruction files or memory, with approvals `never` and a read-only
+sandbox. hcn runs Codex with `HOME` at an empty directory under its state
+directory and a closed copy of `codex debug models --bundled` as
+`model_catalog_json`; it writes nothing into the dedicated home. Any other
+`CODEX_HOME`, `--memory`, a permission, skills or approvals option, or a
+native tail refuses with exit 2. Preview with
+`hcn inspect codex --argv --mode headless-session --closed`.
+
 Preview the effective session spawn without a model call:
 
 ```sh

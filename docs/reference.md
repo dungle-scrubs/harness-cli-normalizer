@@ -1602,6 +1602,41 @@ options with `--resume <id>` to reopen a saved session. Other native arguments
 refuse before spawn with exit 2. Use `hcn inspect pi --argv --mode headless-session`
 with the same options to preview the launch.
 
+For a text-only Codex session, use `--closed`. Codex 0.177.3 then sent the
+model no tools (callable or deferred), MCP servers, skills, hooks, plugins,
+apps, instruction files or memory; approvals were `never` and the sandbox
+read-only. A `$name` skill mention was not expanded. Evidence:
+`.evidence/codex-closed-session/verification.md`.
+
+```sh
+CODEX_HOME=/path/to/dedicated-codex-home \
+  hcn session codex --json --closed --system-prompt 'Text' --model gpt-6.2-sol
+```
+
+The closed launch needs things no switch provides:
+
+- `CODEX_HOME` names a dedicated directory, signed in once with
+  `CODEX_HOME=<dir> codex login`. It is not `~/.codex`, and it holds no
+  `AGENTS.md`, `AGENTS.override.md`, `config.toml` or `hooks.json`. Codex loads
+  the home `AGENTS.md` with no switch, and `config.toml` and `hooks.json` add
+  MCP servers and hooks by name. Otherwise the launch refuses with exit 2.
+- `HOME` points at an empty directory under hcn's state directory
+  (`<state>/closed-session/codex/home`): Codex expands `$name` mentions of
+  skills under `$HOME/.agents/skills` even with the skill list off.
+- The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
+  not from feature switches. hcn writes a closed copy of
+  `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`
+  on every launch and passes it as `model_catalog_json`, which replaces the
+  remote catalog. hcn writes nothing into the dedicated home.
+
+`--closed` sets memory off and refuses `--memory`, the permission options,
+`--skills`, `--native-approvals` and a native tail. `--system-prompt` replaces
+Codex's built-in instructions; without it the session keeps them. Repeat
+`--closed` with `--resume <id>`. Preview with
+`hcn inspect codex --argv --mode headless-session --closed`; its `env:` line
+shows the two directories. The read-only sandbox does not confine the
+network, and the dedicated home still records Codex's own session state.
+
 Claude uses the existing `--allowedTools` grant and `--disallowedTools`
 complement of the descriptor's known built-ins. New native tools outside that
 inventory can remain available: Claude 2.1.316 exposed `SendToProject` and
