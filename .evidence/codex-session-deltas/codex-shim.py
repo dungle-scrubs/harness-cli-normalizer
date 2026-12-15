@@ -5,8 +5,9 @@ the same argv, stdin and stderr, copies its stdout through unchanged, and for
 notification of interest, holding numbers and counts only (no text):
 - thread/tokenUsage/updated: the integer fields of tokenUsage.total and .last
 - item/agentMessage/delta: a running count per turn
-- item/completed (agentMessage) and turn/completed: their order."""
-import json, os, signal, subprocess, sys
+- item/completed (agentMessage) and turn/completed: their order, and the
+  time from the turn's first delta to its last as Codex wrote them."""
+import json, os, signal, subprocess, sys, time
 
 REAL = os.environ["SHIM_REAL_CODEX"]
 log_path = os.environ.get("SHIM_LOG")
@@ -17,6 +18,7 @@ for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
     signal.signal(sig, lambda n, _f: (p.send_signal(n), sys.exit(128 + n)))
 log = open(log_path, "a") if log_path and args[:1] == ["app-server"] else None
 deltas = 0
+first_delta = last_delta = None
 
 
 def ints(d):
@@ -24,8 +26,18 @@ def ints(d):
 
 
 for raw in iter(p.stdout.readline, b""):
-    sys.stdout.buffer.write(raw)
-    sys.stdout.buffer.flush()
+    try:
+        sys.stdout.buffer.write(raw)
+        sys.stdout.buffer.flush()
+    except BrokenPipeError:
+        # The reader is gone: stop the real codex rather than leave it running.
+        p.terminate()
+        try:
+            p.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        sys.exit(1)
     if log is None:
         continue
     try:
@@ -36,14 +48,19 @@ for raw in iter(p.stdout.readline, b""):
     params = m.get("params") or {} if isinstance(m, dict) else {}
     if method == "item/agentMessage/delta":
         deltas += 1
+        last_delta = time.monotonic()
+        if first_delta is None:
+            first_delta = last_delta
     elif method == "thread/tokenUsage/updated":
         tu = params.get("tokenUsage") or {}
         log.write(json.dumps({"native": "tokenUsage", "deltasSoFar": deltas, "total": ints(tu.get("total")), "last": ints(tu.get("last"))}) + "\n")
     elif method == "item/completed" and (params.get("item") or {}).get("type") == "agentMessage":
         log.write(json.dumps({"native": "agentMessage.completed", "deltasSoFar": deltas}) + "\n")
     elif method == "turn/completed":
-        log.write(json.dumps({"native": "turn.completed", "deltas": deltas}) + "\n")
+        spread = None if first_delta is None else round((last_delta - first_delta) * 1000)
+        log.write(json.dumps({"native": "turn.completed", "deltas": deltas, "deltaSpreadMs": spread}) + "\n")
         deltas = 0
+        first_delta = last_delta = None
     if log is not None:
         log.flush()
 sys.exit(p.wait())

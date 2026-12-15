@@ -15,21 +15,21 @@
   "turns": [
     {
       "sequence": [
-        ["disposition", 226],
-        ["turn", 226],
-        ["identity", 226],
+        ["disposition", 199],
+        ["turn", 199],
+        ["identity", 199],
         ["token", 79],
-        ["message", 5570],
-        ["usage", 5572],
-        ["done", 5574]
+        ["message", 4770],
+        ["usage", 4784],
+        ["done", 4792]
       ],
       "tokenChars": 110,
-      "firstTokenMs": 3996,
-      "lastTokenMs": 5503,
+      "firstTokenMs": 3224,
+      "lastTokenMs": 4692,
       "messages": [
         {
           "chars": 110,
-          "ms": 5570,
+          "ms": 4770,
           "equalsStreamed": true
         }
       ],
@@ -75,7 +75,8 @@
         },
         {
           "native": "turn.completed",
-          "deltas": 79
+          "deltas": 79,
+          "deltaSpreadMs": 1468
         }
       ]
     },
@@ -84,17 +85,17 @@
         ["disposition", 1],
         ["turn", 1],
         ["token", 39],
-        ["message", 3074],
-        ["usage", 3077],
-        ["done", 3084]
+        ["message", 2688],
+        ["usage", 2690],
+        ["done", 2691]
       ],
       "tokenChars": 59,
-      "firstTokenMs": 2359,
-      "lastTokenMs": 3037,
+      "firstTokenMs": 1974,
+      "lastTokenMs": 2645,
       "messages": [
         {
           "chars": 59,
-          "ms": 3074,
+          "ms": 2688,
           "equalsStreamed": true
         }
       ],
@@ -140,27 +141,28 @@
         },
         {
           "native": "turn.completed",
-          "deltas": 39
+          "deltas": 39,
+          "deltaSpreadMs": 671
         }
       ]
     },
     {
       "sequence": [
-        ["disposition", 2],
-        ["turn", 2],
+        ["disposition", 1],
+        ["turn", 1],
         ["token", 1],
-        ["message", 2082],
-        ["usage", 2122],
-        ["done", 2146],
-        ["closed", 2180]
+        ["message", 2173],
+        ["usage", 2174],
+        ["done", 2176],
+        ["closed", 2187]
       ],
       "tokenChars": 4,
-      "firstTokenMs": 1973,
-      "lastTokenMs": 1973,
+      "firstTokenMs": 2127,
+      "lastTokenMs": 2127,
       "messages": [
         {
           "chars": 4,
-          "ms": 2082,
+          "ms": 2173,
           "equalsStreamed": true
         }
       ],
@@ -206,7 +208,8 @@
         },
         {
           "native": "turn.completed",
-          "deltas": 1
+          "deltas": 1,
+          "deltaSpreadMs": 0
         }
       ]
     }

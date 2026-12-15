@@ -3,7 +3,8 @@
  *
  * A harness that streams sends a message's text as tokens and then the whole
  * message. The renderer reconciles per message: what streamed is not
- * repeated, and a message that did not stream is still printed. The events
+ * repeated, a message that did not stream is still printed, and a message
+ * that does not continue what streamed is printed whole, never dropped. The events
  * are written by hand to the HarnessEvent contract.
  */
 import { expect, test } from "vitest";
@@ -47,6 +48,10 @@ test("the rest of a message is printed when only its start streamed", () => {
   expect(rendered([token("Hel"), message("Hello")])).toBe("Hello");
 });
 
-test("streamed text that differs from its message is not repeated", () => {
-  expect(rendered([token("draft"), message("final"), message(" next")])).toBe("draft next");
+test("a message the streamed text does not start is written whole on its own line", () => {
+  expect(rendered([token("denied"), message("Access denied"), message(" Next.")])).toBe(
+    "denied\nAccess denied Next.",
+  );
+  // Two messages whose deltas interleaved: neither completion is lost.
+  expect(rendered([token("A"), token("B"), message("AX"), message("BY")])).toBe("AB\nAXBY");
 });

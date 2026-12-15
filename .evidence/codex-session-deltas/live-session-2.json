@@ -15,22 +15,22 @@
   "turns": [
     {
       "sequence": [
-        ["disposition", 624],
-        ["turn", 624],
-        ["identity", 624],
+        ["disposition", 247],
+        ["turn", 247],
+        ["identity", 247],
         ["token", 19],
-        ["message", 3603],
-        ["usage", 3606],
-        ["done", 3609],
-        ["closed", 3639]
+        ["message", 3538],
+        ["usage", 3547],
+        ["done", 3558],
+        ["closed", 3574]
       ],
       "tokenChars": 20,
-      "firstTokenMs": 3279,
-      "lastTokenMs": 3564,
+      "firstTokenMs": 3210,
+      "lastTokenMs": 3482,
       "messages": [
         {
           "chars": 20,
-          "ms": 3603,
+          "ms": 3538,
           "equalsStreamed": true
         }
       ],
@@ -76,7 +76,8 @@
         },
         {
           "native": "turn.completed",
-          "deltas": 19
+          "deltas": 19,
+          "deltaSpreadMs": 273
         }
       ]
     }

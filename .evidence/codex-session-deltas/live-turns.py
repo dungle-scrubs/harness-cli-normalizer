@@ -11,11 +11,13 @@ Env:
 - LIVE_DEADLINE_S: seconds the whole session may take (default 300).
 - HCN_STATE_DIR: hcn's state root; the closed home and work entry counts
   under it are recorded after the session exits.
+- CODEX_HOME: the dedicated Codex home. It and HCN_STATE_DIR are replaced by
+  placeholders in the recorded provenance lines.
 - SHIM_LOG (optional): the codex shim's log. Its native tokenUsage records
   are attached to the turn they belong to.
 
-Exit status 1 when hcn does not exit 0, the deadline passes, or fewer turns
-completed than prompts were sent."""
+Exit status 1 when hcn does not exit 0, the deadline passes (exit included),
+or fewer turns completed than prompts were sent."""
 import json, os, queue, subprocess as sp, sys, threading, time
 
 argv = sys.argv[1:]
@@ -34,7 +36,8 @@ def pump():
 
 
 threading.Thread(target=pump, daemon=True).start()
-threading.Thread(target=lambda: err.extend(p.stderr), daemon=True).start()
+drain_err = threading.Thread(target=lambda: err.extend(p.stderr), daemon=True)
+drain_err.start()
 
 
 def send(i):
@@ -106,13 +109,17 @@ while True:
             p.stdin.write(json.dumps({"op": "close"}) + "\n")
             p.stdin.flush()
 
+# The deadline covers the process's exit too: a child that closed stdout but
+# lingers past it is killed and the run fails.
+if not timed_out:
+    try:
+        p.wait(timeout=max(0.0, deadline - time.monotonic()))
+    except sp.TimeoutExpired:
+        timed_out = True
 if timed_out:
     p.kill()
-try:
-    rc = p.wait(timeout=60)
-except sp.TimeoutExpired:
-    p.kill()
-    rc = p.wait()
+rc = p.wait()
+drain_err.join(timeout=5)
 
 # The shim's native records, split into turns at each turn.completed.
 native = None
@@ -139,8 +146,20 @@ closed = {"homeEntries": entries("closed-session", "codex", "home"),
 ok = rc == 0 and not timed_out and len(turns) == len(prompts)
 codex = sp.run(["codex", "--version"], capture_output=True, text=True).stdout.strip()
 model = argv[argv.index("--model") + 1] if "--model" in argv else None
+# Machine paths in hcn's provenance lines are replaced here, before anything
+# is written: the state root and the Codex home become placeholders.
+
+
+def redact(line):
+    line = line.rstrip("\n")
+    for value, name in ((os.environ.get("HCN_STATE_DIR"), "<state>"), (os.environ.get("CODEX_HOME"), "<codex home>")):
+        if value:
+            line = line.replace(os.path.realpath(value), name).replace(value, name)
+    return line
+
+
 print(json.dumps({"codex": codex, "model": model, "exit": rc, "timedOut": timed_out, "turnsRequested": len(prompts), "session": session,
                   "closedAfterExit": closed, "turns": turns,
-                  "stderr": [l.rstrip("\n") for l in err if l.startswith(("provenance:", "divergence"))]},
+                  "stderr": [redact(l) for l in err if l.startswith(("provenance:", "divergence"))]},
                  indent=1))
 sys.exit(0 if ok else 1)

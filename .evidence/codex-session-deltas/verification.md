@@ -11,7 +11,11 @@ streaming is `token`. `hcn run codex` (exec `--json`) has no deltas and stays
 The terminal renderer, which prints events without `--json`, now reconciles
 each message with what streamed before it. It prints what of the message has
 not appeared yet, so a message that did not stream still prints after one
-that did. `test/cli/render-stream.test.ts` covers this.
+that did. A message that the streamed text does not start is printed whole
+on its own line, so no text is lost. `test/cli/render-stream.test.ts`
+covers this. `test/execution/open-session-codex.test.ts` drives a session
+over a fake app-server: the deltas become tokens with their exact text, in
+order, then the message once, then usage.
 
 ## Live check
 
@@ -22,8 +26,9 @@ dedicated `CODEX_HOME` and its own `HCN_STATE_DIR` per session,
 `hcn` ran `codex` through `codex-shim.py`, a pass-through that copies
 Codex's stdout unchanged and logs, for `codex app-server` only, the integer
 fields of each native `thread/tokenUsage/updated` (`total` and `last`),
-the number of `item/agentMessage/delta` notifications and the order of
-completions. It logs no text. Its records are `live-session-N.native.ndjson`.
+the number of `item/agentMessage/delta` notifications, the time from each
+turn's first delta to its last, and the order of completions. It logs no
+text. Its records are `live-session-N.native.ndjson`.
 
 The probe, `live-turns.py`, drives the turns and keeps only these things:
 
@@ -34,22 +39,28 @@ The probe, `live-turns.py`, drives the turns and keeps only these things:
 - the integer usage counts, with the shim's native records for the same turn;
 - the entry counts of the closed home and work directories after hcn exits.
 
-It exits 1 when hcn does not exit 0, the deadline passes, or fewer turns
-finish than were sent. No reply text was stored. Session 1 had three turns
+It exits 1 when hcn does not exit 0, the deadline passes (the process's exit
+included), or fewer turns finish than were sent. It replaces the state root
+and the Codex home in hcn's provenance lines with `<state>` and
+`<codex home>` before it writes anything. No reply text was stored. Session 1 had three turns
 and session 2 one fresh turn; the shapes are in `live-session-1.json` and
 `live-session-2.json`.
 
-| Turn | Native deltas | hcn tokens | First / last token | Message | Streamed equals message | hcn total (in / out) | Native `total` (in / out) | Native `last` (in / out) |
-|---|---|---|---|---|---|---|---|---|
-| 1.1 | 79 | 79 | 3996 / 5503 ms | 5570 ms, once | yes | 131 (48 / 83) | 131 (48 / 83) | 131 (48 / 83) |
-| 1.2 | 39 | 39 | 2359 / 3037 ms | 3074 ms, once | yes | 324 (198 / 126) | 324 (198 / 126) | 193 (150 / 43) |
-| 1.3 | 1 | 1 | 1973 ms | 2082 ms, once | yes | 535 (404 / 131) | 535 (404 / 131) | 211 (206 / 5) |
-| 2.1 (fresh session) | 19 | 19 | 3279 / 3564 ms | 3603 ms, once | yes | 71 (48 / 23) | 71 (48 / 23) | 71 (48 / 23) |
+| Turn | Native deltas | hcn tokens | Delta spread, native / hcn | First / last token | Message | Streamed equals message | hcn total (in / out) | Native `total` (in / out) | Native `last` (in / out) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.1 | 79 | 79 | 1468 / 1468 ms | 3224 / 4692 ms | 4770 ms, once | yes | 131 (48 / 83) | 131 (48 / 83) | 131 (48 / 83) |
+| 1.2 | 39 | 39 | 671 / 671 ms | 1974 / 2645 ms | 2688 ms, once | yes | 324 (198 / 126) | 324 (198 / 126) | 193 (150 / 43) |
+| 1.3 | 1 | 1 | 0 / 0 ms | 2127 ms | 2173 ms, once | yes | 535 (404 / 131) | 535 (404 / 131) | 211 (206 / 5) |
+| 2.1 (fresh session) | 19 | 19 | 273 / 272 ms | 3210 / 3482 ms | 3538 ms, once | yes | 71 (48 / 23) | 71 (48 / 23) | 71 (48 / 23) |
 
 What this shows:
 
 - Every native delta reached the caller as one token, and the tokens of each
   turn join to exactly the text of its one message.
+- hcn adds no batching: the time from a turn's first token to its last
+  equals the time between Codex's own first and last delta, within 1 ms.
+  How evenly the text arrives is Codex's: an earlier run of the same prompts
+  received turn 1.2's 39 deltas within 16 ms.
 - Every turn's events arrived in this order: `token`..., `message`,
   `usage` (scope `session`), `done`. Natively, too, the completed
   agentMessage comes before `thread/tokenUsage/updated`.

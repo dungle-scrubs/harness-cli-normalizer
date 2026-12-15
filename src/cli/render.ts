@@ -46,10 +46,12 @@ export const renderEvent = (
     case "message":
       // A whole message repeats what streamed before it. Write what the
       // terminal does not show yet: all of it when nothing streamed, the
-      // rest when the streamed text is its start. Text that streamed but
-      // differs is already on screen, so nothing is repeated.
+      // rest when the streamed text is its start. A message the streamed
+      // text does not start is not the one that streamed, so it is written
+      // whole on a line of its own rather than lost.
       if (event.text.startsWith(state.streamed))
         process.stdout.write(event.text.slice(state.streamed.length));
+      else process.stdout.write(`\n${event.text}`);
       state.streamed = "";
       break;
     case "tool":
