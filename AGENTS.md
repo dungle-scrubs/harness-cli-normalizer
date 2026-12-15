@@ -171,7 +171,9 @@ bun scripts/check-versions.ts       # compare descriptors to published versions
   it without re-running the capability tripwires locally (`bun run smoke:seven` and `bun run smoke:questions`) and transcribing their `observedOn` values into the descriptors.
 - Test fixtures under `test/fixtures/` are captured real harness output kept as
   evidence. They legitimately contain absolute paths and session metadata -
-  do not scrub or "clean" them.
+  do not scrub or "clean" them. A fixture directory's `README.md` is a human
+  note about the capture, not captured output: a factual error in it may be
+  corrected in place, saying what it got wrong, when and in which issue.
 - **One class of content is redacted from a capture, and only this one: the
   operator's own agent configuration.** Several harnesses echo their discovered
   context back into the stream, so a capture taken on a configured machine can

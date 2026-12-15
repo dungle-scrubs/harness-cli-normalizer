@@ -52,9 +52,10 @@ hcn session send therefore maps to `turn/start` (idle) and `turn/steer`
 (busy) only; the disposition vocabulary stays `started | rejected`.
 
 Also observed on the same stream and NOT mapped (candidates, not claims):
-`item/agentMessage/delta` exists in the protocol but never fired against
-ollama on 0.159.2 (agentMessage items arrive whole via item/completed), so
-session streaming stays `message`. `thread/compacted` /
+`item/agentMessage/delta` fired on this stream: `appserver-session.ndjson`
+holds 20 of them. This note first said it never fired against ollama on
+0.159.2; that was wrong (corrected 2026-12-15, issue #594). hcn maps the
+deltas to `token` events since issue #591. `thread/compacted` /
 `contextCompaction` item exist on the session surface while exec --json
 reports nothing - compactionReporting stays null pending a mode-aware
 shape. The `agentMessage.questions` field (native questions) is unmapped;
