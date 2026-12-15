@@ -346,11 +346,11 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     images: true,
     streamingByMode: {
       "headless-turn": "message",
-      // Session mode streams whole items (item/completed carries the
-      // full agentMessage text; the item/agentMessage/delta notification
-      // exists in the schema but never fired against ollama on 0.159.2,
-      // so token granularity is not claimed).
-      "headless-session": "message",
+      // Session mode streams the reply's text: item/agentMessage/delta
+      // notifications arrive while it is written, then item/completed
+      // carries the whole message once (verified live on 0.177.3 with
+      // gpt-6.2-sol, issue #591). exec --json (headless-turn) has no deltas.
+      "headless-session": "token",
       interactive: "none",
     },
     session: true,

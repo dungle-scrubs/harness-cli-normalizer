@@ -429,6 +429,12 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
         willRetry: params.willRetry,
       };
     }
+    case "item/agentMessage/delta":
+      // The reply's text as it is written. The item/completed that follows
+      // carries the whole message once (verified live on 0.177.3, issue #591).
+      return typeof params.delta === "string" && params.delta !== ""
+        ? { delta: params.delta, type: "agent_message.delta" }
+        : null;
     case "turn/completed": {
       // The delimiter itself is classified by the session record reader;
       // content-wise only the FAILED verdict carries news (the terminal
@@ -480,6 +486,8 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       },
     ];
   }
+  if (r.type === "agent_message.delta" && typeof r.delta === "string")
+    return [{ kind: "token", text: r.delta }];
   const item = asRecord(r.item);
   if (item === null) return [];
   // Tool activity is emitted once on start so it is not double-counted

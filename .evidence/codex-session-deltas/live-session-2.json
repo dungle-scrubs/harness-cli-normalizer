@@ -1,0 +1,51 @@
+{
+  "exit": 0,
+  "session": {
+    "origin": "fresh",
+    "questions": "none"
+  },
+  "turns": [
+    {
+      "sequence": [
+        ["disposition", 112],
+        ["turn", 112],
+        ["identity", 112],
+        ["token", 19],
+        ["message", 3716],
+        ["usage", 3719],
+        ["done", 3723],
+        ["closed", 3729]
+      ],
+      "tokens": 19,
+      "tokenChars": 20,
+      "firstTokenMs": 3406,
+      "lastTokenMs": 3677,
+      "messages": [
+        {
+          "chars": 20,
+          "ms": 3716,
+          "equalsStreamed": true
+        }
+      ],
+      "usage": [
+        {
+          "scope": "session",
+          "inputTokens": 48,
+          "outputTokens": 23,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 71,
+          "inputIncludesCache": true
+        }
+      ],
+      "failures": [],
+      "done": "clean"
+    }
+  ],
+  "stderr": [
+    "provenance: questions = none (arg)",
+    "provenance: memory = false (profile)",
+    "provenance: closed = codex closed session"
+  ]
+}

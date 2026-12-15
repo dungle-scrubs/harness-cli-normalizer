@@ -1,0 +1,121 @@
+{
+  "exit": 0,
+  "session": {
+    "origin": "fresh",
+    "questions": "none"
+  },
+  "turns": [
+    {
+      "sequence": [
+        ["disposition", 122],
+        ["turn", 122],
+        ["identity", 122],
+        ["token", 79],
+        ["message", 6171],
+        ["usage", 6176],
+        ["done", 6180]
+      ],
+      "tokens": 79,
+      "tokenChars": 110,
+      "firstTokenMs": 4333,
+      "lastTokenMs": 5803,
+      "messages": [
+        {
+          "chars": 110,
+          "ms": 6171,
+          "equalsStreamed": true
+        }
+      ],
+      "usage": [
+        {
+          "scope": "session",
+          "inputTokens": 48,
+          "outputTokens": 83,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 131,
+          "inputIncludesCache": true
+        }
+      ],
+      "failures": [],
+      "done": "clean"
+    },
+    {
+      "sequence": [
+        ["disposition", 2],
+        ["turn", 2],
+        ["token", 39],
+        ["message", 3073],
+        ["usage", 3075],
+        ["done", 3078]
+      ],
+      "tokens": 39,
+      "tokenChars": 59,
+      "firstTokenMs": 2356,
+      "lastTokenMs": 3028,
+      "messages": [
+        {
+          "chars": 59,
+          "ms": 3073,
+          "equalsStreamed": true
+        }
+      ],
+      "usage": [
+        {
+          "scope": "session",
+          "inputTokens": 198,
+          "outputTokens": 126,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 324,
+          "inputIncludesCache": true
+        }
+      ],
+      "failures": [],
+      "done": "clean"
+    },
+    {
+      "sequence": [
+        ["disposition", 1],
+        ["turn", 1],
+        ["token", 1],
+        ["message", 2294],
+        ["usage", 2298],
+        ["done", 2303],
+        ["closed", 2315]
+      ],
+      "tokens": 1,
+      "tokenChars": 4,
+      "firstTokenMs": 2244,
+      "lastTokenMs": 2244,
+      "messages": [
+        {
+          "chars": 4,
+          "ms": 2294,
+          "equalsStreamed": true
+        }
+      ],
+      "usage": [
+        {
+          "scope": "session",
+          "inputTokens": 404,
+          "outputTokens": 131,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 535,
+          "inputIncludesCache": true
+        }
+      ],
+      "failures": [],
+      "done": "clean"
+    }
+  ],
+  "stderr": [
+    "provenance: questions = none (arg)",
+    "provenance: memory = false (profile)",
+    "provenance: closed = codex closed session"
+  ]
+}
