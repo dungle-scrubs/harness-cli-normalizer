@@ -55,3 +55,21 @@ test("a message the streamed text does not start is written whole on its own lin
   // Two messages whose deltas interleaved: neither completion is lost.
   expect(rendered([token("A"), token("B"), message("AX"), message("BY")])).toBe("AB\nAXBY");
 });
+
+test("messages that all streamed before their completions print once", () => {
+  expect(rendered([token("A"), token("B"), message("A"), message("B")])).toBe("AB");
+});
+
+test("a retry that streamed after a dropped draft prints once", () => {
+  // A failed attempt streamed a draft and ended with no message; the retry
+  // streamed its answer, then completed it.
+  expect(rendered([token("Draft. "), token("pi-alive-6"), message("pi-alive-6")])).toBe(
+    "Draft. pi-alive-6",
+  );
+});
+
+test("text that streamed after a shown message waits for its own", () => {
+  expect(
+    rendered([token("One."), token(" Two"), message("One."), message(" Two."), message(" Three.")]),
+  ).toBe("One. Two. Three.");
+});

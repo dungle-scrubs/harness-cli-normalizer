@@ -18,6 +18,28 @@ export interface RenderState {
 
 export const createRenderState = (): RenderState => ({ streamed: "", toolOutputCallId: null });
 
+/**
+ * Writes what of a whole message the terminal does not show yet, and returns
+ * the streamed text still waiting for its message. Tokens carry no message
+ * identity, so the streamed text is matched by content:
+ * - when the message starts with all that streamed, the rest is written;
+ * - when the message already appears in what streamed (several messages
+ *   streamed before their completions, or a retry streamed after a dropped
+ *   attempt), nothing is written and the text after it waits for the next;
+ * - otherwise the message is not the one that streamed, and it is written
+ *   whole on a line of its own rather than lost.
+ */
+const reconcile = (text: string, streamed: string): string => {
+  if (text.startsWith(streamed)) {
+    process.stdout.write(text.slice(streamed.length));
+    return "";
+  }
+  const at = text === "" ? -1 : streamed.indexOf(text);
+  if (at !== -1) return streamed.slice(at + text.length);
+  process.stdout.write(`\n${text}`);
+  return "";
+};
+
 export const renderEvent = (
   event: HarnessEvent,
   state: RenderState,
@@ -44,15 +66,7 @@ export const renderEvent = (
       state.streamed += event.text;
       break;
     case "message":
-      // A whole message repeats what streamed before it. Write what the
-      // terminal does not show yet: all of it when nothing streamed, the
-      // rest when the streamed text is its start. A message the streamed
-      // text does not start is not the one that streamed, so it is written
-      // whole on a line of its own rather than lost.
-      if (event.text.startsWith(state.streamed))
-        process.stdout.write(event.text.slice(state.streamed.length));
-      else process.stdout.write(`\n${event.text}`);
-      state.streamed = "";
+      state.streamed = reconcile(event.text, state.streamed);
       break;
     case "tool":
       process.stdout.write(cyan(`\n  ⚙ ${event.name}`));

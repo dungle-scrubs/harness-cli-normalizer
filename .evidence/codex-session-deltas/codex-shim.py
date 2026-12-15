@@ -6,7 +6,8 @@ notification of interest, holding numbers and counts only (no text):
 - thread/tokenUsage/updated: the integer fields of tokenUsage.total and .last
 - item/agentMessage/delta: a running count per turn
 - item/completed (agentMessage) and turn/completed: their order, and the
-  time from the turn's first delta to its last as Codex wrote them."""
+  time from the turn's first delta to its last as the shim read them from
+  Codex, before forwarding."""
 import json, os, signal, subprocess, sys, time
 
 REAL = os.environ["SHIM_REAL_CODEX"]
@@ -26,6 +27,9 @@ def ints(d):
 
 
 for raw in iter(p.stdout.readline, b""):
+    # The time the line came from Codex, taken before it is forwarded, so
+    # forwarding never counts toward Codex's own timing.
+    read_at = time.monotonic()
     try:
         sys.stdout.buffer.write(raw)
         sys.stdout.buffer.flush()
@@ -48,7 +52,7 @@ for raw in iter(p.stdout.readline, b""):
     params = m.get("params") or {} if isinstance(m, dict) else {}
     if method == "item/agentMessage/delta":
         deltas += 1
-        last_delta = time.monotonic()
+        last_delta = read_at
         if first_delta is None:
             first_delta = last_delta
     elif method == "thread/tokenUsage/updated":
