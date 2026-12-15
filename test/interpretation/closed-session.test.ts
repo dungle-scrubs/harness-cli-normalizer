@@ -4,12 +4,16 @@ import { buildSessionArgv, type SessionOptions } from "../../src/interpretation/
 import {
   assertClosedDirectoriesEmpty,
   assertClosedFlagsAlone,
+  assertClosedResumeOrigin,
   assertDedicatedHome,
+  closedResumeParams,
   closedSessionEnv,
   closeModelCatalog,
+  recordedThreadCwd,
   renderClosedSession,
 } from "../../src/interpretation/closed-session.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
+import { encodeIdentityProbe } from "../../src/interpretation/session-input.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { piCli } from "../../src/knowledge/pi.js";
@@ -122,8 +126,90 @@ describe("assertDedicatedHome", () => {
     ["holding config.toml", { present: ["config.toml", "hooks.json"] }, "config.toml, hooks.json"],
     ["holding hcn's closed files", { closedRoot: "/d/state/closed-session/codex" }, "overlap"],
     ["inside hcn's closed files", { value: "/s/x", resolved: "/s/x", closedRoot: "/s" }, "overlap"],
+    [
+      "holding a session store linked into the default",
+      { storeResolved: "/u/.codex/sessions" },
+      "lies in the default ~/.codex",
+    ],
   ])("a home that is %s refuses", (_name, facts, detail) => {
     const err = refuse(() => assertDedicatedHome(codexCli, { ...ok, ...facts }));
+    expect(err.option).toBe("closed");
+    expect(err.message).toContain(detail);
+  });
+});
+
+test("a session store of its own passes", () => {
+  expect(() =>
+    assertDedicatedHome(codexCli, {
+      value: "/d",
+      resolved: "/d",
+      defaultResolved: "/u/.codex",
+      present: [],
+      closedRoot: "/state/closed-session/codex",
+      storeResolved: "/d/sessions",
+    }),
+  ).not.toThrow();
+});
+
+describe("closed resume params", () => {
+  test("pin the working directory, approvals and sandbox", () => {
+    expect(closedResumeParams(codexCli, "/state/work")).toEqual({
+      cwd: "/state/work",
+      approvalPolicy: "never",
+      sandbox: "read-only",
+    });
+  });
+
+  test("ride the thread/resume request beside the id, and never a fresh thread/start", () => {
+    const params = closedResumeParams(codexCli, "/state/work");
+    const lines = (isResume: boolean) =>
+      (encodeIdentityProbe(codexCli, { sessionId: sid, isResume, resumeParams: params }) ?? "")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { method: string; params: unknown });
+    expect(lines(true)[1]).toEqual({
+      jsonrpc: "2.0",
+      id: expect.anything(),
+      method: "thread/resume",
+      params: { ...params, threadId: sid },
+    });
+    expect(lines(false)[1]?.params).toEqual({});
+  });
+
+  test("a harness with no closed launch refuses", () => {
+    expect(refuse(() => closedResumeParams(piCli, "/w")).option).toBe("closed");
+  });
+});
+
+describe("closed resume origin", () => {
+  test("the start cwd is the session_meta record's cwd, and nothing else", () => {
+    const meta = { type: "session_meta", payload: { id: sid, cwd: "/state/work" } };
+    expect(recordedThreadCwd(JSON.stringify(meta))).toBe("/state/work");
+    expect(recordedThreadCwd(JSON.stringify({ ...meta, type: "turn_context" }))).toBeUndefined();
+    expect(
+      recordedThreadCwd(JSON.stringify({ type: "session_meta", payload: {} })),
+    ).toBeUndefined();
+    expect(recordedThreadCwd("{not json")).toBeUndefined();
+  });
+
+  test("a thread that started in the closed working directory passes", () => {
+    expect(() =>
+      assertClosedResumeOrigin(codexCli, {
+        sessionId: sid,
+        startedIn: "/state/work/",
+        work: "/state/work",
+      }),
+    ).not.toThrow();
+  });
+
+  test.each([
+    ["elsewhere", "/repo", "started in /repo, not in the closed working directory"],
+    ["below the working directory", "/state/work/sub", "started in /state/work/sub"],
+    ["unknown", undefined, "could not read where codex thread"],
+  ])("a thread that started %s refuses", (_name, startedIn, detail) => {
+    const err = refuse(() =>
+      assertClosedResumeOrigin(codexCli, { sessionId: sid, startedIn, work: "/state/work" }),
+    );
     expect(err.option).toBe("closed");
     expect(err.message).toContain(detail);
   });

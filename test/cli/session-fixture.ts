@@ -138,8 +138,21 @@ export const runCliFixture = (
 /** A synthetic codex rollout for `sessionId` under the codex state
  * directory `codexHome` (`<home>/.codex`, or a CODEX_HOME), dated the way
  * codex files it: enough for hcn's resume guard to find the session. */
-export const writeCodexRollout = (codexHome: string, sessionId: string): void => {
+/** A codex rollout for `sessionId`; `startedIn` writes the session_meta
+ * first record naming the working directory the thread started in. */
+export const writeCodexRollout = (
+  codexHome: string,
+  sessionId: string,
+  startedIn?: string,
+): void => {
   const directory = join(codexHome, "sessions", "2026", "12", "15");
   mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, `rollout-fixture-${sessionId}.jsonl`), "{}\n");
+  const first =
+    startedIn === undefined
+      ? {}
+      : { type: "session_meta", payload: { id: sessionId, cwd: startedIn } };
+  writeFileSync(
+    join(directory, `rollout-fixture-${sessionId}.jsonl`),
+    `${JSON.stringify(first)}\n`,
+  );
 };

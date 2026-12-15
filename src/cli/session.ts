@@ -420,10 +420,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // memory switch exists on Cursor or Antigravity).
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
-  const { memory, tier: memoryTier } = resolveSessionMemory(memoryArg, {
-    user: userCfg,
-    project: projectCfg,
-  });
+  // A closed launch sets memory off itself: config tiers do not reach it,
+  // and only an explicit --memory (which it refuses) names memory on.
+  const { memory, tier: memoryTier } = resolveSessionMemory(
+    memoryArg,
+    closed !== undefined ? {} : { user: userCfg, project: projectCfg },
+  );
   const memoryExpressible = h.turnOptions.memory !== undefined;
   if (memoryExpressible) {
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
@@ -635,7 +637,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   if (closed !== undefined) {
     try {
       const { prepareClosedSession } = await import("./closed-session.js");
-      await prepareClosedSession(h, closed, deps);
+      await prepareClosedSession(h, closed, deps, isResume ? sessionId : undefined);
     } catch (err) {
       if (!(err instanceof ArgvRefusalError)) throw err;
       const { refusalOf, refuse } = await import("./refuse.js");

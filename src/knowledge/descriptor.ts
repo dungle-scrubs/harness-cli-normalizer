@@ -383,6 +383,14 @@ export interface ClosedSessionMode {
    * discovers user-level resources under (skills); the closed launch
    * points it at an empty directory hcn owns. */
   readonly homeEnv: string;
+  /** Params a resume request carries so the resumed thread runs closed
+   * even when it started elsewhere: the native resume otherwise restores
+   * the thread's saved settings over the launch's switches. The closed
+   * working directory joins them under `cwdParam`. */
+  readonly resume: { readonly params: JsonObject; readonly cwdParam: string };
+  /** The resume store under the dedicated home, which must not reach the
+   * operator's default home (a link into it would resume their threads). */
+  readonly storeDir: string;
   /** The harness's own state directory, which must be a dedicated one:
    * `env` must be set, must not be the default `<home>/<defaultDir>`,
    * and none of `forbidden` may exist in it, because those entries load

@@ -1628,19 +1628,29 @@ The closed launch needs things no switch provides:
   skills under `$HOME/.agents/skills` even with the skill list off.
 - The working directory is another empty directory there
   (`<state>/closed-session/codex/work`): Codex discovers and expands a
-  project's `.agents/skills` under its cwd the same way, with no switch.
-  `--cwd` refuses beside `--closed`. Both directories must be empty at
+  project's `.agents/skills` from its cwd up to the nearest `.git`, with no
+  switch to turn that off. `-c project_root_markers=[]` makes the empty cwd
+  its own root, so a state directory inside a checkout reaches none of the
+  checkout's skills. `--cwd` refuses beside `--closed`. Both directories must be empty at
   launch; an entry left in either refuses with exit 2. The state directory
-  must not overlap the dedicated home.
+  must not overlap the dedicated home, and the dedicated home's `sessions`
+  store must not link into `~/.codex`.
 - The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
   not from feature switches. hcn writes a closed copy of
   `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`
   on every launch and passes it as `model_catalog_json`, which replaces the
   remote catalog. hcn writes nothing into the dedicated home.
 
-`--closed` sets memory off and refuses `--memory`, `--cwd`, the permission
-options, `--skills` (an empty `--skills=` included), `--native-approvals` and
-a native tail. A resume looks for the session in the dedicated home. `--system-prompt` replaces
+`--closed` sets memory off, whatever hcn's config files say, and refuses
+`--memory`, `--cwd`, the permission options, `--skills` (an empty `--skills=`
+included), `--native-approvals` and a native tail. A resume looks for the
+session in the dedicated home, and reopens only a thread a closed launch
+started in the same working directory: resuming any other thread replays the
+tools and instructions it started with (verified with Codex 0.177.3), so that
+refuses with exit 2. Codex restores a resumed thread's saved working directory,
+approval policy and permission profile over the launch's switches, so a closed
+resume also sends the closed working directory, approvals `never` and the
+read-only sandbox in its `thread/resume` request. `--system-prompt` replaces
 Codex's built-in instructions; without it the session keeps them. Repeat
 `--closed` with `--resume <id>`. Preview with
 `hcn inspect codex --argv --mode headless-session --closed`; its `cwd:` and

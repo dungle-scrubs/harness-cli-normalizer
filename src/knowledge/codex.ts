@@ -167,6 +167,12 @@ export const codexCli: HarnessDescriptor = deepFreeze({
           "tools.experimental_request_user_input={enabled=false}",
           'approval_policy="never"',
           'sandbox_mode="read-only"',
+          // Repo skills are discovered from the cwd up to the nearest
+          // project root marker (.git by default), so a state directory
+          // inside a checkout would reach that checkout's .agents/skills.
+          // No markers make the empty cwd its own root (0.177.3,
+          // ext/skills/src/host_roots.rs find_project_root).
+          "project_root_markers=[]",
         ].flatMap((setting) => ["-c", setting]),
       ],
       catalog: {
@@ -181,6 +187,17 @@ export const codexCli: HarnessDescriptor = deepFreeze({
         render: { kind: "config-kv", flag: "-c", key: "model_catalog_json" },
       },
       homeEnv: "HOME",
+      // thread/resume restores the saved cwd, approval policy and
+      // permission profile unless the request names them (0.177.3,
+      // app-server thread_processor.rs resume); a request value wins over
+      // both the saved one and the -c switches. Workspace roots cannot be
+      // named without the experimental API; a closed resume reopens only a
+      // thread that started closed, whose saved roots are the closed ones.
+      resume: {
+        params: { approvalPolicy: "never", sandbox: "read-only" },
+        cwdParam: "cwd",
+      },
+      storeDir: "sessions",
       dedicatedHome: {
         env: "CODEX_HOME",
         defaultDir: ".codex",

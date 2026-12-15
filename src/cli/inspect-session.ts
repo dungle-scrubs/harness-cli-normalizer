@@ -104,14 +104,36 @@ export async function inspectSessionRuntime(
   const allowSpawn = !wantRuntime && harness.sessionMode?.turnOptions === "run";
   const allowTail = !wantRuntime && harness.sessionMode?.passthrough === "after-argv";
   const { passthrough } = splitPassthrough(args);
+  // The closed launch's own refusals come first, so each names --closed: it
+  // decides the working directory and skills itself, and the runtime
+  // inspection, which spawns the harness, cannot run a closed launch (the
+  // catalog copy only a session launch produces): its preview is argv-only.
+  if (values.closed === true) {
+    try {
+      assertClosedFlagsAlone(harness, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+      if (wantRuntime) {
+        throw new ArgvRefusalError({
+          issue: "mutually-exclusive-options",
+          harness: harness.name,
+          option: "closed",
+          supported: ["--closed with --argv"],
+          detail:
+            "the runtime inspection spawns the harness, and a closed launch spawns only from hcn session",
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof ArgvRefusalError)) throw error;
+      refuse(refusalOf(error), wantJson);
+      return true;
+    }
+  }
   const unsupported = Object.keys(values).filter(
     (key) =>
       !SESSION_PREVIEW_OPTIONS.has(key) && !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
   );
-  // The runtime inspection spawns the harness, and a closed launch needs
-  // the catalog copy only a session launch produces: the closed preview is
-  // argv-only.
-  if (wantRuntime && values.closed === true) unsupported.push("closed");
   if (unsupported.length || parsed.positionals.length || (passthrough.length > 0 && !allowTail)) {
     refuse(
       {
@@ -181,15 +203,13 @@ export async function inspectSessionRuntime(
       project: projectConfig?.toolMap,
     });
     const toolMap = Object.keys(mergedToolMap).length > 0 ? mergedToolMap : undefined;
-    const resolved = resolveSessionMemory(memoryFlagOf(values), {
-      project: projectConfig,
-      user: userConfig,
-    });
+    // As the launch: a closed session's memory ignores the config tiers.
+    const resolved = resolveSessionMemory(
+      memoryFlagOf(values),
+      values.closed === true ? {} : { project: projectConfig, user: userConfig },
+    );
     // The closed preview renders the launch's paths without producing the
     // catalog copy, after the same dedicated-home check the launch runs.
-    // --skills never reaches here: the preview refuses it above as an
-    // unsupported option, closed or not.
-    if (values.closed === true) assertClosedFlagsAlone(harness, { cwd: values.cwd !== undefined });
     const closed = values.closed === true ? closedSessionPaths(harness) : undefined;
     // Issue #577: the preview renders the memory decision onto the argv
     // exactly as the launch does (codex: --disable memories).

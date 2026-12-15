@@ -136,9 +136,9 @@ Planned work for hcn. Each item must pass the scope test in `AGENTS.md`.
 - **Session run spawn configuration (ADR 0016, 2026-12-08)** - built for
   Claude: a session spawn takes the run configuration a one-shot turn
   takes - the system-prompt pair, the discovery facets (extensions,
-  skills), the `--timeout` whole-session wall clock, and the native
-  passthrough tail - through the same renderers, validation and refusals
-  the run lane uses. Claude's session grammar is the run print grammar
+  skills) and the native passthrough tail - through the same renderers,
+  validation and refusals the run lane uses. The `--timeout` whole-session
+  wall clock is hcn's own and every session launch takes it. Claude's session grammar is the run print grammar
   (live-verified 2.1.337). Pi followed (hcn PR 578: both prompt flags, the
   discovery facets, a limited tail) and Codex followed with
   `--system-prompt` (`-c instructions=`, live-verified 0.177.3) and the

@@ -42,7 +42,10 @@
  * directory and the `env:` line its empty home and the dedicated CODEX_HOME.
  * --closed beside --cwd, --skills (any value), --memory or --runtime exits 2, and
  * so does an unset, default or forbidden-file CODEX_HOME (docs/reference.md, the
- * Codex closed paragraph; .evidence/codex-closed-session/verification.md). And
+ * Codex closed paragraph; .evidence/codex-closed-session/verification.md).
+ * Amended by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: each of those
+ * refusals exits 2 with a refusal naming option closed, so a build that refuses
+ * --closed as an unknown flag does not pass. And
  * for every codex preview with --resume, stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
  * or pi resume carry none (issue #577, docs/reference.md Machine session).
@@ -359,27 +362,48 @@ oracleProperty({
 const memoryHarnesses = ["claude", "codex", "pi"] as const;
 const memoryInputs = ["omitted", "--no-memory", "--memory"] as const;
 const memoryOrigins = ["fresh", "--session-id", "--resume"] as const;
-const memoryOff: Record<(typeof memoryHarnesses)[number], { pair: boolean; env?: string }> = {
-  claude: { pair: false, env: "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1" },
-  codex: { pair: true },
-  pi: { pair: false },
-};
+const memoryOff: Record<(typeof memoryHarnesses)[number], { switches: string[][]; env?: string }> =
+  {
+    claude: { switches: [], env: "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1" },
+    codex: { switches: [["--disable", "memories"]] },
+    pi: { switches: [] },
+  };
 const memoryCases = memoryHarnesses.flatMap((harness) =>
   memoryInputs.flatMap((input) => memoryOrigins.map((origin) => ({ harness, input, origin }))),
 );
 
-// The observation: whether argv carries the adjacent `--disable memories` pair,
-// and which memory variables the `env:` line names.
+// The observation: every memory switch in argv, in order (a feature flag naming
+// memories, or a config override of it), and which memory variables the `env:`
+// line names. A later switch can undo an earlier one, so all of them count.
 function memoryRendering(result: Reply) {
   const argv = argvOf(result);
   if (!argv) return undefined;
-  const pair = argv.some((token, i) => token === "--disable" && argv[i + 1] === "memories");
+  const switches = argv.flatMap((token, i) => {
+    const next = argv[i + 1] ?? "";
+    if ((token === "--disable" || token === "--enable") && next === "memories")
+      return [[token, next]];
+    if (token === "-c" && /^(features\.)?memories\b/.test(next)) return [[token, next]];
+    return [];
+  });
   const line = (result.stderr ?? "").split("\n").find((l) => l.startsWith("env: ")) ?? "";
   const env = line
     .slice("env: ".length)
     .split(" ")
     .filter((entry) => entry.includes("MEMORY"));
-  return { pair, env };
+  return { switches, env };
+}
+
+// One memory preview: the session grammar, the memory input, then the origin.
+async function memoryPreview(
+  { harness, input, origin }: (typeof memoryCases)[number],
+  observe: (checkpoint: "exit", value: Reply) => void,
+) {
+  const args = [
+    ...session,
+    ...(input === "omitted" ? [] : [input]),
+    ...(origin === "fresh" ? [] : [origin, id]),
+  ];
+  observe("exit", await preview({ harness, args }, { stderr: true }));
 }
 
 oracleProperty({
@@ -403,18 +427,11 @@ oracleProperty({
     const off = input !== "--memory";
     const rendering = memoryOff[harness];
     return {
-      pair: off && rendering.pair,
+      switches: off ? rendering.switches : [],
       env: off && rendering.env !== undefined ? [rendering.env] : [],
     };
   },
-  driver: async ({ harness, input, origin }, observe) => {
-    const args = [
-      ...session,
-      ...(input === "omitted" ? [] : [input]),
-      ...(origin === "fresh" ? [] : [origin, id]),
-    ];
-    observe("exit", await preview({ harness, args }, { stderr: true }));
-  },
+  driver: memoryPreview,
   check: (_, trace, expected) => {
     const observed = memoryRendering(reply(trace));
     if (!observed) return violation("exit", "expected a valid preview", "memory rendering");
@@ -429,6 +446,20 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), lines: [["codex", "app-server"]] },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [["codex", "app-server", "--disable", "memories", "--enable", "memories"]],
+          },
         },
       ],
     },
@@ -459,14 +490,7 @@ oracleProperty({
           `divergence: memory = ${input === "--memory"} applies to threads codex starts; a resumed codex thread keeps the memory context it recorded when it started`,
         ]
       : [],
-  driver: async ({ harness, input, origin }, observe) => {
-    const args = [
-      ...session,
-      ...(input === "omitted" ? [] : [input]),
-      ...(origin === "fresh" ? [] : [origin, id]),
-    ];
-    observe("exit", await preview({ harness, args }, { stderr: true }));
-  },
+  driver: memoryPreview,
   check: (_, trace, expected) => {
     const result = reply(trace);
     if (!argvOf(result)) return violation("exit", "expected a valid preview", "resume note");
@@ -528,6 +552,7 @@ const closedSwitches = [
     "tools.experimental_request_user_input={enabled=false}",
     'approval_policy="never"',
     'sandbox_mode="read-only"',
+    "project_root_markers=[]",
   ].flatMap((setting) => ["-c", setting]),
 ];
 
@@ -538,6 +563,29 @@ type ClosedCase =
   | { kind: "beside"; flag: string[] }
   | { kind: "home"; home: "unset" | "default" | string };
 const forbiddenFiles = ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"];
+// The refusal issues docs/reference.md (Refusals) lists, transcribed rather
+// than imported so the model does not share the code's vocabulary.
+const REFUSAL_ISSUES = new Set([
+  "unsupported-option",
+  "unsupported-option-facet",
+  "extension-option-unavailable",
+  "unsupported-on-resume",
+  "invalid-option-value",
+  "unknown-effort",
+  "unknown-model",
+  "invalid-env",
+  "invalid-tool-grant",
+  "unknown-tool-name",
+  "mutually-exclusive-options",
+  "prompt-flag-injection",
+  "no-autonomy-mode",
+  "no-session-mode",
+  "native-settings-unavailable",
+  "native-settings-changed",
+  "unsupported-passthrough",
+  "config-invalid",
+]);
+
 const closedCases: ClosedCase[] = [
   ...memoryOrigins.flatMap((origin) =>
     [false, true].map((prompt) => ({ kind: "valid" as const, origin, prompt })),
@@ -608,9 +656,9 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
   law: {
     statement:
-      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory or --runtime exits 2, and so does an unset, default or forbidden-file CODEX_HOME.",
+      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory or --runtime exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
       "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
   },
@@ -637,16 +685,56 @@ oracleProperty({
           ],
           cwd: "cwd: <root>/state/closed-session/codex/work",
           env: "env: HOME=<root>/state/closed-session/codex/home CODEX_HOME=<root>/dedicated",
+          // preview-resume-memory over a closed resume: memory is off.
+          notes:
+            c.origin === "--resume"
+              ? [
+                  "divergence: memory = false applies to threads codex starts; a resumed codex thread keeps the memory context it recorded when it started",
+                ]
+              : [],
         },
   driver: async (c, observe) => observe("exit", await closedPreview(c)),
   check: (_, trace, expected) => {
     const result = reply(trace);
-    if (expected === null) return differs("exit", "closed launch", result.status, 2) ?? pass;
+    if (expected === null) {
+      // A refusal (docs/reference.md, Refusals): one rejected failure whose
+      // issue is from the closed set and whose `supported` names an
+      // alternative, then done with cause failed; the amendment adds that it
+      // names --closed. Diagnostic wording stays out (see the limits above).
+      const [first, last] = result.lines as Array<Record<string, unknown> | undefined>;
+      const supported = first?.supported;
+      return (
+        differs(
+          "exit",
+          "closed launch",
+          {
+            status: result.status,
+            lines: result.lines.length,
+            failure: [first?.kind, first?.class, first?.option],
+            documentedIssue: REFUSAL_ISSUES.has(String(first?.issue)),
+            namesAlternative:
+              Array.isArray(supported) &&
+              supported.length > 0 &&
+              supported.every((s) => typeof s === "string" && s.length > 0),
+            done: [last?.kind, last?.cause],
+          },
+          {
+            status: 2,
+            lines: 2,
+            failure: ["failure", "rejected", "closed"],
+            documentedIssue: true,
+            namesAlternative: true,
+            done: ["done", "failed"],
+          },
+        ) ?? pass
+      );
+    }
     const lines = (result.stderr ?? "").split("\n");
     const observed = {
       argv: argvOf(result) ?? result,
       cwd: lines.find((line) => line.startsWith("cwd: ")),
       env: lines.find((line) => line.startsWith("env: ")),
+      notes: lines.filter((line) => line.startsWith("divergence: ")),
     };
     return differs("exit", "closed launch", observed, expected) ?? pass;
   },
@@ -659,6 +747,34 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), stderr: (reply(trace).stderr ?? "").replace(/cwd: .*\n/, "") },
+        },
+      ],
+    },
+    {
+      name: "a closed refusal that names no alternative",
+      law: "closed launch",
+      history: { enumerated: closedCases.findIndex((c) => c.kind === "beside") },
+      corrupt: (trace) => {
+        const [first, ...rest] = reply(trace).lines as Array<Record<string, unknown>>;
+        return [
+          {
+            checkpoint: "exit",
+            value: { ...reply(trace), lines: [{ ...first, supported: [] }, ...rest] },
+          },
+        ];
+      },
+    },
+    {
+      name: "a refusal of --closed as an unknown flag",
+      law: "closed launch",
+      history: { enumerated: closedCases.findIndex((c) => c.kind === "beside") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [{ kind: "failure", class: "rejected", issue: "invalid-option-value" }],
+          },
         },
       ],
     },

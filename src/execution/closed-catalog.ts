@@ -7,14 +7,15 @@
  * launch. The CLI owns the refusal; interpretation closes the catalog.
  */
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
-import type { RunnerDeps } from "./deps.js";
-import { superviseTermination } from "./supervisor.js";
+import type { RunnerDeps, TimerHandle } from "./deps.js";
+import { redactBounded } from "./failure.js";
+import { KILL_GRACE_MS, superviseTermination } from "./supervisor.js";
 
 export type CatalogCapture =
   | { readonly ok: true; readonly printed: string }
   | {
       readonly ok: false;
-      readonly reason: "spawn-failed" | "exit" | "timeout" | "too-large";
+      readonly reason: "spawn-failed" | "exit" | "timeout" | "too-large" | "read-failed";
       readonly detail: string;
     };
 
@@ -53,26 +54,45 @@ export const captureClosedCatalog = async (
   let printed = "";
   let bytes = 0;
   let errorHead = "";
+  let readError: string | undefined;
   const drainOut = (async () => {
-    for await (const chunk of child.stdout) {
-      if (stopped !== undefined) continue;
-      const text = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
-      bytes += typeof chunk === "string" ? encoder.encode(chunk).byteLength : chunk.byteLength;
-      if (bytes > maxBytes) stop("too-large");
-      else printed += text;
+    try {
+      for await (const chunk of child.stdout) {
+        if (stopped !== undefined) continue;
+        const text = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+        bytes += typeof chunk === "string" ? encoder.encode(chunk).byteLength : chunk.byteLength;
+        if (bytes > maxBytes) stop("too-large");
+        else printed += text;
+      }
+      printed += decoder.decode();
+    } catch (error) {
+      readError = String(error);
     }
-    printed += decoder.decode();
   })();
   const drainErr = (async () => {
-    for await (const chunk of child.stderr) {
-      if (errorHead.length < 200) errorHead += String(chunk);
+    try {
+      for await (const chunk of child.stderr) {
+        if (errorHead.length < 200) errorHead += String(chunk);
+      }
+    } catch {
+      // stderr only feeds the exit detail; stdout decides the capture.
     }
   })();
   const exited = await child.exited;
   deps.clock.clearTimeout(timer);
   termination.settle();
+  // Exit can precede the final bytes reaching the read buffer: drain
+  // naturally first, and give pipes a grandchild holds open a bounded wait.
+  let drainTimer: TimerHandle | undefined;
+  const drained = await Promise.race([
+    Promise.all([drainOut, drainErr]).then(() => true),
+    new Promise<boolean>((done) => {
+      drainTimer = deps.clock.setTimeout(() => done(false), KILL_GRACE_MS);
+    }),
+  ]);
+  if (drainTimer !== undefined) deps.clock.clearTimeout(drainTimer);
   child.disposeOutput();
-  await Promise.allSettled([drainOut, drainErr]);
+  await Promise.all([drainOut, drainErr]);
   const startupError = child.startupError?.() ?? null;
   if (startupError !== null) {
     return {
@@ -92,10 +112,21 @@ export const captureClosedCatalog = async (
     };
   }
   if (exited !== 0) {
+    const head = redactBounded(errorHead, 200).trim();
     return {
       ok: false,
       reason: "exit",
-      detail: `\`${shape}\` exited ${String(exited)}${errorHead === "" ? "" : `: ${errorHead.slice(0, 200).trim()}`}`,
+      detail: `\`${shape}\` exited ${String(exited)}${head === "" ? "" : `: ${head}`}`,
+    };
+  }
+  if (readError !== undefined) {
+    return { ok: false, reason: "read-failed", detail: `\`${shape}\` output: ${readError}` };
+  }
+  if (!drained) {
+    return {
+      ok: false,
+      reason: "read-failed",
+      detail: `\`${shape}\` exited, but its output stayed open`,
     };
   }
   return { ok: true, printed };

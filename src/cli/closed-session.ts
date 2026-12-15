@@ -10,9 +10,12 @@
  * configuration from.
  */
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -20,20 +23,51 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { captureClosedCatalog } from "../execution/closed-catalog.js";
 import type { RunnerDeps } from "../execution/deps.js";
+import { codexRecordPath } from "../execution/native-codex-record.js";
 import {
   assertClosedDirectoriesEmpty,
+  assertClosedResumeOrigin,
   assertDedicatedHome,
   type ClosedSessionPaths,
   closedModeOf,
   closedSessionEnv,
   closeModelCatalog,
+  recordedThreadCwd,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { stateDir } from "./state-dir.js";
+
+/** The working directory a stored thread started in, read from the first
+ * line of its rollout (bounded), or undefined when it cannot be read. */
+const threadStart = (store: string, sessionId: string): string | undefined => {
+  let record: string | undefined;
+  try {
+    record = codexRecordPath(store, sessionId);
+  } catch {
+    return undefined;
+  }
+  if (record === undefined) return undefined;
+  const fd = openSync(record, "r");
+  try {
+    const chunk = Buffer.alloc(FIRST_RECORD_MAX_BYTES);
+    const read = readSync(fd, chunk, 0, chunk.length, 0);
+    const text = chunk.subarray(0, read).toString("utf8");
+    const end = text.indexOf("\n");
+    return end === -1 ? undefined : recordedThreadCwd(text.slice(0, end));
+  } catch {
+    return undefined;
+  } finally {
+    closeSync(fd);
+  }
+};
+
+/** A rollout's first record carries the thread's base instructions; a few
+ * MiB holds it with room to spare. */
+const FIRST_RECORD_MAX_BYTES = 4 * 1024 * 1024;
 
 const realDirectory = (path: string): string | undefined => {
   try {
@@ -50,9 +84,7 @@ const resolvedPath = (path: string): string => {
   const real = realDirectory(absolute);
   if (real !== undefined) return real;
   const parent = resolve(absolute, "..");
-  return parent === absolute
-    ? absolute
-    : join(resolvedPath(parent), absolute.slice(parent.length + 1));
+  return parent === absolute ? absolute : join(resolvedPath(parent), basename(absolute));
 };
 
 /** The closed launch's absolute paths for this harness, after the
@@ -69,12 +101,14 @@ export const closedSessionPaths = (
   const operatorHome = env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir();
   const defaultPath = join(operatorHome, defaultDir);
   const root = resolvedPath(join(stateDir(env), "closed-session", h.name));
+  const store = resolved === undefined ? undefined : realDirectory(join(resolved, closed.storeDir));
   assertDedicatedHome(h, {
     value,
     resolved,
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
+    ...(store === undefined ? {} : { storeResolved: store }),
   });
   return {
     catalog: join(root, "catalog.json"),
@@ -93,14 +127,30 @@ export const prepareClosedSession = async (
   h: HarnessDescriptor,
   paths: ClosedSessionPaths,
   deps: Pick<RunnerDeps, "spawn" | "clock" | "signal">,
+  /** The thread a resume reopens: it must have started closed, here. */
+  resumeId?: string,
 ): Promise<void> => {
-  const { source } = closedModeOf(h).catalog;
-  for (const directory of [paths.home, paths.work]) {
-    mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const mode = closedModeOf(h);
+  const { source } = mode.catalog;
+  if (resumeId !== undefined) {
+    const startedIn = threadStart(join(paths.dedicatedHome, mode.storeDir), resumeId);
+    assertClosedResumeOrigin(h, {
+      sessionId: resumeId,
+      startedIn: startedIn === undefined ? undefined : (realDirectory(startedIn) ?? startedIn),
+      work: paths.work,
+    });
   }
+  const listed = (path: string): string[] | { error: string } => {
+    try {
+      mkdirSync(path, { recursive: true, mode: 0o700 });
+      return readdirSync(path);
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  };
   assertClosedDirectoriesEmpty(
     h,
-    [paths.home, paths.work].map((path) => ({ path, entries: readdirSync(path) })),
+    [paths.home, paths.work].map((path) => ({ path, entries: listed(path) })),
   );
   // The same cwd and env overlay the session spawn gets.
   const captured = await captureClosedCatalog(

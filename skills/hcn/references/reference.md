@@ -671,9 +671,16 @@ Codex 0.177.3 then sent the model no tools, MCP servers, skills, hooks,
 plugins, instruction files or memory, with approvals `never` and a read-only
 sandbox. hcn runs Codex with `HOME` and the working directory at empty
 directories under its state directory (Codex discovers a project's
-`.agents/skills` under its cwd) and a closed copy of
+`.agents/skills` from its cwd up to the nearest `.git`;
+`-c project_root_markers=[]` stops that search at the empty cwd) and a closed
+copy of
 `codex debug models --bundled` as `model_catalog_json`; it writes nothing
-into the dedicated home. Any other `CODEX_HOME`, `--cwd`, `--memory`, a
+into the dedicated home. Config files do not turn memory on for a closed
+session. A closed resume reopens only a thread a closed launch started (any
+other thread would replay its tools), and sends the closed working directory,
+approvals and sandbox in its `thread/resume` request, because Codex otherwise
+restores the thread's saved ones. Any other `CODEX_HOME` (a `sessions` store linked into
+`~/.codex` included), `--cwd`, `--memory`, a
 permission, skills or approvals option (an empty `--skills=` included), a
 non-empty closed home or working directory, or a native tail refuses with
 exit 2. Preview with

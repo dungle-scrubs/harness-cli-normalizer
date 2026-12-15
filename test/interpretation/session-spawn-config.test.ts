@@ -1,6 +1,6 @@
 /** Session launch flags use the run renderers where verified (ADR 0016). */
 import { describe, expect, test } from "vitest";
-import { buildSessionArgv } from "../../src/interpretation/argv.js";
+import { buildSessionArgv, sessionResumeMemoryNote } from "../../src/interpretation/argv.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
 import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
@@ -194,6 +194,21 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
     // Only harnesses that render the skills facet on a session, not every
     // harness whose session takes some run spawn configuration.
     expect(err.supported).toEqual(["claude", "pi"]);
+  });
+
+  test("only a harness that replays its start context notes memory on resume", () => {
+    expect(sessionResumeMemoryNote(codexCli, false, true)).toContain("memory = false");
+    expect(sessionResumeMemoryNote(codexCli, false, false)).toBeUndefined();
+    expect(sessionResumeMemoryNote(claudeCode, false, true)).toBeUndefined();
+    expect(sessionResumeMemoryNote(piCli, false, true)).toBeUndefined();
+  });
+
+  test("a facet only pi renders names only pi", () => {
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, discovery: { instructionFiles: false } }),
+    );
+    expect(err.facet).toBe("instructionFiles");
+    expect(err.supported).toEqual(["pi"]);
   });
 
   test("the skills facet refuses on antigravity, with the facet named", () => {

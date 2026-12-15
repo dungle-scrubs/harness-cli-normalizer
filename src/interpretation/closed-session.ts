@@ -5,11 +5,11 @@
  * closed copy, creating the empty directories, reading the dedicated
  * home's entries) and hand the results here.
  */
-import type { ClosedSessionMode, HarnessDescriptor } from "../knowledge/descriptor.js";
+import type { ClosedSessionMode, HarnessDescriptor, JsonObject } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import { renderArgvParts } from "./inline-settings.js";
 import { ArgvRefusalError } from "./refusal.js";
-import { encodeJson, object, parseNativeJson } from "./transcript/json.js";
+import { encodeJson, object, parseNativeJson, string } from "./transcript/json.js";
 
 /** The absolute paths a closed launch uses, resolved by the CLI. */
 export interface ClosedSessionPaths {
@@ -121,6 +121,9 @@ export const assertDedicatedHome = (
     readonly present: readonly string[];
     /** The resolved directory holding hcn's closed-session files. */
     readonly closedRoot: string;
+    /** The dedicated home's resume store, resolved through links, when
+     * it exists. */
+    readonly storeResolved?: string;
   },
 ): void => {
   const { env, defaultDir, forbidden } = closedModeOf(h).dedicatedHome;
@@ -152,6 +155,59 @@ export const assertDedicatedHome = (
       `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
     );
   }
+  const store = facts.storeResolved;
+  if (store !== undefined && within(store, facts.defaultResolved)) {
+    refuse(
+      `${env}'s session store ${store} lies in the default ~/${defaultDir}; a resume would reach the operator's own threads`,
+    );
+  }
+};
+
+/** Where a codex thread started: the `cwd` of its rollout's first record
+ * (`session_meta`), or undefined when that record is not one. */
+export const recordedThreadCwd = (firstRecord: string): string | undefined => {
+  let parsed: ReturnType<typeof parseNativeJson>;
+  try {
+    parsed = parseNativeJson(firstRecord);
+  } catch {
+    return undefined;
+  }
+  const record = object(parsed);
+  if (string(record?.type) !== "session_meta") return undefined;
+  return string(object(record?.payload)?.cwd) ?? undefined;
+};
+
+/** A closed resume reopens only a thread a closed launch started in this
+ * same working directory: resuming any other thread replays the tools and
+ * instructions it started with, which no launch switch removes (verified
+ * live, codex 0.177.3). */
+export const assertClosedResumeOrigin = (
+  h: HarnessDescriptor,
+  facts: {
+    readonly sessionId: string;
+    readonly startedIn: string | undefined;
+    readonly work: string;
+  },
+): void => {
+  if (facts.startedIn !== undefined && trimSlashes(facts.startedIn) === trimSlashes(facts.work))
+    return;
+  throw new ArgvRefusalError({
+    issue: "invalid-option-value",
+    harness: h.name,
+    option: "closed",
+    supported: [`a thread a closed launch started in ${facts.work}`],
+    detail:
+      facts.startedIn === undefined
+        ? `could not read where ${h.name} thread ${facts.sessionId} started`
+        : `${h.name} thread ${facts.sessionId} started in ${facts.startedIn}, not in the closed working directory; resuming it would replay the tools and instructions it started with`,
+  });
+};
+
+/** The params a closed resume request carries: the descriptor's fixed
+ * settings and the closed working directory. */
+export const closedResumeParams = (h: HarnessDescriptor, work: string): JsonObject => {
+  const { params, cwdParam } = closedModeOf(h).resume;
+  return { ...params, [cwdParam]: work };
 };
 
 /** The CLI flags a closed launch decides before any argv exists: it runs
@@ -159,10 +215,9 @@ export const assertDedicatedHome = (
  * included). Naming either beside `--closed` refuses. */
 export const assertClosedFlagsAlone = (
   h: HarnessDescriptor,
-  // A caller that refuses --skills on its own (the preview) leaves it out.
-  flags: { readonly cwd: boolean; readonly skills?: boolean },
+  flags: { readonly cwd: boolean; readonly skills: boolean },
 ): void => {
-  const beside = [...(flags.cwd ? ["--cwd"] : []), ...(flags.skills === true ? ["--skills"] : [])];
+  const beside = [...(flags.cwd ? ["--cwd"] : []), ...(flags.skills ? ["--skills"] : [])];
   if (beside.length === 0) return;
   throw new ArgvRefusalError({
     issue: "mutually-exclusive-options",
@@ -178,15 +233,27 @@ export const assertClosedFlagsAlone = (
  * would load. */
 export const assertClosedDirectoriesEmpty = (
   h: HarnessDescriptor,
-  directories: ReadonlyArray<{ readonly path: string; readonly entries: readonly string[] }>,
+  /** Each directory's entries, or why it could not be made or listed (a
+   * file in its place, a permission). */
+  directories: ReadonlyArray<{
+    readonly path: string;
+    readonly entries: readonly string[] | { readonly error: string };
+  }>,
 ): void => {
-  const full = directories.find((d) => d.entries.length > 0);
-  if (full === undefined) return;
-  throw new ArgvRefusalError({
-    issue: "invalid-option-value",
-    harness: h.name,
-    option: "closed",
-    supported: ["empty closed-session home and working directories"],
-    detail: `${full.path} is not empty (${full.entries.slice(0, 3).join(", ")}); remove it and launch again`,
-  });
+  for (const { path, entries } of directories) {
+    const detail =
+      "error" in entries
+        ? `${path} is not a directory hcn can use (${entries.error}); remove it and launch again`
+        : entries.length > 0
+          ? `${path} is not empty (${entries.slice(0, 3).join(", ")}); remove it and launch again`
+          : undefined;
+    if (detail === undefined) continue;
+    throw new ArgvRefusalError({
+      issue: "invalid-option-value",
+      harness: h.name,
+      option: "closed",
+      supported: ["empty closed-session home and working directories"],
+      detail,
+    });
+  }
 };

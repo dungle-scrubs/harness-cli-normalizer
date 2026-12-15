@@ -193,7 +193,7 @@ try {
         assert.ok(argv.includes('approval_policy="never"'));
         assert.ok(argv.includes('sandbox_mode="read-only"'));
         assert.ok(argv.some((arg) => arg.startsWith("model_catalog_json=")));
-        assert.match(closed.stderr, /cwd: \S+\/closed-session\/codex\/work\n/);
+        assert.match(closed.stderr, /cwd: .+\/closed-session\/codex\/work\n/);
         assert.equal(closedPreview(dedicated, ["--cwd", root]).status, 2);
         writeFileSync(join(dedicated, "AGENTS.md"), "");
         assert.equal(closedPreview(dedicated).status, 2);

@@ -81,6 +81,52 @@ describe("captureClosedCatalog", () => {
     expect(captured).toMatchObject({ ok: false, reason: "timeout" });
   });
 
+  test("output that reaches the pipe after the exit is still captured", async () => {
+    const { proc, deps } = setup();
+    const pending = captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    proc.emitChunk('{"models":');
+    proc.exitWithoutClosing(0);
+    await settle();
+    proc.emitChunk("[]}");
+    proc.stdout.close();
+    proc.stderr.close();
+    expect(await pending).toEqual({ ok: true, printed: '{"models":[]}' });
+  });
+
+  test("a failed stdout read fails the capture instead of returning a part", async () => {
+    const { proc, deps } = setup();
+    const pending = captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    proc.emitChunk('{"models":');
+    await settle();
+    proc.failStdout(new Error("EIO"));
+    proc.exit(0);
+    const captured = await pending;
+    expect(captured).toMatchObject({ ok: false, reason: "read-failed" });
+    expect(captured.ok ? "" : captured.detail).toContain("EIO");
+  });
+
+  test("pipes a grandchild holds open past the grace fail the capture", async () => {
+    const { proc, clock, deps } = setup();
+    const pending = captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    proc.emitChunk('{"models":[]}');
+    proc.exitWithoutClosing(0);
+    await settle();
+    clock.advance(KILL_GRACE_MS);
+    const captured = await pending;
+    expect(captured).toMatchObject({ ok: false, reason: "read-failed" });
+    expect(proc.outputDisposalCount).toBe(1);
+  });
+
+  test("a secret-shaped stderr line is redacted in the exit detail", async () => {
+    const { proc, deps } = setup();
+    proc.emitStderr("bad token=abcdef0123456789");
+    proc.exit(1);
+    const captured = await captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    const detail = captured.ok ? "" : captured.detail;
+    expect(detail).toContain("[redacted]");
+    expect(detail).not.toContain("abcdef0123456789");
+  });
+
   test("a prompt exit leaves no timer armed", async () => {
     const { proc, clock, deps } = setup();
     proc.exit(0);

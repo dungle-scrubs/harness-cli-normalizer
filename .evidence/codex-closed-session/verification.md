@@ -113,4 +113,52 @@ the system prompt `-c instructions=<text>` follows when given:
 -c tools.experimental_request_user_input={enabled=false}
 -c approval_policy="never"
 -c sandbox_mode="read-only"
+-c project_root_markers=[]
 ```
+
+`project_root_markers=[]` joined in review round 2 (next section).
+
+## Project roots and resumed threads (review round 2)
+
+Codex 0.177.3 against a loopback fake Responses endpoint, a throwaway
+`CODEX_HOME` and a scratch git repository holding `.agents/skills/demo`, with
+hcn's state directory inside that repository, so the empty working directory
+has the repository's `.git` above it.
+
+- Repo skills follow `project_root_markers` (default `.git`): Codex searches
+  `.agents/skills` in every directory from the cwd up to the nearest marker
+  (`ext/skills/src/host_roots.rs`, `find_project_root`). With the closed
+  switches as listed before round 2: `demo` listed (skills 1) and a `$demo`
+  mention injected the skill body. With `-c project_root_markers=[]` added:
+  skills 0, nothing injected, 0 tools.
+- `thread/resume` restores a thread's saved cwd, approval policy and
+  permission profile unless the request names them (app-server
+  `thread_processor.rs`). Two threads started outside the closed launch, in
+  the repository, with `workspace-write` and `on-request`, were resumed under
+  the closed switches. By id only: approvals came back `on-request` and the
+  `$demo` mention was injected from the restored repository cwd. With `cwd`,
+  `approvalPolicy: "never"` and `sandbox: "read-only"` in the request:
+  approvals `never`, read-only, nothing injected. Both resumed threads still
+  carried 13 tools (`functions.exec`, `collaboration.*` among them) and their
+  replayed instructions, which no launch switch removes. So a closed resume
+  reopens only a thread whose rollout `session_meta.cwd` is the closed
+  working directory, and refuses any other with exit 2 before spawning (seen
+  through the built hcn on one of those threads: exit 2, nothing written).
+- `runtimeWorkspaceRoots` in `thread/resume` needs the experimental API
+  capability, which hcn does not declare (a live resume failed on it), so the
+  closed resume does not send it; the origin rule above keeps the saved roots
+  the closed ones.
+- The closed request from the operator's dedicated home matched the
+  throwaway home's exactly (two 50-character developer items carrying the
+  system prompt, the user item, 0 tools, skills, MCP servers and hooks).
+  Real turns through hcn now report 252 input tokens where round 1 reported
+  46, on the round-1 build as well, with the same request shape; the
+  difference is outside the request hcn and Codex build, and its cause is
+  not established.
+- A real closed resume, through the built hcn from the dedicated home: a
+  fresh closed turn (exit 0, `done` clean, 252 input tokens), then
+  `--resume` with that turn's identity `sessionId` and a second prompt
+  (exit 0, `done` clean, the same `sessionId`, 730 input tokens with the
+  first exchange replayed, the memory divergence note on stderr). hcn's
+  closed `home` and `work` directories held nothing afterwards, and the
+  dedicated home gained no `config.toml`.
