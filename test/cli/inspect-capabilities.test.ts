@@ -90,9 +90,9 @@ describe("hcn inspect --capabilities", () => {
     expect(interactiveParsed.streaming).toBe("message");
     expect(sessionParsed.streaming).not.toBe(interactiveParsed.streaming);
 
-    // codex: headless-turn and headless-session both stream message
-    // (issue #330: session items complete whole, like exec --json); the
-    // mode still flips capabilities for the OTHER harnesses above.
+    // codex: sessions stream the reply's text deltas as tokens (issue #591,
+    // verified live on 0.177.3); exec --json runs have no deltas and stream
+    // whole messages.
     const codexOut = await captureDispatch([
       "inspect",
       "codex",
@@ -102,8 +102,18 @@ describe("hcn inspect --capabilities", () => {
     ]);
     const codexParsed = JSON.parse(codexOut.stdout.trim());
     expect(codexParsed).toEqual(capabilitiesOf(codex, "", "headless-session"));
-    expect(codexParsed.streaming).toBe("message");
+    expect(codexParsed.streaming).toBe("token");
     expect(codexParsed.session).toBe(true);
+    const codexRun = await captureDispatch([
+      "inspect",
+      "codex",
+      "--capabilities",
+      "--mode",
+      "headless-turn",
+    ]);
+    const codexRunParsed = JSON.parse(codexRun.stdout.trim());
+    expect(codexRunParsed).toEqual(capabilitiesOf(codex, "", "headless-turn"));
+    expect(codexRunParsed.streaming).toBe("message");
   });
 
   test("invalid --mode refuses exit 2 naming the three valid modes", async () => {

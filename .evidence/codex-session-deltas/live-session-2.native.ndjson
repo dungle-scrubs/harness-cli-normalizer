@@ -1,0 +1,3 @@
+{"native": "agentMessage.completed", "deltasSoFar": 19}
+{"native": "tokenUsage", "deltasSoFar": 19, "total": {"totalTokens": 71, "inputTokens": 48, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 23, "reasoningOutputTokens": 0}, "last": {"totalTokens": 71, "inputTokens": 48, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 23, "reasoningOutputTokens": 0}}
+{"native": "turn.completed", "deltas": 19, "deltaSpreadMs": 293}

@@ -445,6 +445,13 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
 };
 
 const codex = (raw: Record<string, unknown>): ContentEvent[] => {
+  // The reply's text as app-server writes it (issue #591); the
+  // item/completed that follows carries the whole message once. exec
+  // --json has no such record. An empty delta carries nothing.
+  if (raw.method === "item/agentMessage/delta") {
+    const delta = asRecord(raw.params)?.delta;
+    return typeof delta === "string" && delta !== "" ? [{ kind: "token", text: delta }] : [];
+  }
   // Session mode feeds the same reader JSON-RPC notifications; restate
   // them first so both surfaces share one item vocabulary.
   const r =

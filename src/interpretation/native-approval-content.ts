@@ -25,8 +25,6 @@ export function nativeApprovalContent(
     if (message === null || typeof params?.willRetry !== "boolean") return [];
     return [{ kind: "error", message, terminal: !params.willRetry }];
   }
-  if (method === "item/agentMessage/delta" && typeof params?.delta === "string")
-    return [{ kind: "token", text: params.delta }];
   return contentEventsOf("codex", { method, params }).filter(
     (event): event is NativeApprovalContent =>
       event.kind === "token" ||

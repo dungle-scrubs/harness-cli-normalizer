@@ -164,6 +164,44 @@ describe("openSession (codex app-server, fake process)", () => {
     await session.close();
   });
 
+  test("agent message deltas stream as tokens, then the whole message once, then usage (issue #591)", async () => {
+    const proc = new FakeProcess();
+    const { session, turnsIter } = await openCodexSession(proc);
+    session.send({ id: "in-1", text: "fixture" });
+    proc.emitLine(
+      jsonrpc(proc.lastSendRequestId(), { turn: { id: TURN, items: [], status: "inProgress" } }),
+    );
+    const turn = (await turnsIter.next()).value as SessionTurn;
+    const delta = (text: string) =>
+      notification("item/agentMessage/delta", {
+        delta: text,
+        itemId: "msg_1",
+        threadId: THREAD,
+        turnId: TURN,
+      });
+    for (const text of ["1 2", "", " 3", "\n"]) proc.emitLine(delta(text));
+    proc.emitLine(codexMessage("1 2 3\n"));
+    proc.emitLine(
+      notification("thread/tokenUsage/updated", {
+        threadId: THREAD,
+        tokenUsage: { total: { inputTokens: 9, outputTokens: 4, totalTokens: 13 } },
+      }),
+    );
+    proc.emitLine(turnCompleted("completed"));
+    const events = await drainTurn(turn);
+    const text = events.filter((e) => e.kind === "token" || e.kind === "message");
+    expect(text).toEqual([
+      { kind: "token", text: "1 2" },
+      { kind: "token", text: " 3" },
+      { kind: "token", text: "\n" },
+      { kind: "message", role: "assistant", text: "1 2 3\n" },
+    ]);
+    const kinds = events.map((e) => e.kind).filter((k) => k !== "token");
+    expect(kinds.indexOf("message")).toBeLessThan(kinds.indexOf("usage"));
+    expect(events.at(-1)).toMatchObject({ kind: "done", cause: "clean" });
+    await session.close();
+  });
+
   test("the spawn probe is initialize plus thread/start; the response announces harness-minted identity", async () => {
     const proc = new FakeProcess();
     const { session } = await openCodexSession(proc, { clientVersion: "0.9.2" });
