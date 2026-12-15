@@ -5,11 +5,11 @@
  * closed copy, creating the empty directories, reading the dedicated
  * home's entries) and hand the results here.
  */
-import type { ClosedSessionMode, HarnessDescriptor, JsonObject } from "../knowledge/descriptor.js";
+import type { ClosedSessionMode, HarnessDescriptor } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import { renderArgvParts } from "./inline-settings.js";
 import { ArgvRefusalError } from "./refusal.js";
-import { encodeJson, object, parseNativeJson, string } from "./transcript/json.js";
+import { encodeJson, object, parseNativeJson } from "./transcript/json.js";
 
 /** The absolute paths a closed launch uses, resolved by the CLI. */
 export interface ClosedSessionPaths {
@@ -21,9 +21,6 @@ export interface ClosedSessionPaths {
   readonly work: string;
   /** The caller's dedicated harness state directory, resolved. */
   readonly dedicatedHome: string;
-  /** Where the dedicated home keeps its sessions, through the descriptor's
-   * own store resolution (`store.rootEnv`). */
-  readonly store: string;
 }
 
 const closedHarnesses = (): string[] =>
@@ -161,138 +158,50 @@ export const assertDedicatedHome = (
   const store = facts.storeResolved;
   if (store !== undefined && within(store, facts.defaultResolved)) {
     refuse(
-      `${env}'s session store ${store} lies in the default ~/${defaultDir}; a resume would reach the operator's own threads`,
+      `${env}'s session store ${store} lies in the default ~/${defaultDir}; a closed thread would be filed among the operator's own threads`,
     );
   }
 };
 
-/** What the CLI could read of a stored thread's record. */
-export type ClosedThreadRecord =
-  | { readonly kind: "read"; readonly text: string }
-  | { readonly kind: "missing" }
-  | { readonly kind: "too-large"; readonly maxBytes: number }
-  | { readonly kind: "unreadable"; readonly error: string };
+/** What a closed session offers instead of a resume. */
+const CLOSED_FRESH =
+  "--closed with no --resume or --resume-last, and --session-id only for a new thread";
+/** Why a closed session never resumes: Codex replays a resumed thread's
+ * record (its tools, instructions and developer context, compacted history
+ * included) over the launch's switches, and no switch removes it. */
+const REPLAY =
+  "a resumed thread replays the tools and instructions it recorded, which no closed switch removes";
 
-/** Why a stored thread's record does not show a closed thread, or undefined
- * when it does. Codex rollouts replay a thread's recorded tools, instructions
- * and context on resume, which no launch switch removes (verified live, codex
- * 0.177.3), so the record must show the closed launch positively: its first
- * record is this thread's start in the closed working directory; every
- * developer item it records is the thread's own base instructions (a closed
- * launch records nothing else, with or without a system prompt, while memory,
- * skills, permissions and tool context each arrive as further developer
- * items); it records no tools; it records at least one turn; and every turn
- * ran in the closed working directory with the closed approvals and sandbox.
- * Records are parsed one at a time, and the first that fails ends the check. */
-const notClosedBecause = (
-  text: string,
-  facts: {
-    readonly sessionId: string;
-    readonly work: string;
-    readonly approval: string | undefined;
-    readonly sandbox: string | undefined;
-  },
-): string | undefined => {
-  let at = 0;
-  let instructions: string | undefined;
-  let turns = 0;
-  for (const line of text.split("\n")) {
-    if (line.trim() === "") continue;
-    at += 1;
-    let record: ReturnType<typeof object>;
-    try {
-      record = object(parseNativeJson(line));
-    } catch {
-      return `record ${at} is not JSON`;
-    }
-    const type = string(record?.type);
-    const payload = object(record?.payload);
-    if (at === 1) {
-      if (type !== "session_meta" || string(payload?.id) !== facts.sessionId)
-        return "its first record is not this thread's start";
-      const startedIn = string(payload?.cwd) ?? undefined;
-      if (startedIn === undefined || trimSlashes(startedIn) !== trimSlashes(facts.work))
-        return `it started in ${startedIn ?? "an unrecorded directory"}`;
-      instructions = string(object(payload?.base_instructions)?.text) ?? undefined;
-      continue;
-    }
-    if (type === "response_item" && string(payload?.type) === "additional_tools") {
-      const tools = payload?.tools;
-      if (!Array.isArray(tools) || tools.length > 0) return "it recorded tools";
-    }
-    if (
-      type === "response_item" &&
-      string(payload?.type) === "message" &&
-      string(payload?.role) === "developer"
-    ) {
-      const content = payload?.content;
-      const text = Array.isArray(content)
-        ? content.map((part) => string(object(part)?.text) ?? "").join("")
-        : undefined;
-      if (instructions === undefined || text !== instructions)
-        return "it recorded developer context beyond its own instructions";
-    }
-    if (type !== "turn_context") continue;
-    turns += 1;
-    const cwd = string(payload?.cwd) ?? undefined;
-    const approval = string(payload?.approval_policy) ?? undefined;
-    const sandbox = string(object(payload?.sandbox_policy)?.type) ?? undefined;
-    if (
-      cwd === undefined ||
-      trimSlashes(cwd) !== trimSlashes(facts.work) ||
-      approval !== facts.approval ||
-      sandbox !== facts.sandbox
-    )
-      return `turn ${turns} ran in ${cwd ?? "an unrecorded directory"} with approvals ${approval ?? "unrecorded"} and sandbox ${sandbox ?? "unrecorded"}`;
-  }
-  if (at === 0) return "its first record is not this thread's start";
-  return turns === 0 ? "it records no turn" : undefined;
+/** A closed session starts a fresh thread and never resumes one: naming a
+ * resume beside `--closed` refuses. */
+export const assertClosedFresh = (
+  h: HarnessDescriptor,
+  flags: { readonly resume: boolean; readonly resumeLast: boolean },
+): void => {
+  const beside = [
+    ...(flags.resume ? ["--resume"] : []),
+    ...(flags.resumeLast ? ["--resume-last"] : []),
+  ];
+  if (beside.length === 0) return;
+  throw new ArgvRefusalError({
+    issue: "mutually-exclusive-options",
+    harness: h.name,
+    option: "closed",
+    supported: [CLOSED_FRESH],
+    detail: `--closed starts a fresh thread and takes no ${beside.join(" or ")}: ${REPLAY}`,
+  });
 };
 
-/** A closed resume reopens only a thread whose record shows it ran closed
- * from its start, in this same working directory (see notClosedBecause). */
-export const assertClosedResumeOrigin = (
-  h: HarnessDescriptor,
-  facts: {
-    readonly sessionId: string;
-    readonly record: ClosedThreadRecord;
-    readonly work: string;
-  },
-): void => {
-  const { record, sessionId, work } = facts;
-  const { params } = closedModeOf(h).resume;
-  const thread = `${h.name} thread ${sessionId}`;
-  const why =
-    record.kind === "read"
-      ? notClosedBecause(record.text, {
-          sessionId,
-          work,
-          approval: typeof params.approvalPolicy === "string" ? params.approvalPolicy : undefined,
-          sandbox: typeof params.sandbox === "string" ? params.sandbox : undefined,
-        })
-      : undefined;
-  if (record.kind === "read" && why === undefined) return;
+/** The refusal for a `--session-id` that names a thread the dedicated
+ * store already holds: the launch would resume it. */
+export const refuseClosedExistingThread = (h: HarnessDescriptor, sessionId: string): never => {
   throw new ArgvRefusalError({
     issue: "invalid-option-value",
     harness: h.name,
     option: "closed",
-    supported: [`a thread that ran closed in ${work}`],
-    detail:
-      record.kind === "missing"
-        ? `found no record of ${thread} to confirm it ran closed`
-        : record.kind === "too-large"
-          ? `${thread}'s record is over ${record.maxBytes} bytes, too large to confirm it ran closed`
-          : record.kind === "unreadable"
-            ? `could not read ${thread}'s record (${record.error})`
-            : `${thread} did not run closed: ${why}; resuming it would replay the tools and instructions it ran with`,
+    supported: [CLOSED_FRESH],
+    detail: `--session-id ${sessionId} names an existing ${h.name} thread, and resuming it would break the closed session: ${REPLAY}`,
   });
-};
-
-/** The params a closed resume request carries: the descriptor's fixed
- * settings and the closed working directory. */
-export const closedResumeParams = (h: HarnessDescriptor, work: string): JsonObject => {
-  const { params, cwdParam } = closedModeOf(h).resume;
-  return { ...params, [cwdParam]: work };
 };
 
 /** The CLI flags a closed launch decides before any argv exists: it runs

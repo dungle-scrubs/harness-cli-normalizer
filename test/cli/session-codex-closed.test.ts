@@ -2,9 +2,8 @@
  * `hcn session codex --closed` through the built CLI: the preview and the
  * launch spawn the same closed argv, the launch writes the closed catalog
  * copy under hcn's state directory and spawns in the empty working
- * directory with the empty home and the dedicated CODEX_HOME, a resume
- * looks for the session in the dedicated home, and every unsafe setup
- * refuses before any spawn.
+ * directory with the empty home and the dedicated CODEX_HOME, and every
+ * unsafe setup, a resume of any kind included, refuses before any spawn.
  *
  * Synthetic processes: the fake codex prints a synthetic catalog for
  * `debug models --bundled` and, as the session peer, records its argv, the
@@ -12,7 +11,7 @@
  * hcn hands codex, not what codex loads (verified live in
  * .evidence/codex-closed-session/).
  */
-import { mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import {
@@ -64,15 +63,6 @@ interface Setup {
   /** Where a rollout for SESSION_ID exists: the dedicated home, or only
    * the operator's own ~/.codex. */
   readonly store?: "dedicated" | "operator";
-  /** Where the stored thread started: the closed working directory
-   * (default), or the fixture root. */
-  readonly startedIn?: "closed" | "elsewhere";
-  /** The stored thread recorded tools (it ran in the closed working
-   * directory, but not closed). */
-  readonly recordedTools?: boolean;
-  /** The dedicated rollout is a link to one in ~/.codex, or a link to
-   * nothing. */
-  readonly rolloutLink?: "operator" | "dangling";
   /** An entry left in the closed session's home or working directory, or
    * a file where the working directory goes. */
   readonly leftover?: "home" | "work" | "work-file";
@@ -98,29 +88,10 @@ const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFi
         writeFileSync(join(root, DEDICATED, name), "");
       }
       if (setup.store !== undefined) {
-        const real = realpathSync(root);
-        const path = writeCodexRollout(
+        writeCodexRollout(
           join(root, setup.store === "dedicated" ? DEDICATED : ".codex"),
           SESSION_ID,
-          {
-            startedIn:
-              setup.startedIn === "elsewhere"
-                ? real
-                : join(real, "state", "closed-session", "codex", "work"),
-            ...(setup.recordedTools === true ? { tools: true } : {}),
-          },
         );
-        if (setup.rolloutLink !== undefined) {
-          // The operator's copy of the same closed-looking thread.
-          const target =
-            setup.rolloutLink === "operator"
-              ? writeCodexRollout(join(root, ".codex"), SESSION_ID, {
-                  startedIn: join(real, "state", "closed-session", "codex", "work"),
-                })
-              : join(root, "nowhere.jsonl");
-          rmSync(path);
-          symlinkSync(target, path);
-        }
       }
       if (setup.linkedStore === true) {
         mkdirSync(join(root, ".codex", "sessions"), { recursive: true });
@@ -210,7 +181,7 @@ const CLOSED_FLAGS = [
 ];
 
 for (const runtime of runtimes) {
-  for (const id of [[], ["--session-id", SESSION_ID], ["--resume", SESSION_ID]]) {
+  for (const id of [[], ["--session-id", SESSION_ID]]) {
     test(`${runtime}: closed launch ${id[0] ?? "(fresh)"} matches its preview and closes the catalog`, () => {
       const options = ["--closed", "--system-prompt", "Be brief.", ...id];
       const preview = run(runtime, [
@@ -223,9 +194,7 @@ for (const runtime of runtimes) {
       ]);
       expect(preview.status, preview.stderr).toBe(0);
       const previewed = JSON.parse(preview.stdout) as string[];
-      const launch = run(runtime, ["session", "codex", "--json", ...options], {
-        ...(id[0] === "--resume" ? { store: "dedicated" as const } : {}),
-      });
+      const launch = run(runtime, ["session", "codex", "--json", ...options]);
       expect(launch.spawned, launch.stderr).toBe(true);
       const { argv, facts, requests } = spawnOf(launch);
       // The fixture root differs per run; compare everything below it.
@@ -248,22 +217,9 @@ for (const runtime of runtimes) {
       expect(facts.HOME).toMatch(/\/state\/closed-session\/codex\/home$/);
       expect(facts.cwd).toMatch(/\/state\/closed-session\/codex\/work$/);
       expect(facts.CODEX_HOME).toMatch(/\/dedicated$/);
-      // A resume names the closed settings and working directory: the
-      // native resume otherwise restores the thread's saved ones.
+      // A closed launch always starts a fresh thread.
       const open = requests.find((r) => r.method?.startsWith("thread/"));
-      expect(open).toMatchObject(
-        id[0] === "--resume"
-          ? {
-              method: "thread/resume",
-              params: {
-                threadId: SESSION_ID,
-                cwd: facts.cwd,
-                approvalPolicy: "never",
-                sandbox: "read-only",
-              },
-            }
-          : { method: "thread/start", params: {} },
-      );
+      expect(open).toMatchObject({ method: "thread/start", params: {} });
       expect(facts.catalog?.models).toEqual([
         {
           slug: "fixture-model",
@@ -315,34 +271,28 @@ for (const runtime of runtimes) {
     ["a working directory", ["--cwd", "."], {}, "--closed decides --cwd"],
     ["an empty skills selection", ["--skills="], {}, "--closed decides --skills"],
     [
+      "a resume of a thread in the dedicated home",
+      ["--resume", SESSION_ID],
+      { store: "dedicated" },
+      "--closed starts a fresh thread and takes no --resume:",
+    ],
+    [
       "a resume whose session is only in the operator's ~/.codex",
       ["--resume", SESSION_ID],
       { store: "operator" },
-      `no codex session ${SESSION_ID} found`,
+      "--closed starts a fresh thread and takes no --resume:",
     ],
     [
-      "a resume of a thread that started outside the closed working directory",
-      ["--resume", SESSION_ID],
-      { store: "dedicated", startedIn: "elsewhere" },
-      "did not run closed: it started in",
+      "a resume of the most recent thread",
+      ["--resume-last"],
+      {},
+      "--closed starts a fresh thread and takes no --resume-last:",
     ],
     [
-      "a resume of a thread that recorded tools in the closed working directory",
-      ["--resume", SESSION_ID],
-      { store: "dedicated", recordedTools: true },
-      "did not run closed: it recorded tools",
-    ],
-    [
-      "a resume whose rollout links into ~/.codex",
-      ["--resume", SESSION_ID],
-      { store: "dedicated", rolloutLink: "operator" },
-      "could not read",
-    ],
-    [
-      "a resume whose rollout links to nothing",
-      ["--resume", SESSION_ID],
-      { store: "dedicated", rolloutLink: "dangling" },
-      "could not read",
+      "a session id naming a thread the dedicated home holds",
+      ["--session-id", SESSION_ID],
+      { store: "dedicated" },
+      `--session-id ${SESSION_ID} names an existing codex thread`,
     ],
     ["memory on", ["--memory"], {}, "--memory"],
     ["a tool grant", ["--tools", "read"], {}, "--tools"],
@@ -385,8 +335,6 @@ for (const runtime of runtimes) {
       "--mode",
       "headless-session",
       "--runtime",
-      "--resume",
-      SESSION_ID,
       "--closed",
     ]);
     expect(result.status).toBe(2);
@@ -400,6 +348,8 @@ for (const runtime of runtimes) {
     ["--cwd", "."],
     ["--native-approvals"],
     ["--", "-c", "model=fixture"],
+    ["--resume", SESSION_ID],
+    ["--resume-last"],
   ])(`${runtime}: the closed preview refuses %s as a closed refusal`, (...flag) => {
     const result = run(runtime, [
       "inspect",

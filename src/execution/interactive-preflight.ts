@@ -6,7 +6,7 @@ import { codexCli } from "../knowledge/codex.js";
 import { UUID_SHAPE } from "../knowledge/descriptor.js";
 import type { InteractiveRefusal } from "../knowledge/interactive.js";
 import { executablePath } from "./executable.js";
-import { codexRecordsRoot, codexThreadCwd } from "./native-codex-record.js";
+import { codexRecordPath, codexRecordsRoot } from "./native-codex-record.js";
 import { readNativeProcessOwner } from "./process-identity.js";
 import { openRegularFile } from "./regular-file.js";
 
@@ -46,6 +46,24 @@ function nativeExecutable(bin: string, cwd: string, searchPath: string): string 
   return undefined;
 }
 
+function codexSavedFolder(root: string, sessionId: string): string | undefined {
+  const path = codexRecordPath(root, sessionId);
+  if (!path) return undefined;
+  return withRegularFile(path, (fd) => {
+    const bytes = Buffer.alloc(1024 * 1024);
+    const count = readSync(fd, bytes, 0, bytes.length, 0);
+    const end = bytes.subarray(0, count).indexOf(10);
+    if (end < 0) return undefined;
+    const record = asRecord(
+      JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes.subarray(0, end))),
+    );
+    const meta = asRecord(record?.payload);
+    return record?.type === "session_meta" && meta?.id === sessionId && typeof meta.cwd === "string"
+      ? meta.cwd
+      : undefined;
+  });
+}
+
 /** Checks exact identity and folder before any process creation; does not load model history. */
 export function preflightInteractive(
   request: InteractiveRequest,
@@ -67,7 +85,7 @@ export function preflightInteractive(
   }
   try {
     const root = codexRecordsRoot({ ...runtime, cwd, sessionId: request.sessionId });
-    const folder = codexThreadCwd(root, request.sessionId);
+    const folder = codexSavedFolder(root, request.sessionId);
     if (!folder) return { kind: "refused", reason: "resume-unavailable" };
     if (realpathSync(folder) !== cwd) return { kind: "refused", reason: "cwd-refused" };
   } catch {

@@ -187,16 +187,11 @@ export const codexCli: HarnessDescriptor = deepFreeze({
         render: { kind: "config-kv", flag: "-c", key: "model_catalog_json" },
       },
       homeEnv: "HOME",
-      // thread/resume restores the saved cwd, approval policy and
-      // permission profile unless the request names them (0.177.3,
-      // app-server thread_processor.rs resume); a request value wins over
-      // both the saved one and the -c switches. Workspace roots cannot be
-      // named without the experimental API; a closed resume reopens only a
-      // thread that started closed, whose saved roots are the closed ones.
-      resume: {
-        params: { approvalPolicy: "never", sandbox: "read-only" },
-        cwdParam: "cwd",
-      },
+      // No closed resume: thread/resume replays the thread's recorded
+      // tools, instructions and developer context, compacted history and
+      // world state included (0.177.3), over the launch's switches, and no
+      // switch removes them, so --resume, --resume-last and a --session-id
+      // naming an existing thread refuse beside --closed.
       dedicatedHome: {
         env: "CODEX_HOME",
         defaultDir: ".codex",

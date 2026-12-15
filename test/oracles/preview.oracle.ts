@@ -35,7 +35,7 @@
  * codex preview without the pair still starts with `codex app-server`.
  *
  * Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: for every codex
- * closed session preview (fresh, --session-id, --resume; with and without
+ * closed session preview (fresh, --session-id; with and without
  * --system-prompt), argv is codex app-server, the memory-off pair, the documented
  * closed switches, the catalog override under the state directory, then the
  * system prompt; the `cwd:` line names the state directory's empty working
@@ -47,7 +47,10 @@
  * refusals exits 2 with a refusal naming option closed, so a build that refuses
  * --closed as an unknown flag does not pass. Widened by Kevin Frilot (GitHub
  * dungle-scrubs), 2026-12-15: --closed beside a native tail or
- * --native-approvals refuses the same way. And
+ * --native-approvals refuses the same way. Changed by Kevin Frilot (GitHub
+ * dungle-scrubs), 2026-12-15, refusing closed resume: --closed beside --resume
+ * or --resume-last refuses the same way, and a closed preview has no resume
+ * origin. And
  * for every codex preview with --resume, stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
  * or pi resume carry none (issue #577, docs/reference.md Machine session).
@@ -560,8 +563,11 @@ const closedSwitches = [
 
 // Each history names its dedicated home and what rides beside --closed. A valid
 // launch varies the origin and the system prompt; each refusal varies one thing.
+// A closed session never resumes, so its origins are a fresh thread, with or
+// without a caller's id.
+const closedOrigins = ["fresh", "--session-id"] as const;
 type ClosedCase =
-  | { kind: "valid"; origin: (typeof memoryOrigins)[number]; prompt: boolean }
+  | { kind: "valid"; origin: (typeof closedOrigins)[number]; prompt: boolean }
   | { kind: "beside"; flag: string[] }
   | { kind: "home"; home: "unset" | "default" | string };
 const forbiddenFiles = ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"];
@@ -589,7 +595,7 @@ const REFUSAL_ISSUES = new Set([
 ]);
 
 const closedCases: ClosedCase[] = [
-  ...memoryOrigins.flatMap((origin) =>
+  ...closedOrigins.flatMap((origin) =>
     [false, true].map((prompt) => ({ kind: "valid" as const, origin, prompt })),
   ),
   ...[
@@ -597,8 +603,10 @@ const closedCases: ClosedCase[] = [
     ["--skills="],
     ["--skills", "demo"],
     ["--memory"],
-    ["--runtime", "--resume", id],
+    ["--runtime"],
     ["--native-approvals"],
+    ["--resume", id],
+    ["--resume-last"],
     // A native tail comes last, after the separator: a config override, a
     // native flag with a value, and a lone native flag.
     ["--", "-c", "model=fixture"],
@@ -666,15 +674,15 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
   law: {
     statement:
-      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
+      "For every codex closed session preview (fresh, --session-id; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals, --resume, --resume-last or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal and widened the same day to a native tail and --native-approvals. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, and changed the same day to refuse closed resume (--resume, --resume-last). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
       "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
   },
   histories: {
     enumerated: closedCases,
-    states: ["valid", "beside", "home", ...memoryOrigins, "prompt"],
+    states: ["valid", "beside", "home", ...closedOrigins, "prompt"],
   },
   label: closedLabel,
   reached: (c) => [
@@ -695,13 +703,8 @@ oracleProperty({
           ],
           cwd: "cwd: <root>/state/closed-session/codex/work",
           env: "env: HOME=<root>/state/closed-session/codex/home CODEX_HOME=<root>/dedicated",
-          // preview-resume-memory over a closed resume: memory is off.
-          notes:
-            c.origin === "--resume"
-              ? [
-                  "divergence: memory = false applies to threads codex starts; a resumed codex thread keeps the memory context it recorded when it started",
-                ]
-              : [],
+          // A fresh thread carries no resume memory note.
+          notes: [],
         },
   driver: async (c, observe) => observe("exit", await closedPreview(c)),
   check: (_, trace, expected) => {
@@ -806,6 +809,19 @@ oracleProperty({
           },
         ];
       },
+    },
+    {
+      name: "a closed resume that previews instead of refusing",
+      law: "closed launch",
+      history: {
+        enumerated: closedCases.findIndex((c) => c.kind === "beside" && c.flag[0] === "--resume"),
+      },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: { ...reply(trace), status: 0, lines: [["codex", "app-server"]] },
+        },
+      ],
     },
     {
       name: "a refusal of --closed as an unknown flag",

@@ -1643,21 +1643,17 @@ The closed launch needs things no switch provides:
 
 `--closed` sets memory off, whatever hcn's config files say, and refuses
 `--memory`, `--cwd`, the permission options, `--skills` (an empty `--skills=`
-included), `--native-approvals` and a native tail. A resume looks for the
-session in the dedicated home, and reopens only a thread whose rollout shows
-it ran closed throughout: it started in the closed working directory, records
-at least one turn, every turn ran there with approvals `never` and the
-read-only sandbox, it records no tools, and every developer item it records
-is the thread's own base instructions (memory, skills, permissions and tool
-context would each be another). Resuming any other thread replays
-the tools and instructions it ran with (verified with Codex 0.177.3), so that
-refuses with exit 2, and so does a rollout hcn cannot read (a link included)
-or one over 32 MiB. Codex restores a resumed thread's saved working directory,
-approval policy and permission profile over the launch's switches, so a closed
-resume also sends the closed working directory, approvals `never` and the
-read-only sandbox in its `thread/resume` request. `--system-prompt` replaces
-Codex's built-in instructions; without it the session keeps them. Repeat
-`--closed` with `--resume <id>`. Preview with
+included), `--native-approvals` and a native tail. A closed session always
+starts a fresh thread: `--resume`, `--resume-last`, and a `--session-id` that
+names a thread the dedicated home already holds each refuse with exit 2
+naming option `closed`, at launch and (for the two resume flags) in the
+preview. Codex replays a resumed thread's record over the launch's switches:
+its tools, its instructions and developer context, compacted history and
+recorded world state included (verified with Codex 0.177.3), and no switch
+removes them. A caller that keeps a conversation going across closed
+sessions sends the earlier exchanges itself. `--session-id` with a new id
+starts a fresh thread under that id. `--system-prompt` replaces Codex's
+built-in instructions; without it the session keeps them. Preview with
 `hcn inspect codex --argv --mode headless-session --closed`; its `cwd:` and
 `env:` lines show the directories. The read-only sandbox does not confine the
 network, and the dedicated home still records Codex's own session state.

@@ -7,7 +7,6 @@
  */
 import type {
   HarnessDescriptor,
-  JsonObject,
   SessionDelivery,
   SessionInputContract,
   SessionInputKind,
@@ -279,9 +278,6 @@ export const encodeIdentityProbe = (
     /** Issue #521: the setting-source selection a cursor-sdk open line
      * carries; every other input kind ignores it. */
     readonly settingSources?: readonly string[];
-    /** Params a codex thread/resume carries beside the thread id (a closed
-     * resume's pinned settings); a fresh thread ignores them. */
-    readonly resumeParams?: JsonObject;
   },
 ): string | null => {
   const mode = h.sessionMode;
@@ -311,7 +307,7 @@ export const encodeIdentityProbe = (
           jsonrpc: "2.0",
           id: IDENTITY_PROBE_ID,
           method: "thread/resume",
-          params: { ...opts?.resumeParams, threadId: opts?.sessionId ?? "" },
+          params: { threadId: opts?.sessionId ?? "" },
         }
       : {
           jsonrpc: "2.0",

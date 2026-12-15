@@ -4,15 +4,14 @@ import { buildSessionArgv, type SessionOptions } from "../../src/interpretation/
 import {
   assertClosedDirectoriesEmpty,
   assertClosedFlagsAlone,
-  assertClosedResumeOrigin,
+  assertClosedFresh,
   assertDedicatedHome,
-  closedResumeParams,
   closedSessionEnv,
   closeModelCatalog,
+  refuseClosedExistingThread,
   renderClosedSession,
 } from "../../src/interpretation/closed-session.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
-import { encodeIdentityProbe } from "../../src/interpretation/session-input.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { piCli } from "../../src/knowledge/pi.js";
@@ -150,131 +149,28 @@ test("a session store of its own passes", () => {
   ).not.toThrow();
 });
 
-describe("closed resume params", () => {
-  test("pin the working directory, approvals and sandbox", () => {
-    expect(closedResumeParams(codexCli, "/state/work")).toEqual({
-      cwd: "/state/work",
-      approvalPolicy: "never",
-      sandbox: "read-only",
-    });
-  });
-
-  test("ride the thread/resume request beside the id, and never a fresh thread/start", () => {
-    const params = closedResumeParams(codexCli, "/state/work");
-    const lines = (isResume: boolean) =>
-      (encodeIdentityProbe(codexCli, { sessionId: sid, isResume, resumeParams: params }) ?? "")
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line) as { method: string; params: unknown });
-    expect(lines(true)[1]).toEqual({
-      jsonrpc: "2.0",
-      id: expect.anything(),
-      method: "thread/resume",
-      params: { ...params, threadId: sid },
-    });
-    expect(lines(false)[1]?.params).toEqual({});
-  });
-
-  test("a harness with no closed launch refuses", () => {
-    expect(refuse(() => closedResumeParams(piCli, "/w")).option).toBe("closed");
-  });
-});
-
-describe("closed resume origin", () => {
-  const work = "/state/work";
-  const instructions = "You are a helpful assistant.";
-  const start = (payload: Record<string, unknown> = {}) => ({
-    type: "session_meta",
-    payload: { id: sid, cwd: work, base_instructions: { text: instructions }, ...payload },
-  });
-  const developer = (...texts: string[]) => ({
-    type: "response_item",
-    payload: {
-      type: "message",
-      role: "developer",
-      content: texts.map((text) => ({ type: "input_text", text })),
-    },
-  });
-  const turn = (payload: Record<string, unknown> = {}) => ({
-    type: "turn_context",
-    payload: {
-      cwd: work,
-      approval_policy: "never",
-      sandbox_policy: { type: "read-only" },
-      ...payload,
-    },
-  });
-  const tools = (list: unknown[]) => ({
-    type: "response_item",
-    payload: { type: "additional_tools", tools: list },
-  });
-  const message = { type: "response_item", payload: { type: "message", role: "user" } };
-  const rollout = (...records: unknown[]) => ({
-    kind: "read" as const,
-    text: `${records.map((r) => JSON.stringify(r)).join("\n")}\n`,
-  });
-  const check = (record: Parameters<typeof assertClosedResumeOrigin>[1]["record"]) => () =>
-    assertClosedResumeOrigin(codexCli, { sessionId: sid, record, work });
-
-  test("a thread whose every turn ran closed, here, passes", () => {
-    expect(
-      check(rollout(start(), message, turn(), message, turn({ cwd: `${work}/` }))),
-    ).not.toThrow();
-    expect(check(rollout(start(), tools([]), turn()))).not.toThrow();
-    // A closed launch records its own instructions as its one developer item.
-    expect(check(rollout(start(), developer(instructions), turn()))).not.toThrow();
-  });
-
+describe("assertClosedFresh and refuseClosedExistingThread", () => {
   test.each([
-    ["started elsewhere", rollout(start({ cwd: "/repo" }), turn()), "it started in /repo"],
-    [
-      "started below the working directory",
-      rollout(start({ cwd: `${work}/sub` }), turn()),
-      "it started in /state/work/sub",
-    ],
-    ["another thread's start", rollout(start({ id: "other" }), turn()), "not this thread's start"],
-    ["no start record", rollout(turn()), "not this thread's start"],
-    ["recorded tools", rollout(start(), tools([{ name: "exec" }]), turn()), "it recorded tools"],
-    [
-      "a turn with approvals on request",
-      rollout(start(), turn({ approval_policy: "on-request" })),
-      "approvals on-request",
-    ],
-    [
-      "a turn with a writable sandbox",
-      rollout(start(), turn(), turn({ sandbox_policy: { type: "workspace-write" } })),
-      "turn 2 ran",
-    ],
-    ["a turn elsewhere", rollout(start(), turn({ cwd: "/repo" })), "turn 1 ran in /repo"],
-    ["no turn", rollout(start()), "records no turn"],
-    [
-      "a memory section beside its instructions",
-      rollout(start(), developer(instructions), developer("## Memory\nnotes"), turn()),
-      "developer context beyond its own instructions",
-    ],
-    [
-      "its instructions with context appended",
-      rollout(start(), developer(instructions, "<skills_instructions>"), turn()),
-      "developer context beyond its own instructions",
-    ],
-    [
-      "a developer item and no recorded instructions",
-      rollout(start({ base_instructions: undefined }), developer(instructions), turn()),
-      "developer context beyond its own instructions",
-    ],
-    ["an empty record", { kind: "read" as const, text: "\n" }, "not this thread's start"],
-    [
-      "a record that is not JSON",
-      { kind: "read" as const, text: `${JSON.stringify(start())}\n{not json\n` },
-      "record 2 is not JSON",
-    ],
-    ["no record", { kind: "missing" as const }, "found no record"],
-    ["a record over the bound", { kind: "too-large" as const, maxBytes: 8 }, "over 8 bytes"],
-    ["an unreadable record", { kind: "unreadable" as const, error: "ELOOP" }, "(ELOOP)"],
-  ])("a thread with %s refuses", (_name, record, detail) => {
-    const err = refuse(check(record));
+    [{ resume: true, resumeLast: false }, "takes no --resume:"],
+    [{ resume: false, resumeLast: true }, "takes no --resume-last:"],
+    [{ resume: true, resumeLast: true }, "takes no --resume or --resume-last:"],
+  ])("%o refuses naming closed", (flags, named) => {
+    const err = refuse(() => assertClosedFresh(codexCli, flags));
+    expect(err.issue).toBe("mutually-exclusive-options");
     expect(err.option).toBe("closed");
-    expect(err.message).toContain(detail);
+    expect(err.message).toContain(named);
+    expect(err.message).toContain("replays the tools and instructions it recorded");
+  });
+
+  test("a fresh launch passes", () => {
+    expect(() => assertClosedFresh(codexCli, { resume: false, resumeLast: false })).not.toThrow();
+  });
+
+  test("an id the store already holds refuses naming closed", () => {
+    const err = refuse(() => refuseClosedExistingThread(codexCli, sid));
+    expect(err.issue).toBe("invalid-option-value");
+    expect(err.option).toBe("closed");
+    expect(err.message).toContain(`--session-id ${sid} names an existing codex thread`);
   });
 });
 
@@ -322,22 +218,6 @@ describe("buildSessionArgv closed", () => {
       argv.slice(closedAt, closedAt + renderClosedSession(codexCli, { catalog }).length),
     ).toEqual(renderClosedSession(codexCli, { catalog }));
     expect(argv.slice(-2)).toEqual(["-c", "instructions=Be brief."]);
-  });
-
-  test("a resume renders the same closed argv", () => {
-    const fresh = buildSessionArgv(codexCli, {
-      sessionId: sid,
-      memory: false,
-      closed: { catalog },
-    });
-    expect(
-      buildSessionArgv(codexCli, {
-        sessionId: sid,
-        isResume: true,
-        memory: false,
-        closed: { catalog },
-      }),
-    ).toEqual(fresh);
   });
 
   test.each<[string, Partial<SessionOptions>]>([

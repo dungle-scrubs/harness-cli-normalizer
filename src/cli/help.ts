@@ -422,9 +422,11 @@ ${DENIAL_COUNT_HELP}
                             hooks.json. Runs codex with HOME and the cwd at
                             empty directories under hcn's state directory
                             and a closed copy of \`codex debug models
-                            --bundled\`. Refuses --cwd, --memory, permission,
-                            skills and approvals options and a native tail
-                            (exit 2)
+                            --bundled\`. Always a fresh thread: refuses
+                            --resume, --resume-last and a --session-id naming
+                            an existing thread, as well as --cwd, --memory,
+                            permission, skills and approvals options and a
+                            native tail (exit 2)
   --append-system-prompt <text>
                             Append text to the session prompt (claude and pi)
   --no-instruction-files    Disable instruction file discovery (pi)

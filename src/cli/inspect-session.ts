@@ -5,7 +5,11 @@ import {
   buildTurnEnv,
   sessionResumeMemoryNote,
 } from "../interpretation/argv.js";
-import { assertClosedFlagsAlone, closedSessionEnv } from "../interpretation/closed-session.js";
+import {
+  assertClosedFlagsAlone,
+  assertClosedFresh,
+  closedSessionEnv,
+} from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
@@ -124,6 +128,10 @@ export async function inspectSessionRuntime(
       assertClosedFlagsAlone(harness, {
         cwd: values.cwd !== undefined,
         skills: values.skills !== undefined,
+      });
+      assertClosedFresh(harness, {
+        resume: values.resume !== undefined,
+        resumeLast: values["resume-last"] === true,
       });
       assertNothingBesideClosed(harness, {
         passthrough,

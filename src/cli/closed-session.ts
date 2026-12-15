@@ -23,14 +23,11 @@ import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { captureClosedCatalog } from "../execution/closed-catalog.js";
 import type { RunnerDeps } from "../execution/deps.js";
-import { readCodexRollout } from "../execution/native-codex-record.js";
 import { resolveStoreRoot } from "../execution/store-root.js";
 import {
   assertClosedDirectoriesEmpty,
-  assertClosedResumeOrigin,
   assertDedicatedHome,
   type ClosedSessionPaths,
-  type ClosedThreadRecord,
   closedModeOf,
   closedSessionEnv,
   closeModelCatalog,
@@ -38,19 +35,6 @@ import {
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { stateDir } from "./state-dir.js";
-
-/** A closed thread's record is small (text turns only); a larger one is
- * refused rather than read. */
-const ROLLOUT_MAX_BYTES = 32 * 1024 * 1024;
-
-/** What can be read of a stored thread's record, never throwing. */
-const threadRecord = (store: string, sessionId: string): ClosedThreadRecord => {
-  try {
-    return readCodexRollout(store, sessionId, ROLLOUT_MAX_BYTES);
-  } catch (error) {
-    return { kind: "unreadable", error: error instanceof Error ? error.message : String(error) };
-  }
-};
 
 const realDirectory = (path: string): string | undefined => {
   try {
@@ -84,9 +68,9 @@ export const closedSessionPaths = (
   const operatorHome = env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir();
   const defaultPath = join(operatorHome, defaultDir);
   const root = resolvedPath(join(stateDir(env), "closed-session", h.name));
-  // The dedicated home's session store, resolved as every store is: the
-  // resume guard finds the thread there, and the store must not reach the
-  // operator's default home (a link into it would resume their threads).
+  // The dedicated home's session store, resolved as every store is: it must
+  // not reach the operator's default home (a link into it would file closed
+  // threads among the operator's own, and the --session-id check reads it).
   const store =
     resolved === undefined
       ? undefined
@@ -105,7 +89,6 @@ export const closedSessionPaths = (
     home: join(root, "home"),
     work: join(root, "work"),
     dedicatedHome: resolved ?? "",
-    store: store ?? "",
   };
 };
 
@@ -118,18 +101,9 @@ export const prepareClosedSession = async (
   h: HarnessDescriptor,
   paths: ClosedSessionPaths,
   deps: Pick<RunnerDeps, "spawn" | "clock" | "signal">,
-  /** The thread a resume reopens: it must have started closed, here. */
-  resumeId?: string,
 ): Promise<void> => {
   const mode = closedModeOf(h);
   const { source } = mode.catalog;
-  if (resumeId !== undefined) {
-    assertClosedResumeOrigin(h, {
-      sessionId: resumeId,
-      record: threadRecord(paths.store, resumeId),
-      work: paths.work,
-    });
-  }
   const listed = (path: string): string[] | { error: string } => {
     try {
       mkdirSync(path, { recursive: true, mode: 0o700 });

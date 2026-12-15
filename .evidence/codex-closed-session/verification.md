@@ -63,8 +63,8 @@ directory under hcn's state directory and refuses `--cwd`.
 In that directory (an ancestor is the operator's `$HOME`, which holds
 `.agents/skills`; no git repository): 0 tools, 0 deferred namespaces, 0
 skills, MCP servers, hooks, plugins and apps, and `$git`/`$hcn` mentions not
-injected, for a fresh thread and for a persisted thread resumed with
-`thread/resume`. The home and working directories stayed empty.
+injected, for a fresh thread. The home and working directories stayed
+empty.
 
 A real turn through the rebuilt hcn, launched from that git project with the
 `$demo` mention: exit 0, done clean, 46 input and 5 output tokens (the
@@ -118,7 +118,7 @@ the system prompt `-c instructions=<text>` follows when given:
 
 `project_root_markers=[]` joined in review round 2 (next section).
 
-## Project roots and resumed threads (review round 2)
+## Project roots and resumed threads (review rounds 2-5)
 
 Codex 0.177.3 against a loopback fake Responses endpoint, a throwaway
 `CODEX_HOME` and a scratch git repository holding `.agents/skills/demo`, with
@@ -131,31 +131,28 @@ has the repository's `.git` above it.
   switches as listed before round 2: `demo` listed (skills 1) and a `$demo`
   mention injected the skill body. With `-c project_root_markers=[]` added:
   skills 0, nothing injected, 0 tools.
-- `thread/resume` restores a thread's saved cwd, approval policy and
-  permission profile unless the request names them (app-server
-  `thread_processor.rs`). Two threads started outside the closed launch, in
-  the repository, with `workspace-write` and `on-request`, were resumed under
-  the closed switches. By id only: approvals came back `on-request` and the
-  `$demo` mention was injected from the restored repository cwd. With `cwd`,
-  `approvalPolicy: "never"` and `sandbox: "read-only"` in the request:
-  approvals `never`, read-only, nothing injected. Both resumed threads still
-  carried 13 tools (`functions.exec`, `collaboration.*` among them) and their
-  replayed instructions, which no launch switch removes. The rollout records
-  them: each turn of those threads wrote a `response_item` of type
-  `additional_tools` (3 and 1 tool groups) and a `turn_context` with
-  `on-request` approvals, and their `session_meta` carried Codex's default
-  instructions (25,933 characters). A closed thread's rollout (one of the
-  real turns below) has no `additional_tools` item, and each `turn_context`
-  names the closed working directory, `never` and `read-only`. So a closed
-  resume reopens only a thread whose rollout shows exactly that from its
-  start (review round 3: a cwd check alone admitted an ordinary thread
-  started in the closed working directory), and refuses any other with exit
-  2 before spawning (seen through the built hcn on one of the repository
-  threads: exit 2, nothing written).
-- `runtimeWorkspaceRoots` in `thread/resume` needs the experimental API
-  capability, which hcn does not declare (a live resume failed on it), so the
-  closed resume does not send it; the origin rule above keeps the saved roots
-  the closed ones.
+- `thread/resume` replays a thread's record over the launch's switches. Two
+  threads started outside the closed launch, in the repository, with
+  `workspace-write` and `on-request`, were resumed under the closed switches:
+  by id only, approvals came back `on-request` and the `$demo` mention was
+  injected from the restored repository cwd; with `cwd`, `approvalPolicy` and
+  `sandbox` named in the request, both still carried 13 tools
+  (`functions.exec`, `collaboration.*` among them) and their replayed
+  instructions, which no launch switch removes. The rollout records what
+  resume replays: `additional_tools` items, `turn_context` settings,
+  developer items (skills, permissions, tools, and a memory section on a
+  memory-on start), compacted history and `world_state` records naming
+  `agents_md`, `skills`, `managed_developer_instructions` and
+  `top_level_tools`. Rounds 3 to 5 tried to admit only threads whose rollout
+  showed they ran closed, and each round found a record shape the check did
+  not cover (a matching cwd, recorded memory, a non-text content part,
+  compacted history, world state).
+- Decision (Kevin Frilot, 2026-12-15): a closed session never resumes.
+  `--resume`, `--resume-last` and a `--session-id` naming a thread the
+  dedicated home already holds refuse with exit 2, option `closed`, before
+  anything spawns; the rollout reader and the resume check are gone. A
+  caller that keeps a conversation across closed sessions sends the earlier
+  exchanges itself (Home Base does, as it does for Pi).
 - The closed request from the operator's dedicated home matched the
   throwaway home's exactly (two 50-character developer items carrying the
   system prompt, the user item, 0 tools, skills, MCP servers and hooks).
@@ -163,29 +160,7 @@ has the repository's `.git` above it.
   46, on the round-1 build as well, with the same request shape; the
   difference is outside the request hcn and Codex build, and its cause is
   not established.
-- A real closed resume, through the built hcn from the dedicated home: a
-  fresh closed turn (exit 0, `done` clean, 252 input tokens), then
-  `--resume` with that turn's identity `sessionId` and a second prompt
-  (exit 0, `done` clean, the same `sessionId`, 730 input tokens with the
-  first exchange replayed, the memory divergence note on stderr). hcn's
-  closed `home` and `work` directories held nothing afterwards, and the
-  dedicated home gained no `config.toml`.
-- Under the rollout rule (review round 4), through the built hcn: the real
-  closed thread above resumed again (its rollout held two closed turns; exit
-  0, `done` clean, the same `sessionId`, 1,435 input tokens with both earlier
-  exchanges replayed), with hcn's closed directories empty afterwards and no
-  `config.toml` in the dedicated home. One of the repository-started probe
-  threads refused before spawning: exit 2, option `closed`, "did not run
-  closed: it started in" the repository.
-- Developer items (review round 4: a rollout with closed turns could still
-  carry a recorded memory section, which resume replays). A closed thread's
-  rollout records one developer item, and it is the thread's own base
-  instructions: with `--system-prompt`, the prompt (50 characters, the
-  `session_meta.base_instructions` text, provenance `custom`); without one,
-  through the closed switches against the loopback endpoint in a throwaway
-  home, Codex's model instructions (25,933 characters, provenance `model`),
-  again equal to `base_instructions`, with no `additional_tools` item and a
-  `never`/`read-only` turn. The repository-started threads record twelve more
-  developer items (skills, permissions, tools and other context), and a
-  memory-on start adds the memory section as one. So a closed resume also
-  refuses a thread with any developer item other than its base instructions.
+- A real fresh closed turn through the built hcn from the dedicated home:
+  exit 0, `done` clean, 252 input tokens. hcn's closed `home` and `work`
+  directories held nothing afterwards, and the dedicated home gained no
+  `config.toml`.

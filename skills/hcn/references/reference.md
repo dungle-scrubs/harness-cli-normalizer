@@ -676,15 +676,12 @@ directories under its state directory (Codex discovers a project's
 copy of
 `codex debug models --bundled` as `model_catalog_json`; it writes nothing
 into the dedicated home. Config files do not turn memory on for a closed
-session. A closed resume reopens only a thread whose rollout shows it ran
-closed throughout: it started in the closed working directory, records at
-least one turn, every turn ran there with approvals never and read-only, it
-records no tools, and its only developer items are its own base instructions
-(any other thread would replay its tools and context). A thread that fails
-that, or whose rollout is missing, a link, unreadable or over 32 MiB, refuses
-with exit 2. The resume sends the closed working directory,
-approvals and sandbox in its `thread/resume` request, because Codex otherwise
-restores the thread's saved ones. Any other `CODEX_HOME` (a `sessions` store linked into
+session. A closed session always starts a fresh thread: `--resume`,
+`--resume-last` and a `--session-id` naming a thread the dedicated home
+already holds refuse with exit 2 naming option `closed`, because Codex
+replays a resumed thread's recorded tools, instructions and context over
+the closed switches. To continue a conversation, send the earlier
+exchanges in a fresh closed session. Any other `CODEX_HOME` (a `sessions` store linked into
 `~/.codex` included), `--cwd`, `--memory`, a
 permission, skills or approvals option (an empty `--skills=` included), a
 non-empty closed home or working directory, or a native tail refuses with

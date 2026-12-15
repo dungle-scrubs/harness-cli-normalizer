@@ -8,8 +8,10 @@ import { openSession } from "../execution/open-session.js";
 import { buildSessionArgv, buildTurnEnv, sessionResumeMemoryNote } from "../interpretation/argv.js";
 import {
   assertClosedFlagsAlone,
+  assertClosedFresh,
   type ClosedSessionPaths,
   closedSessionEnv,
+  refuseClosedExistingThread,
 } from "../interpretation/closed-session.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
@@ -146,6 +148,22 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
         jsonMode,
         "closed",
       );
+      return;
+    }
+  }
+  // A closed session starts a fresh thread: a resume beside --closed
+  // refuses naming --closed, before the resume-last refusal every session
+  // gets, so the caller learns which choice rules it out.
+  if (values.closed === true) {
+    try {
+      assertClosedFresh(h, {
+        resume: values.resume !== undefined,
+        resumeLast: values["resume-last"] === true,
+      });
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
       return;
     }
   }
@@ -497,6 +515,18 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
   }
+  // A --session-id the dedicated store already holds would resume that
+  // thread, which a closed session never does.
+  if (closed !== undefined && isResume) {
+    const { refusalOf, refuse } = await import("./refuse.js");
+    try {
+      refuseClosedExistingThread(h, sessionId);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
 
   // Issue #577: the memory switch governs threads this session starts; a
   // resumed thread on a harness that replays its start context keeps the
@@ -636,7 +666,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   if (closed !== undefined) {
     try {
       const { prepareClosedSession } = await import("./closed-session.js");
-      await prepareClosedSession(h, closed, deps, isResume ? sessionId : undefined);
+      await prepareClosedSession(h, closed, deps);
     } catch (err) {
       if (!(err instanceof ArgvRefusalError)) throw err;
       const { refusalOf, refuse } = await import("./refuse.js");

@@ -29,11 +29,7 @@ import {
   type SessionControlsCapability,
   sessionControlsOf,
 } from "../interpretation/capabilities.js";
-import {
-  type ClosedSessionPaths,
-  closedResumeParams,
-  closedSessionEnv,
-} from "../interpretation/closed-session.js";
+import { type ClosedSessionPaths, closedSessionEnv } from "../interpretation/closed-session.js";
 import { cursorSdkSettingSources } from "../interpretation/cursor-sdk.js";
 import { overflowIsEcho } from "../interpretation/overflow.js";
 import { composeEscalatedPrompt, type QuestionMode } from "../interpretation/question.js";
@@ -1410,11 +1406,6 @@ export const openSession = (
       model: sessionModel,
       effort: opts.effort,
       clientVersion: opts.clientVersion,
-      // A closed resume names its settings and working directory: the
-      // native resume otherwise restores the thread's saved ones.
-      ...(opts.closed !== undefined && opts.isResume === true
-        ? { resumeParams: closedResumeParams(h, opts.closed.work) }
-        : {}),
       // Issue #521: the SDK open line carries the effective selection
       // (explicit or the descriptor's project+user default), the same
       // resolution a one-shot turn's open line applies.

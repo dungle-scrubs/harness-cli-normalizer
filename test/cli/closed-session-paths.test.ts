@@ -3,7 +3,7 @@
  * its closest existing ancestor, so the paths it returns name the directory
  * the launch will create, even when that ancestor is the filesystem root.
  */
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { closedSessionPaths } from "../../src/cli/closed-session.js";
@@ -43,13 +43,17 @@ test("a missing state directory below an existing one resolves that ancestor", (
   expect(paths.home).toBe(`${state}/closed-session/codex/home`);
 });
 
-test("the session store follows the descriptor's own store resolution", () => {
+test("the linked-store check reads the store the descriptor resolves", () => {
   const home = dedicatedHome();
-  const env = { CODEX_HOME: home, HOME: home, HCN_STATE_DIR: join(dedicatedHome(), "state") };
-  expect(closedSessionPaths(codexCli, env).store).toBe(join(home, "sessions"));
+  const operator = dedicatedHome();
+  mkdirSync(join(operator, ".codex", "sessions"), { recursive: true });
+  symlinkSync(join(operator, ".codex", "sessions"), join(home, "threads"));
+  const env = { CODEX_HOME: home, HOME: operator, HCN_STATE_DIR: join(dedicatedHome(), "state") };
+  // codex files threads under CODEX_HOME/sessions, which is not the link.
+  expect(() => closedSessionPaths(codexCli, env)).not.toThrow();
   const moved = {
     ...codexCli,
     store: { ...codexCli.store, rootEnv: [{ name: "CODEX_HOME", suffix: "threads" }] },
   };
-  expect(closedSessionPaths(moved, env).store).toBe(join(home, "threads"));
+  expect(() => closedSessionPaths(moved, env)).toThrow(/session store .* lies in the default/);
 });
