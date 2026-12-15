@@ -56,7 +56,7 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--skills <a,b>` | `skills` | Skill allowlist; claude, pi and codex (pi strict via --skill, claude via --settings skillOverrides, codex via -c skills.config) |
 | `--timeout <seconds>` | `timeoutSeconds` | Wall-clock budget (hcn-enforced; 0 disables; no default; config key `timeout`). On a run it bounds the turn; on a session it bounds the whole session - see [Machine session](#machine-session) |
 | `--questions <ask\|assume\|none>` | `questions` | Which preamble hcn injects: `ask` lets the worker ask when blocked (DEFAULT), `assume` tells it never to ask and to state its assumption, `none` injects nothing. See [Question escalation](#question-escalation) |
-| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
+| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). Claude, Pi and Codex sessions accept this flag. Other sessions refuse exit 2 |
 | `--append-system-prompt <text>` | `appendSystemPrompt` | Append to built-in prompt (claude, pi only). Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
 | `--extension <path>` | `extensions` | Load this extension file for the turn (pi only; absolute path to a regular file; repeatable; loads even with `--no-extensions`; allowed beside `--native-settings-fingerprint`) |
 | `--access <read\|write>` | `access` | Native permission preset. Claude write selects `acceptEdits` plus strict sandbox settings; Cursor write is unconfined. See [Access presets](#access-presets) for mappings and limits. Antigravity refuses. Mutually exclusive with `--tools` or `--exclude-tools`, and with `--sandbox` on Codex. No default. |
@@ -1002,7 +1002,7 @@ and native passthrough after `--`, appended verbatim to the session argv
 (wrong-harness flags there fail in the harness itself and surface as
 native errors, never as hcn refusals). Pi sessions accept the prompt and discovery flags
 plus a limited native tail (see [Session permission controls](#session-permission-controls)).
-Codex, cursor and antigravity refuse these options before spawn with exit 2. A
+Codex sessions accept `--system-prompt` (`-c instructions=`, the run rendering, live-verified 0.177.3) and refuse the rest. Cursor and antigravity refuse these options before spawn with exit 2. A
 host moving a `hcn run claude` research command to a session keeps the
 whole flag line and changes only how the prompt arrives:
 
@@ -1563,7 +1563,7 @@ controls below where supported. The question mode renders nothing in argv. Curso
 report the difference on stderr.
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,
-`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. The preview
+`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. The preview
 validates `--timeout` in whole seconds (0 disables it). hcn owns the timer,
 so the timeout never appears in the native argv. These extra options apply
 only to plain `--argv`. Session `--runtime` requires an explicit `--resume <id>`.
