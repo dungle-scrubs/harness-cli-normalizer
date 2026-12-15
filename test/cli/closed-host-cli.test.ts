@@ -69,7 +69,31 @@ const hostWith =
     if (!present.includes(path)) throw errno("ENOENT");
   };
 
-const unforced: ClosedHost["forcedPreferences"] = () => ({ kind: "checked", forced: [] });
+/** The one managed-preference question a closed launch must ask. */
+const EXPECTED_ASK = {
+  domain: "com.openai.codex",
+  keys: ["config_toml_base64", "requirements_toml_base64"],
+};
+let asked: { domain: string; keys: string[] }[] = [];
+
+/** A synthetic answer that records what it was asked and forces only the
+ * keys in `forced` that were asked for, in the domain asked about. */
+const forcing =
+  (forced: readonly string[]): ClosedHost["forcedPreferences"] =>
+  (domain, keys) => {
+    asked.push({ domain, keys: [...keys] });
+    return {
+      kind: "checked",
+      forced: domain === EXPECTED_ASK.domain ? keys.filter((key) => forced.includes(key)) : [],
+    };
+  };
+
+const unforced = forcing([]);
+
+const unavailable: ClosedHost["forcedPreferences"] = (domain, keys) => {
+  asked.push({ domain, keys: [...keys] });
+  return { kind: "unavailable", reason: "synthetic: no Core Foundation" };
+};
 
 const captureDispatch = async (
   argv: string[],
@@ -88,15 +112,17 @@ const captureDispatch = async (
   };
   const prevExit = process.exitCode;
   process.exitCode = 0;
+  let code: string | number | null | undefined;
   try {
     await dispatch(argv);
   } finally {
+    code = process.exitCode;
     process.stdout.write = originalStdoutWrite as typeof process.stdout.write;
     process.stderr.write = originalStderrWrite as typeof process.stderr.write;
+    // Bun keeps a set exit code when it is assigned undefined.
+    process.exitCode = prevExit ?? 0;
   }
-  const code = process.exitCode === 0 ? undefined : process.exitCode;
-  process.exitCode = prevExit;
-  return { stdout, stderr, exitCode: typeof code === "number" ? code : undefined };
+  return { stdout, stderr, exitCode: typeof code === "number" && code !== 0 ? code : undefined };
 };
 
 const STUB = `#!${process.execPath}
@@ -119,6 +145,7 @@ const ENV_KEYS = [
 ];
 
 beforeEach(() => {
+  asked = [];
   root = mkdtempSync(join(cliFixtureTmpdir(), "hcn-closed-host-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
@@ -202,7 +229,7 @@ describe.each([
       "a forced config preference",
       {
         lstat: hostWith([]),
-        forcedPreferences: () => ({ kind: "checked", forced: ["config_toml_base64"] }),
+        forcedPreferences: forcing(["config_toml_base64"]),
       },
       "managed preferences force com.openai.codex config_toml_base64",
     ],
@@ -210,7 +237,7 @@ describe.each([
       "a forced requirements preference",
       {
         lstat: hostWith([]),
-        forcedPreferences: () => ({ kind: "checked", forced: ["requirements_toml_base64"] }),
+        forcedPreferences: forcing(["requirements_toml_base64"]),
       },
       "managed preferences force com.openai.codex requirements_toml_base64",
     ],
@@ -218,7 +245,7 @@ describe.each([
       "a preference check that cannot run",
       {
         lstat: hostWith([]),
-        forcedPreferences: () => ({ kind: "unavailable", reason: "synthetic: no Core Foundation" }),
+        forcedPreferences: unavailable,
       },
       "could not be checked (synthetic: no Core Foundation)",
     ],
@@ -243,6 +270,7 @@ describe.each([
     expect(result.stderr).toContain(detail);
     expect(result.stderr).toContain("no closed switch removes");
     expect(spawns()).toEqual([]);
+    expect(asked).toEqual([EXPECTED_ASK]);
   });
 
   test("refuses when no login name names the operator's managed preferences", async () => {
@@ -262,6 +290,7 @@ describe.each([
       "/Library/Managed Preferences/{user}/com.openai.codex.plist could not be checked",
     );
     expect(spawns()).toEqual([]);
+    expect(asked).toEqual([EXPECTED_ASK]);
   });
 });
 
@@ -271,6 +300,7 @@ test("with none of them the preview renders the closed argv", async () => {
   expect(result.exitCode, result.stderr).toBeUndefined();
   expect(result.stdout).toContain("skip_host_skill_discovery");
   expect(spawns()).toEqual([]);
+  expect(asked).toEqual([EXPECTED_ASK]);
 });
 
 test("with none of them the launch gets past the check to the catalog source", async () => {
@@ -280,4 +310,5 @@ test("with none of them the launch gets past the check to the catalog source", a
   expect(result.exitCode, result.stderr).toBe(2);
   expect(result.stderr).toContain("exited 3");
   expect(spawns()).toEqual(["debug models --bundled"]);
+  expect(asked).toEqual([EXPECTED_ASK]);
 });
