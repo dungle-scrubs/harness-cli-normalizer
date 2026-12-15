@@ -410,3 +410,24 @@ The defect is Muse's, and the fix belongs there.
 What was done instead: Muse's `compactionReporting` is `null` (#497), so a
 caller reads silence as "no live signal", not as "no compaction". #494 tracks
 the Muse fix that would restore the live signal.
+
+## Declined - normalization
+
+A normalizing candidate the maintainer declined, with its date and reason.
+
+### Message identity on token events
+
+Declined 2026-12-15 by the maintainer, closing issue #596.
+
+The candidate: give `token` and `message` events the message or item id
+each harness has (for Codex app-server, `params.itemId` on
+`item/agentMessage/delta`), so the terminal renderer matches a message
+to its streamed text by identity instead of by content.
+
+The reason it was declined: content matching prints text twice only when
+one message's text contains another's, in orderings that came from a
+review's synthetic inputs. No captured fixture and no harness's
+documented ordering produces them, and `--json` callers are unaffected.
+The fix needs a field in the published protocol types (ADR 0014), a
+mapping for every harness and an ADR, and that upkeep outweighs the use.
+A real capture that shows the duplication reopens it.
