@@ -8,6 +8,7 @@ import {
 import {
   assertClosedFlagsAlone,
   assertClosedFresh,
+  closedCatalogOverrides,
   closedSessionEnv,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
@@ -80,6 +81,12 @@ const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
   "no-instruction-files",
   "timeout",
 ]);
+
+/** A session preview's stderr diagnostics are one line each. A line break
+ * inside a value (a system prompt, a path) prints as `\n` or `\r`, so no
+ * value starts a line a caller reads as another diagnostic, such as a second
+ * `catalog:` line. The argv on stdout keeps every value verbatim. */
+const oneLine = (text: string): string => text.replaceAll("\n", "\\n").replaceAll("\r", "\\r");
 
 /** Session startup has no prompt and uses no launch-only defaults. */
 export async function inspectSessionRuntime(
@@ -270,16 +277,21 @@ export async function inspectSessionRuntime(
       ? undefined
       : sessionResumeMemoryNote(harness, resolved.memory, isResume);
     if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
-    if (closed !== undefined) process.stderr.write(`cwd: ${closed.work}\n`);
+    if (closed !== undefined) {
+      process.stderr.write(`cwd: ${oneLine(closed.work)}\n`);
+      process.stderr.write(`catalog: ${closedCatalogOverrides(harness)}\n`);
+    }
     if (Object.keys(turnEnv).length > 0) {
       process.stderr.write(
-        `env: ${Object.entries(turnEnv)
-          .map(([key, value]) => `${key}=${value}`)
-          .join(" ")}\n`,
+        `env: ${oneLine(
+          Object.entries(turnEnv)
+            .map(([key, value]) => `${key}=${value}`)
+            .join(" "),
+        )}\n`,
       );
     }
     const redacted = redactArgv(argv);
-    process.stderr.write(`argv: ${redacted.join(" ")}\n`);
+    process.stderr.write(`argv: ${oneLine(redacted.join(" "))}\n`);
     if (wantRuntime) {
       process.stdout.write(
         `${JSON.stringify({ v: 1, argvKind: "redacted-preview", argv: redacted, ...(await runtimeCompatibility(harness, { cwd, env: { ...launchEnv.env, ...turnEnv } })) })}\n`,

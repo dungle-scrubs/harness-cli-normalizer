@@ -214,6 +214,14 @@ for (const runtime of runtimes) {
         /env: HOME=.+\/state\/closed-session\/codex\/home CODEX_HOME=.+\/dedicated/,
       );
       expect(preview.stderr).toMatch(/cwd: .+\/state\/closed-session\/codex\/work\n/);
+      // The catalog line names what the closed copy overrides (issue #592),
+      // and the copy the launch wrote carries exactly that on every entry.
+      const catalogLine = /^catalog: (.+)$/m.exec(preview.stderr)?.[1];
+      expect(catalogLine).toBe(
+        '{"tool_mode":"direct","multi_agent_version":"disabled","experimental_supported_tools":[],"apply_patch_tool_type":null,"supports_search_tool":false}',
+      );
+      const overrides = JSON.parse(catalogLine ?? "{}") as Record<string, unknown>;
+      for (const model of facts.catalog?.models ?? []) expect(model).toMatchObject(overrides);
       expect(facts.HOME).toMatch(/\/state\/closed-session\/codex\/home$/);
       expect(facts.cwd).toMatch(/\/state\/closed-session\/codex\/work$/);
       expect(facts.CODEX_HOME).toMatch(/\/dedicated$/);
