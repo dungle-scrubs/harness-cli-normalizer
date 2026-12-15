@@ -702,9 +702,10 @@ const CLOSED_EXCLUSIVE: ReadonlyArray<{
   { present: (o) => o.nativeApprovals === true, flag: "--native-approvals" },
 ];
 
-/** Refuses an option a closed launch decides itself. The launch runs it while
- * building the argv; the preview runs it first for the options it does not
- * otherwise take (a native tail, --native-approvals), so each names --closed. */
+/** Refuses an option a closed launch decides itself. The launch and the
+ * preview run it first for a native tail and --native-approvals, so each
+ * names --closed before that option is validated, and the launch runs it
+ * again while building the argv. */
 export const assertNothingBesideClosed = (
   h: HarnessDescriptor,
   opts: Partial<SessionOptions>,

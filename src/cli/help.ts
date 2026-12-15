@@ -424,9 +424,9 @@ ${DENIAL_COUNT_HELP}
                             and a closed copy of \`codex debug models
                             --bundled\`. Always a fresh thread: refuses
                             --resume, --resume-last and a --session-id naming
-                            an existing thread, as well as --cwd, --memory,
-                            permission, skills and approvals options and a
-                            native tail (exit 2)
+                            a thread in CODEX_HOME/sessions, as well as --cwd,
+                            --memory, permission, skills and approvals
+                            options and a native tail (exit 2)
   --append-system-prompt <text>
                             Append text to the session prompt (claude and pi)
   --no-instruction-files    Disable instruction file discovery (pi)

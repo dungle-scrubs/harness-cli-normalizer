@@ -51,7 +51,8 @@
  * dungle-scrubs), 2026-12-15, refusing closed resume: --closed beside --resume
  * or --resume-last refuses the same way, and a closed preview has no resume
  * origin. And
- * for every codex preview with --resume, stderr carries the divergence line that
+ * for every codex preview with --resume that the preview accepts (a plain one: a
+ * closed preview refuses --resume), stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
  * or pi resume carry none (issue #577, docs/reference.md Machine session).
  *
@@ -64,8 +65,9 @@
  * inputs on a fresh, a named and a resumed preview; the model reads the
  * documented rendering table, and the driver reads the argv and the `env:` line.
  * The same grid carries the resume note. The closed grid builds a synthetic state
- * directory, dedicated home and operator home per history, crosses the three
- * origins with and without a system prompt, and names each refusal; the driver
+ * directory, dedicated home and operator home per history, crosses the two
+ * origins a closed preview accepts (fresh and --session-id) with and without a
+ * system prompt, and names each refusal, a resume among them; the driver
  * rewrites that temporary root to `<root>` so the model can name the paths.
  *
  * This tests plain argv previews with synthetic text and no user or project
@@ -478,7 +480,7 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every codex session preview with --resume, stderr carries the divergence line that memory follows the thread's start; a fresh or --session-id preview and a claude or pi resume carry none.",
+      "For every codex session preview with --resume that the preview accepts (a plain session; a closed preview refuses --resume), stderr carries the divergence line that memory follows the thread's start; a fresh or --session-id preview and a claude or pi resume carry none.",
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: issue #577. docs/reference.md, Machine session.",
     limits: "No user configuration and no store lookup; the three session harnesses with memory.",

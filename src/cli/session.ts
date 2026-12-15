@@ -5,11 +5,17 @@ import type { FailureSummary } from "../execution/failure.js";
 import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
-import { buildSessionArgv, buildTurnEnv, sessionResumeMemoryNote } from "../interpretation/argv.js";
+import {
+  assertNothingBesideClosed,
+  buildSessionArgv,
+  buildTurnEnv,
+  sessionResumeMemoryNote,
+} from "../interpretation/argv.js";
 import {
   assertClosedFlagsAlone,
   assertClosedFresh,
   type ClosedSessionPaths,
+  closedModeOf,
   closedSessionEnv,
   refuseClosedExistingThread,
 } from "../interpretation/closed-session.js";
@@ -113,6 +119,33 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   }
 
   const values = parsed.values as Record<string, unknown>;
+  // A closed launch's conflicts come first, so each refusal names --closed
+  // rather than the option beside it: a harness without a closed launch, a
+  // resume of any kind, the working directory and skills it decides itself,
+  // native approvals and a native tail. The rest of its refusals (memory,
+  // tools, the dedicated home) follow where those values are resolved.
+  if (values.closed === true) {
+    try {
+      closedModeOf(h);
+      assertClosedFresh(h, {
+        resume: values.resume !== undefined,
+        resumeLast: values["resume-last"] === true,
+      });
+      assertClosedFlagsAlone(h, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+      assertNothingBesideClosed(h, {
+        passthrough,
+        ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
+      });
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
   // Issues #454/#455: --native-approvals arms the session's native
   // permission channel. It is a --json-machine control (the decisions ride
   // stdin NDJSON) and exists only on a harness whose descriptor declares
@@ -148,22 +181,6 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
         jsonMode,
         "closed",
       );
-      return;
-    }
-  }
-  // A closed session starts a fresh thread: a resume beside --closed
-  // refuses naming --closed, before the resume-last refusal every session
-  // gets, so the caller learns which choice rules it out.
-  if (values.closed === true) {
-    try {
-      assertClosedFresh(h, {
-        resume: values.resume !== undefined,
-        resumeLast: values["resume-last"] === true,
-      });
-    } catch (err) {
-      if (!(err instanceof ArgvRefusalError)) throw err;
-      const { refusalOf, refuse } = await import("./refuse.js");
-      refuse(refusalOf(err), jsonMode, "closed");
       return;
     }
   }
@@ -305,18 +322,13 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const sessionId = resumeId ?? randomUUID();
   let isResume = false;
   const model = values.model as string | undefined;
-  // A closed session's paths and dedicated-home check come first, so a
-  // refusal spawns nothing; the catalog copy is produced just before the
-  // spawn, once every other refusal has had its turn. The closed launch
-  // runs in its own empty working directory, so --cwd refuses beside it,
-  // and so does any --skills value, an empty one included.
+  // A closed session's paths and dedicated-home check come before the
+  // spawn, so a refusal spawns nothing; the catalog copy is produced just
+  // before the spawn, once every other refusal has had its turn (--cwd and
+  // --skills refused with the closed conflicts above).
   let closed: ClosedSessionPaths | undefined;
   if (values.closed === true) {
     try {
-      assertClosedFlagsAlone(h, {
-        cwd: values.cwd !== undefined,
-        skills: values.skills !== undefined,
-      });
       const { closedSessionPaths } = await import("./closed-session.js");
       closed = closedSessionPaths(h);
     } catch (err) {

@@ -677,11 +677,14 @@ copy of
 `codex debug models --bundled` as `model_catalog_json`; it writes nothing
 into the dedicated home. Config files do not turn memory on for a closed
 session. A closed session always starts a fresh thread: `--resume`,
-`--resume-last` and a `--session-id` naming a thread the dedicated home
-already holds refuse with exit 2 naming option `closed`, because Codex
+`--resume-last` and a `--session-id` naming a thread in the dedicated
+home's active session store (`CODEX_HOME/sessions`) refuse with exit 2
+naming option `closed`, because Codex
 replays a resumed thread's recorded tools, instructions and context over
-the closed switches. To continue a conversation, send the earlier
-exchanges in a fresh closed session. Any other `CODEX_HOME` (a `sessions` store linked into
+the closed switches. Any other `--session-id` is the caller's handle;
+Codex mints the thread's own id, which the `identity` event reports. To
+continue a conversation, send the earlier exchanges in a fresh closed
+session. Any other `CODEX_HOME` (a `sessions` store linked into
 `~/.codex` included), `--cwd`, `--memory`, a
 permission, skills or approvals option (an empty `--skills=` included), a
 non-empty closed home or working directory, or a native tail refuses with

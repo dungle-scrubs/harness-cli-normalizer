@@ -1645,14 +1645,16 @@ The closed launch needs things no switch provides:
 `--memory`, `--cwd`, the permission options, `--skills` (an empty `--skills=`
 included), `--native-approvals` and a native tail. A closed session always
 starts a fresh thread: `--resume`, `--resume-last`, and a `--session-id` that
-names a thread the dedicated home already holds each refuse with exit 2
+names a thread in the dedicated home's active session store
+(`CODEX_HOME/sessions`, the store a resume reads) each refuse with exit 2
 naming option `closed`, at launch and (for the two resume flags) in the
 preview. Codex replays a resumed thread's record over the launch's switches:
 its tools, its instructions and developer context, compacted history and
 recorded world state included (verified with Codex 0.177.3), and no switch
 removes them. A caller that keeps a conversation going across closed
-sessions sends the earlier exchanges itself. `--session-id` with a new id
-starts a fresh thread under that id. `--system-prompt` replaces Codex's
+sessions sends the earlier exchanges itself. Any other `--session-id` starts
+a fresh thread: the id is the caller's handle for the session, and Codex
+mints the thread's own id, which the `identity` event reports. `--system-prompt` replaces Codex's
 built-in instructions; without it the session keeps them. Preview with
 `hcn inspect codex --argv --mode headless-session --closed`; its `cwd:` and
 `env:` lines show the directories. The read-only sandbox does not confine the

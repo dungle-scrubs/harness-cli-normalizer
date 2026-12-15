@@ -292,8 +292,17 @@ for (const runtime of runtimes) {
       "a session id naming a thread the dedicated home holds",
       ["--session-id", SESSION_ID],
       { store: "dedicated" },
-      `--session-id ${SESSION_ID} names an existing codex thread`,
+      `--session-id ${SESSION_ID} names a codex thread in the dedicated home's session store`,
     ],
+    // Closed conflicts come before the option beside them is validated.
+    ["an unregistered skill", ["--skills", "nosuch"], {}, "--closed decides --skills"],
+    [
+      "a resume beside native approvals",
+      ["--resume-last", "--native-approvals"],
+      {},
+      "--closed starts a fresh thread and takes no --resume-last:",
+    ],
+    ["native approvals", ["--native-approvals"], {}, "--closed decides --native-approvals"],
     ["memory on", ["--memory"], {}, "--memory"],
     ["a tool grant", ["--tools", "read"], {}, "--tools"],
     ["a native tail", ["--", "--enable", "shell_tool"], {}, "native tail"],
@@ -302,9 +311,27 @@ for (const runtime of runtimes) {
     const result = run(runtime, ["session", "codex", "--json", "--closed", ...extra], setup);
     expect(result.status, result.stderr).toBe(2);
     expect(result.spawned).toBe(false);
-    expect(result.events[0]).toMatchObject({ kind: "failure", class: "rejected" });
+    expect(result.events[0]).toMatchObject({
+      kind: "failure",
+      class: "rejected",
+      option: "closed",
+    });
     expect(result.events.at(-1)).toMatchObject({ kind: "closed", cause: "failed" });
     expect(result.stderr).toContain(detail);
+  });
+
+  test(`${runtime}: without --json a closed conflict still names --closed first`, () => {
+    const result = run(runtime, [
+      "session",
+      "codex",
+      "--closed",
+      "--resume-last",
+      "--native-approvals",
+    ]);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.spawned).toBe(false);
+    expect(result.stderr).toContain("--closed starts a fresh thread and takes no --resume-last:");
+    expect(result.stderr).not.toContain("--native-approvals needs --json");
   });
 
   test(`${runtime}: a harness with no closed launch refuses --closed`, () => {

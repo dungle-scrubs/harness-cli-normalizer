@@ -170,7 +170,9 @@ describe("assertClosedFresh and refuseClosedExistingThread", () => {
     const err = refuse(() => refuseClosedExistingThread(codexCli, sid));
     expect(err.issue).toBe("invalid-option-value");
     expect(err.option).toBe("closed");
-    expect(err.message).toContain(`--session-id ${sid} names an existing codex thread`);
+    expect(err.message).toContain(
+      `--session-id ${sid} names a codex thread in the dedicated home's session store`,
+    );
   });
 });
 

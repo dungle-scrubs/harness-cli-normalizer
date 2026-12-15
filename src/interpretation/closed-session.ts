@@ -192,15 +192,16 @@ export const assertClosedFresh = (
   });
 };
 
-/** The refusal for a `--session-id` that names a thread the dedicated
- * store already holds: the launch would resume it. */
+/** The refusal for a `--session-id` that names a thread in the dedicated
+ * home's active session store (the one a resume reads): the launch would
+ * resume it. */
 export const refuseClosedExistingThread = (h: HarnessDescriptor, sessionId: string): never => {
   throw new ArgvRefusalError({
     issue: "invalid-option-value",
     harness: h.name,
     option: "closed",
     supported: [CLOSED_FRESH],
-    detail: `--session-id ${sessionId} names an existing ${h.name} thread, and resuming it would break the closed session: ${REPLAY}`,
+    detail: `--session-id ${sessionId} names a ${h.name} thread in the dedicated home's session store, and resuming it would break the closed session: ${REPLAY}`,
   });
 };
 
