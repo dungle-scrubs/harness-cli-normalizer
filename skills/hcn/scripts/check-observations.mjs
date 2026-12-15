@@ -152,12 +152,15 @@ try {
     });
     assert.equal(sessionHelp.status, 0, sessionHelp.stderr);
     if (sessionHelp.stdout.includes("--exclude-tools")) {
+      const sessionPreview = (harness, flags, extraEnv = {}) =>
+        spawnSync(bin, ["inspect", harness, "--argv", "--mode", "headless-session", ...flags], {
+          cwd: root,
+          env: { ...env, ...extraEnv },
+          encoding: "utf8",
+          timeout: 20000,
+        });
       const preview = (harness, flags) => {
-        const result = spawnSync(
-          bin,
-          ["inspect", harness, "--argv", "--mode", "headless-session", ...flags],
-          { cwd: root, env, encoding: "utf8", timeout: 20000 },
-        );
+        const result = sessionPreview(harness, flags);
         assert.equal(result.error, undefined);
         assert.equal(result.status, 0, result.stderr);
         return JSON.parse(result.stdout);
@@ -171,6 +174,31 @@ try {
       assert.equal(claude[claude.indexOf("--permission-mode") + 1], "dontAsk");
       assert.equal(claude[claude.indexOf("--disallowedTools") + 1], "mcp__*");
       console.log("ok: Claude and Pi session permission previews match the skill");
+      if (sessionHelp.stdout.includes("app-server --disable memories")) {
+        assert.deepEqual(preview("codex", []), ["codex", "app-server", "--disable", "memories"]);
+        assert.deepEqual(preview("codex", ["--memory"]), ["codex", "app-server"]);
+        console.log("ok: Codex session memory preview matches the skill");
+      }
+      if (sessionHelp.stdout.includes("--closed")) {
+        const dedicated = join(root, "codex-dedicated");
+        mkdirSync(dedicated, { recursive: true });
+        const closedPreview = (home, flags = []) =>
+          sessionPreview("codex", ["--closed", ...flags], { CODEX_HOME: home });
+        const closed = closedPreview(dedicated);
+        assert.equal(closed.status, 0, closed.stderr);
+        const argv = JSON.parse(closed.stdout);
+        for (const feature of ["plugins", "hooks", "shell_tool", "multi_agent_v2", "code_mode"]) {
+          assert.equal(argv[argv.indexOf(feature) - 1], "--disable");
+        }
+        assert.ok(argv.includes('approval_policy="never"'));
+        assert.ok(argv.includes('sandbox_mode="read-only"'));
+        assert.ok(argv.some((arg) => arg.startsWith("model_catalog_json=")));
+        assert.match(closed.stderr, /cwd: .+\/closed-session\/codex\/work\n/);
+        assert.equal(closedPreview(dedicated, ["--cwd", root]).status, 2);
+        writeFileSync(join(dedicated, "AGENTS.md"), "");
+        assert.equal(closedPreview(dedicated).status, 2);
+        console.log("ok: Codex closed session preview matches the skill");
+      }
     }
     const inspected = spawnSync(bin, ["inspect", "cursor", "--json"], {
       cwd: root,

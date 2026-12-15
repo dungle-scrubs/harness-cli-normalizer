@@ -30,7 +30,7 @@ typed transport failure, never permission to start an empty task.
 | `--skills <a,b>` | claude, codex, pi; `hcn run` and `hcn session` | caller-directed skills allowlist; names resolve against the registry root ($HCN_SKILLS_ROOT, default ~/.agents/skills); unknown names refuse exit 2 listing the registry; on a session the allowlist is a spawn property and holds across every turn (resume included); muse, cursor, antigravity and opencode refuse with a hint (antigravity sessions refuse the same way rather than open with the full set) |
 | `--autonomy` / `--no-autonomy` | claude, codex, muse, cursor, antigravity, opencode | profile: off; on antigravity and opencode renders `--dangerously-skip-permissions`; on cursor selects the SDK's unconfined toolset - unless `--access read` is explicit, which stays read |
 | `--questions <ask\|assume\|none>` | all (hcn-owned), run and session | default ask; assume instructs the worker to state assumptions and continue; none injects nothing; question detection only in ask; config key `questions` |
-| `--system-prompt <text>` | claude, codex, pi | replace the built-in prompt; codex accepts text or a path; muse refuses; opt-in. Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
+| `--system-prompt <text>` | claude, codex, pi | replace the built-in prompt; codex accepts text or a path; muse refuses; opt-in. Claude, Pi and Codex sessions accept this flag. Other sessions refuse exit 2 |
 | `--append-system-prompt <text>` | claude, pi | append to the built-in prompt; opt-in. Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
 | `--write` / `--no-write` | muse | profile: true (emits nothing) |
 | `--shell` / `--no-shell` | muse | profile: true (emits nothing) |
@@ -626,7 +626,7 @@ fields mean the build does not advertise these controls.
 | refusals | from hcn 0.9.6. A harness that refuses the command that opened a turn, before acknowledging it (pi `prompt` with `success:false`), ends that turn with the classified failure and `done` cause `failed`, unless the refusal classifies as a rate-limit, usage-limit or quota wall, which takes limit precedence: the turn ends `done` cause `limit` and the session closes `limit` and hcn exits 1, a session-level limit cause that persists even if later turns succeed; a refused later send, even one reusing the id, leaves the turn running. A refused session open (codex `thread/start` error) ends the session: codex rejects the waiting sends with `native-rejected`, and `closed` reports cause `failed` (exit 1) with the failure, unless the refusal is a rate-limit, usage-limit or quota wall, which takes limit precedence: `closed` reports cause `limit` instead, and hcn exits 1. A refusal is classified like a terminal error, except that a generic one is `native`, not `task`. A codex app-server that never answers still waits on the caller |
 | ids | `session.sessionId` = caller-side handle; `identity.sessionId` (first turn) = harness-confirmed id (pi and codex: minted; codex mints the thread id at open, `--resume <id>` reopens it via `thread/resume`) |
 | exit codes | 0 `closed.cause` clean, 1 any other harness or session outcome, 2 refusal before the stream opens, 4 hcn internal crash (an `internal` failure and `closed` with cause `crash`; an hcn bug - report it, do not retry or reroute). A refusal still writes `failure` + `closed cause=failed` on stdout (prose to stderr); a spawn failure writes a `transport` failure + the same `closed`, exit 1. The exit code is set after the terminal line flushes. EPIPE on stdout: hcn closes the session (grace, then signal) and exits 1 |
-| flags | `--stall <s>` per-turn inactivity budget (0 disables, no default; expiry ends the turn `stall` and closes the session `stall`); `--timeout <s>` (ADR 0016) the run flag as a whole-session wall clock - same parsing (whole seconds, 0 disables) and config tiers as run, armed once at open, never paused by an approval wait; expiry ends the session the way a stall does (`done`/`closed` cause `stall`, failure class `timeout`, log reason `session-deadline`, exit 1); `--provider` pi only, same validation as run; `--agent <name>` claude, antigravity, and pi (extension-verified at open), rendered at spawn exactly as run renders it; `--effort <v>` (>= 0.6.0) validated against the ladder for the picked `--model` exactly as on run - no default, the harness's own effort applies without it; `--skills <a,b>` (issue #332) the run allowlist at session spawn through the same resolution and render, holding across every turn, antigravity refusing exit 2 before spawn; `--model` renders per harness (codex sessions take `-c model=<id>` - app-server has no `--model` flag - and sessions render no sandbox flag, so codex's own sandbox default applies). Claude and Pi accept explicit `--tools`, `--exclude-tools`, `--no-tools`, `--autonomy`/`--no-autonomy`, and `--access read|write` at spawn through the run renderers. Pi refuses `--autonomy`; Claude refuses `--no-tools`, as on run. Claude session options (ADR 0016): `--system-prompt`, `--append-system-prompt` (same validation; empty text refuses), `--no-extensions` and `--no-skills` (the run spellings; the extensions facet pins the same `--setting-sources project` pair the session default renders, so it emits once, and it refuses together with an explicit `--setting-sources`), and native args after `--` appended verbatim to the session argv. Pi accepts both prompt flags, all four discovery flags and the limited native tail below. Other session harnesses refuse these exit 2. `--write`/`--no-write`, `--shell`/`--no-shell`, `--sandbox`, and `--isolation` remain run-only. Refusals exit 2 with a typed failure instead of dropping the setting |
+| flags | `--stall <s>` per-turn inactivity budget (0 disables, no default; expiry ends the turn `stall` and closes the session `stall`); `--timeout <s>` (ADR 0016) the run flag as a whole-session wall clock - same parsing (whole seconds, 0 disables) and config tiers as run, armed once at open, never paused by an approval wait; expiry ends the session the way a stall does (`done`/`closed` cause `stall`, failure class `timeout`, log reason `session-deadline`, exit 1); `--provider` pi only, same validation as run; `--agent <name>` claude, antigravity, and pi (extension-verified at open), rendered at spawn exactly as run renders it; `--effort <v>` (>= 0.6.0) validated against the ladder for the picked `--model` exactly as on run - no default, the harness's own effort applies without it; `--skills <a,b>` (issue #332) the run allowlist at session spawn through the same resolution and render, holding across every turn, antigravity refusing exit 2 before spawn; `--model` renders per harness (codex sessions take `-c model=<id>` - app-server has no `--model` flag - and plain sessions render no sandbox flag, so codex's own sandbox default applies; `--closed` sets `sandbox_mode="read-only"`). Claude and Pi accept explicit `--tools`, `--exclude-tools`, `--no-tools`, `--autonomy`/`--no-autonomy`, and `--access read|write` at spawn through the run renderers. Pi refuses `--autonomy`; Claude refuses `--no-tools`, as on run. Claude session options (ADR 0016): `--system-prompt`, `--append-system-prompt` (same validation; empty text refuses), `--no-extensions` and `--no-skills` (the run spellings; the extensions facet pins the same `--setting-sources project` pair the session default renders, so it emits once, and it refuses together with an explicit `--setting-sources`), and native args after `--` appended verbatim to the session argv. Pi accepts both prompt flags, all four discovery flags and the limited native tail below. Codex accepts `--system-prompt` only (`-c instructions=`). Other session harnesses refuse these exit 2. `--write`/`--no-write`, `--shell`/`--no-shell`, `--sandbox`, and `--isolation` remain run-only. Refusals exit 2 with a typed failure instead of dropping the setting |
 
 When Pi closes with `limit`, read `closed.failure` for the latest limit
 failure. A later refusal for another reason appears on its own `done`
@@ -656,6 +656,51 @@ options with `--resume <id>` to reopen a saved session. Other native arguments
 refuse before spawn with exit 2. Use `hcn inspect pi --argv --mode headless-session`
 with the same options to preview the launch. The preview accepts `--questions`, which renders
 nothing in argv.
+
+For a text-only Codex session, in builds whose `hcn session --help` lists
+`--closed`, use `--closed` with `CODEX_HOME` set to a dedicated, signed-in
+directory that is not `~/.codex` and holds no `AGENTS.md`,
+`AGENTS.override.md`, `config.toml` or `hooks.json`, on a host with no
+system or managed Codex settings (`/etc/codex/config.toml`,
+`/etc/codex/requirements.toml`, `/etc/codex/managed_config.toml`, a
+`com.openai.codex` managed preferences file under
+`/Library/Managed Preferences`, host-wide or per user, and no forced
+`config_toml_base64` or `requirements_toml_base64` for `com.openai.codex`,
+asked through Core Foundation as Codex asks). Codex loads those whatever
+`CODEX_HOME` says, so the preview and the launch refuse with exit 2 naming
+option `closed` and the path or key while one exists or is forced, or when
+the check cannot run; hcn checks existence and the forced flag only and
+never reads a file or a value. An
+enterprise workspace's cloud config bundle is outside this check:
+
+```sh
+CODEX_HOME=/path/to/dedicated-codex-home \
+  hcn session codex --json --closed --system-prompt 'Text' --model gpt-6.2-sol
+```
+
+Codex 0.177.3 then sent the model no tools, MCP servers, skills, hooks,
+plugins, instruction files or memory, with approvals `never` and a read-only
+sandbox. hcn runs Codex with `HOME` and the working directory at empty
+directories under its state directory (Codex discovers a project's
+`.agents/skills` from its cwd up to the nearest `.git`;
+`-c project_root_markers=[]` stops that search at the empty cwd) and a closed
+copy of
+`codex debug models --bundled` as `model_catalog_json`; it writes nothing
+into the dedicated home. Config files do not turn memory on for a closed
+session. A closed session always starts a fresh thread: `--resume`,
+`--resume-last` and a `--session-id` naming a thread in the dedicated
+home's active session store (`CODEX_HOME/sessions`) refuse with exit 2
+naming option `closed`, because Codex
+replays a resumed thread's recorded tools, instructions and context over
+the closed switches. Any other `--session-id` is the caller's handle;
+Codex mints the thread's own id, which the `identity` event reports. To
+continue a conversation, send the earlier exchanges in a fresh closed
+session. Any other `CODEX_HOME` (a `sessions` store linked into
+`~/.codex` included), `--cwd`, `--memory`, a
+permission, skills or approvals option (an empty `--skills=` included), a
+non-empty closed home or working directory, or a native tail refuses with
+exit 2. Preview with
+`hcn inspect codex --argv --mode headless-session --closed`.
 
 Preview the effective session spawn without a model call:
 
@@ -868,7 +913,10 @@ through a session send: use this op.
 In builds whose help lists `--memory`, `--no-memory` is the launch and
 session profile default. Claude renders
 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in the child environment, and Codex
-renders `--disable memories`. `inspect --argv` includes an `env:` diagnostic
+renders `--disable memories` on runs and on sessions (`codex app-server
+--disable memories`, fresh and resumed alike). A resumed Codex thread keeps
+the memory context it started with, and a Codex resume says so in a
+`divergence: memory = ...` stderr line. `inspect --argv` includes an `env:` diagnostic
 for descriptor environment settings. HCN stores no memory.
 
 `--memory` and config `memory: true` remove HCN's disable override; they

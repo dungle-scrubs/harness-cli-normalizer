@@ -1,6 +1,6 @@
 /** Session launch flags use the run renderers where verified (ADR 0016). */
 import { describe, expect, test } from "vitest";
-import { buildSessionArgv } from "../../src/interpretation/argv.js";
+import { buildSessionArgv, sessionResumeMemoryNote } from "../../src/interpretation/argv.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
 import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
@@ -181,6 +181,40 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
     expect(err.supported).toEqual(["claude", "pi"]);
   });
 
+  test("codex takes the system prompt but refuses a facet it declares nothing for", () => {
+    const argv = buildSessionArgv(codexCli, { sessionId: sid, systemPrompt: "be brief" });
+    const at = argv.indexOf("instructions=be brief");
+    expect(argv.slice(at - 1, at + 1)).toEqual(["-c", "instructions=be brief"]);
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, discovery: { skills: false } }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("discovery");
+    expect(err.facet).toBe("skills");
+    // Only harnesses that render the skills facet on a session, not every
+    // harness whose session takes some run spawn configuration.
+    expect(err.supported).toEqual(["claude", "pi"]);
+  });
+
+  test("only a harness that replays its start context notes memory on resume", () => {
+    expect(sessionResumeMemoryNote(codexCli, false, true)).toContain("memory = false");
+    expect(sessionResumeMemoryNote(codexCli, false, false)).toBeUndefined();
+    expect(sessionResumeMemoryNote(claudeCode, false, true)).toBeUndefined();
+    expect(sessionResumeMemoryNote(piCli, false, true)).toBeUndefined();
+    // A descriptor with no session grammar at all writes none either.
+    expect(
+      sessionResumeMemoryNote({ ...codexCli, sessionMode: null }, false, true),
+    ).toBeUndefined();
+  });
+
+  test("a facet only pi renders names only pi", () => {
+    const err = refuse(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, discovery: { instructionFiles: false } }),
+    );
+    expect(err.facet).toBe("instructionFiles");
+    expect(err.supported).toEqual(["pi"]);
+  });
+
   test("the skills facet refuses on antigravity, with the facet named", () => {
     const err = refuse(() =>
       buildSessionArgv(antigravityCli, { sessionId: sid, discovery: { skills: false } }),
@@ -266,4 +300,48 @@ describe("Pi RPC session flags", () => {
       expect(err.supported).toEqual(flags);
     });
   }
+});
+
+describe("buildSessionArgv memory (issue #577)", () => {
+  test("codex renders --disable memories for memory off, fresh and resumed alike", () => {
+    for (const isResume of [false, true]) {
+      expect(buildSessionArgv(codexCli, { sessionId: sid, isResume, memory: false })).toEqual([
+        "codex",
+        "app-server",
+        "--disable",
+        "memories",
+      ]);
+      expect(buildSessionArgv(codexCli, { sessionId: sid, isResume, memory: true })).toEqual([
+        "codex",
+        "app-server",
+      ]);
+    }
+  });
+
+  test("an env-only or empty memory rendering adds no argv token", () => {
+    const claude = buildSessionArgv(claudeCode, { sessionId: sid, memory: false });
+    expect(claude).toEqual(buildSessionArgv(claudeCode, { sessionId: sid }));
+    const pi = buildSessionArgv(piCli, { sessionId: sid, memory: false });
+    expect(pi).toEqual(buildSessionArgv(piCli, { sessionId: sid }));
+  });
+
+  test("a harness with no memory spec renders nothing; the CLI reports the divergence", () => {
+    expect(buildSessionArgv(antigravityCli, { sessionId: sid, memory: false })).toEqual(
+      buildSessionArgv(antigravityCli, { sessionId: sid }),
+    );
+  });
+
+  test("argv memory tokens on a session grammar that does not declare them refuse", () => {
+    const { memory: _declared, ...sessionMode } = codexCli.sessionMode ?? {};
+    const undeclared = { ...codexCli, sessionMode } as typeof codexCli;
+    const err = refuse(() => buildSessionArgv(undeclared, { sessionId: sid, memory: false }));
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("memory");
+    expect(err.supported).toContain("codex");
+    // Memory on renders no token, so it needs no declaration.
+    expect(buildSessionArgv(undeclared, { sessionId: sid, memory: true })).toEqual([
+      "codex",
+      "app-server",
+    ]);
+  });
 });

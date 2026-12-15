@@ -359,6 +359,57 @@ export interface JsonSettingsFragment {
   readonly value: JsonObject;
 }
 
+/** The verified closed launch of a session grammar. The CLI prepares the
+ * three paths (a closed copy of the native model catalog, an empty home,
+ * an empty working directory) and checks the dedicated home;
+ * interpretation renders the rest. The working directory is pinned
+ * because the harness discovers project resources (skills) under its
+ * cwd with no switch to exclude them. */
+export interface ClosedSessionMode {
+  /** Fixed switches the closed launch adds to the session argv. */
+  readonly flags: readonly string[];
+  /** The native model catalog, closed. `source` is the argv (after the
+   * binary) that prints the catalog the binary ships; `overrides` replace
+   * those fields on every catalog entry; `render` passes the closed copy's
+   * path. */
+  readonly catalog: {
+    readonly source: readonly string[];
+    readonly overrides: JsonObject;
+    /** Only a render that carries the path in argv: the catalog must be
+     * on the spawn line the preview prints. */
+    readonly render: Extract<OptionRender, { readonly kind: "config-kv" }>;
+  };
+  /** Environment variable that names the home directory the harness
+   * discovers user-level resources under (skills); the closed launch
+   * points it at an empty directory hcn owns. */
+  readonly homeEnv: string;
+  /** The harness's own state directory, which must be a dedicated one:
+   * `env` must be set, must not be the default `<home>/<defaultDir>`,
+   * and none of `forbidden` may exist in it, because those entries load
+   * with no switch to exclude them. */
+  readonly dedicatedHome: {
+    readonly env: string;
+    readonly defaultDir: string;
+    readonly forbidden: readonly string[];
+  };
+  /** Host-wide configuration the harness loads whatever its home
+   * variable and the working directory say: a system file, an
+   * administrator's managed file, managed preferences. Any of them can
+   * add servers, hooks or instructions that no closed switch removes, so
+   * a closed session refuses while one exists. Absolute paths; `{user}`
+   * stands for the operator's login name. hcn checks only whether each
+   * path exists and never reads one. */
+  readonly hostConfig: readonly string[];
+  /** macOS managed preferences the harness reads, by application domain
+   * and key: a closed session refuses while any key is forced, and when
+   * whether one is forced cannot be established. Only that Boolean is
+   * asked; no value is read. */
+  readonly managedPreferences?: {
+    readonly domain: string;
+    readonly keys: readonly string[];
+  };
+}
+
 export type OptionRender =
   /** `--flag <value>`; `extraFlags` are fixed companion tokens emitted
    *  before the value pair (claude's --system-prompt pairs with
@@ -688,6 +739,23 @@ export interface HarnessDescriptor {
      * through their own specs. When absent, an explicit selection refuses
      * before spawn; bare sessions keep native behavior. */
     readonly turnOptions?: "run";
+    /** Issue #577: the run memory rendering's argv tokens are valid on the
+     * session spawn (codex app-server takes `--disable memories`). When
+     * absent, a memory decision that renders argv tokens refuses before
+     * spawn instead of being dropped; an env-only rendering (claude) or
+     * an empty one (pi) needs no fact, because the session spawn carries
+     * the env overlay on every harness. */
+    readonly memory?: "run";
+    /** A resumed native thread keeps the memory context it recorded when
+     * it started (codex 0.177.3, verified live): the spawn's memory
+     * switch governs threads the session starts, not one it resumes. The
+     * CLI reports that on a resume instead of claiming the switch. */
+    readonly memoryOnResume?: "thread-start";
+    /** A closed text-only session (`hcn session --closed`): every built-in
+     * tool, MCP server, skill, hook, plugin, instruction file and web tool
+     * excluded, approvals never, a read-only sandbox. Absent means the
+     * harness has no verified closed launch and `--closed` refuses. */
+    readonly closed?: ClosedSessionMode;
     /** Native passthrough tokens after hcn's bare `--` are valid on the
      * session spawn argv, at the same placement the run grammar uses
      * (claude: appended after the session flags). Absent means every

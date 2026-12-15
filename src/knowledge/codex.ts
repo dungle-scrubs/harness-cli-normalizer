@@ -93,6 +93,138 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     turnEnd: { method: "turn/completed" },
     identityProbe: { command: "thread/start", responseIdField: "result.thread.id" },
     modelRender: { kind: "config-kv", flag: "-c", key: "model" },
+    // Issue #577, verified live 0.177.3: `codex app-server --disable
+    // memories` drops the "## Memory" developer section a plain
+    // app-server sends on thread/start. Resume renders the same argv; a
+    // resumed thread replays the context it started with, so memory off
+    // on resume keeps a memory-off thread memory-off and cannot strip a
+    // section an earlier memory-on start already recorded.
+    memory: "run",
+    memoryOnResume: "thread-start",
+    // Run turn options valid on the app-server grammar: the system prompt
+    // (`-c instructions=...`) replaces the built-in base instructions on
+    // a thread (verified live 0.177.3). Codex declares no discovery facet.
+    turnOptions: "run",
+    // Closed text-only session, verified live 0.177.3 against the model
+    // request itself (.evidence/codex-closed-session/): 0 callable and 0
+    // deferred tools, 0 skills, MCP servers, hooks, plugins and apps, no
+    // instruction file, approvals never, read-only sandbox.
+    // - The catalog makes the tools: `tool_mode: code_mode_only` adds the
+    //   `exec` code-mode tool and `multi_agent_version` the collaboration
+    //   tools; no feature switch removes them. `model_catalog_json`
+    //   replaces the remote catalog, so the closed copy of the bundled one
+    //   rules.
+    // - The global AGENTS.md in CODEX_HOME has no switch, and config.toml
+    //   and hooks.json can add servers and hooks by name: a dedicated
+    //   CODEX_HOME without them is required.
+    // - Skills under $HOME/.agents/skills stay injectable by `$name`
+    //   mention with the listing off; HOME points at an empty directory,
+    //   which stays empty with shell_snapshot off.
+    // - Skills under the cwd's project (.agents/skills) are discovered and
+    //   injectable the same way, with no switch; the closed launch runs in
+    //   an empty working directory hcn owns, where AGENTS.md, project
+    //   config and repo skills cannot exist (verified fresh and resumed).
+    // Memory is the memory dimension's switch (default off); a closed
+    // session refuses memory on.
+    closed: {
+      flags: [
+        ...[
+          "plugins",
+          "hooks",
+          "apps",
+          "shell_tool",
+          "unified_exec",
+          "image_generation",
+          "view_image",
+          "multi_agent",
+          "multi_agent_v2",
+          "sleep_tool",
+          "goals",
+          "browser_use",
+          "computer_use",
+          "tool_suggest",
+          "code_mode",
+          "code_mode_host",
+          "in_app_browser",
+          "default_mode_request_user_input",
+          "model_catalog_lookup",
+          "model_catalog_in_context",
+          // Startup otherwise runs the operator's login shell to snapshot
+          // its environment, which writes into the empty home.
+          "shell_snapshot",
+        ].flatMap((feature) => ["--disable", feature]),
+        "--enable",
+        "skip_host_skill_discovery",
+        ...[
+          'web_search="disabled"',
+          "project_doc_max_bytes=0",
+          "include_permissions_instructions=false",
+          "include_apps_instructions=false",
+          "include_collaboration_mode_instructions=false",
+          "include_environment_context=false",
+          "skills.include_instructions=false",
+          "skills.bundled.enabled=false",
+          "tools.experimental_request_user_input={enabled=false}",
+          'approval_policy="never"',
+          'sandbox_mode="read-only"',
+          // Repo skills are discovered from the cwd up to the nearest
+          // project root marker (.git by default), so a state directory
+          // inside a checkout would reach that checkout's .agents/skills.
+          // No markers make the empty cwd its own root (0.177.3,
+          // ext/skills/src/host_roots.rs find_project_root).
+          "project_root_markers=[]",
+        ].flatMap((setting) => ["-c", setting]),
+      ],
+      catalog: {
+        source: ["debug", "models", "--bundled"],
+        overrides: {
+          tool_mode: "direct",
+          multi_agent_version: "disabled",
+          experimental_supported_tools: [],
+          apply_patch_tool_type: null,
+          supports_search_tool: false,
+        },
+        render: { kind: "config-kv", flag: "-c", key: "model_catalog_json" },
+      },
+      homeEnv: "HOME",
+      // No closed resume: thread/resume replays the thread's recorded
+      // tools, instructions and developer context, compacted history and
+      // world state included (0.177.3), over the launch's switches, and no
+      // switch removes them, so --resume, --resume-last and a --session-id
+      // naming a thread in the dedicated home's active session store
+      // (CODEX_HOME/sessions) refuse beside --closed.
+      dedicatedHome: {
+        env: "CODEX_HOME",
+        defaultDir: ".codex",
+        forbidden: ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"],
+      },
+      // Layers Codex loads beside CODEX_HOME and the cwd (0.177.3,
+      // config/src/loader/mod.rs and loader/macos.rs): the system config
+      // and requirements, the legacy managed_config.toml it reads as
+      // requirements, and forced managed preferences in the
+      // com.openai.codex domain (keys config_toml_base64 and
+      // requirements_toml_base64), which a configuration profile installs
+      // under /Library/Managed Preferences, host-wide or per user.
+      // Requirements can carry hooks and config can carry mcp_servers or a
+      // model_instructions_file. A cloud config bundle an enterprise
+      // workspace pushes to the signed-in account is not on the host and
+      // is outside this check.
+      hostConfig: [
+        "/etc/codex/config.toml",
+        "/etc/codex/requirements.toml",
+        "/etc/codex/managed_config.toml",
+        "/Library/Managed Preferences/com.openai.codex.plist",
+        "/Library/Managed Preferences/{user}/com.openai.codex.plist",
+      ],
+      // Codex asks CFPreferencesAppValueIsForced for these two keys
+      // (loader/macos.rs), which answers for every forced source, a
+      // profile that forces them through the global domain included; the
+      // plists above are where a com.openai.codex profile lands.
+      managedPreferences: {
+        domain: "com.openai.codex",
+        keys: ["config_toml_base64", "requirements_toml_base64"],
+      },
+    },
   },
   output: {
     // exec --json emits item-level events (message granularity); a bare
@@ -168,8 +300,11 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     // ~/.codex/sessions/YYYY/MM/DD/rollout-<stamp>-<threadId>.jsonl - the
     // date/stamp components need a store scan, so the template names the
     // sessions root; the execution layer resolves the rollout file.
-    template: "{home}/.codex/sessions",
+    // CODEX_HOME relocates the whole state directory, sessions included.
+    template: "{root}",
     cwdSlug: "verbatim",
+    rootEnv: [{ name: "CODEX_HOME", suffix: "sessions" }],
+    defaultRoot: "{home}/.codex/sessions",
   },
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live

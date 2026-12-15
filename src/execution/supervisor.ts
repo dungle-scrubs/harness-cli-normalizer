@@ -63,6 +63,27 @@ export function superviseTermination(
   };
 }
 
+/** After a child exits: let its output drain naturally (exit can precede the
+ * final bytes reaching the read buffer), give pipes a grandchild holds open
+ * KILL_GRACE_MS, then dispose the output. Resolves whether the drains finished
+ * before that bound. */
+export async function drainThenDispose(
+  clock: Clock,
+  child: { readonly disposeOutput: () => void },
+  drains: readonly Promise<unknown>[],
+): Promise<boolean> {
+  let drainTimer: TimerHandle | undefined;
+  const drained = await Promise.race([
+    Promise.all(drains).then(() => true),
+    new Promise<boolean>((resolve) => {
+      drainTimer = clock.setTimeout(() => resolve(false), KILL_GRACE_MS);
+    }),
+  ]);
+  if (drainTimer !== undefined) clock.clearTimeout(drainTimer);
+  child.disposeOutput();
+  return drained;
+}
+
 /** Bounded unmatched stderr: a rolling tail plus the first Error headline
  * (at most 512 characters), so long stacks cannot erase the crash reason. */
 export class StderrTail {

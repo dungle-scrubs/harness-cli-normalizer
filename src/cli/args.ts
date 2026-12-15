@@ -560,6 +560,7 @@ export const parseCommonFlags = (
     nativeSettings?: boolean;
     nativeSettingsFingerprint?: boolean;
     nativeApprovals?: boolean;
+    closed?: boolean;
   } = {},
 ): ReturnType<typeof parseArgs> => {
   // The separator itself never reaches parseArgs: passthrough tokens may
@@ -615,6 +616,7 @@ export const parseCommonFlags = (
       models: { type: "boolean" as const },
       ...(opts.nativeSettings ? { "native-settings": { type: "boolean" as const } } : {}),
       ...(opts.nativeApprovals ? { "native-approvals": { type: "boolean" as const } } : {}),
+      ...(opts.closed ? { closed: { type: "boolean" as const } } : {}),
       ...(opts.nativeSettingsFingerprint
         ? { "native-settings-fingerprint": { type: "string" as const } }
         : {}),

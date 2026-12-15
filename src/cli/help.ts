@@ -408,10 +408,29 @@ ${DENIAL_COUNT_HELP}
                             remove hcn's memory-off override
   --no-memory               Disable persistent memory (DEFAULT; claude
                             spawns with CLAUDE_CODE_DISABLE_AUTO_MEMORY=1,
+                            codex spawns app-server --disable memories,
                             pi has no built-in memory)
   --system-prompt <text>    Replace the system prompt for the whole session
-                            (claude and pi). Claude also excludes dynamic
-                            sections. Empty prompts refuse exit 2
+                            (claude, pi and codex). Claude also excludes
+                            dynamic sections. Empty prompts refuse exit 2
+  --closed                  Closed text-only session (codex): no tools, MCP
+                            servers, skills, hooks, plugins, instruction
+                            files, memory or web search; approvals never;
+                            read-only sandbox. Needs CODEX_HOME set to a
+                            dedicated directory (not ~/.codex) holding no
+                            AGENTS.md, AGENTS.override.md, config.toml or
+                            hooks.json and signed in with an account that has
+                            no workspace-managed configuration, on a host with
+                            no /etc/codex config, requirements or
+                            managed_config.toml and no forced com.openai.codex
+                            managed preferences. Runs codex with HOME and the
+                            cwd at empty directories under hcn's state directory
+                            and a closed copy of \`codex debug models
+                            --bundled\`. Always a fresh thread: refuses
+                            --resume, --resume-last and a --session-id naming
+                            a thread in CODEX_HOME/sessions, as well as --cwd,
+                            --memory, permission, skills and approvals
+                            options and a native tail (exit 2)
   --append-system-prompt <text>
                             Append text to the session prompt (claude and pi)
   --no-instruction-files    Disable instruction file discovery (pi)
@@ -502,6 +521,9 @@ Options:
                             --append-system-prompt, --no-skills, --no-extensions,
                             --timeout and the session switches after --.
                             Pi also accepts --no-instruction-files.
+                            Codex session --argv accepts --system-prompt,
+                            --timeout and --closed (argv preview only; the
+                            env line shows the closed HOME and CODEX_HOME).
                             hcn validates the timeout but never forwards it.
   --prompt <text>           Prompt for argv preview
   --prompt-file <path|->    Read prompt from file

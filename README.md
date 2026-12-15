@@ -223,8 +223,11 @@ takes the run spawn configuration - `--system-prompt`,
 `--append-system-prompt`, `--no-extensions`, `--no-skills`, `--timeout`
 (whole-session wall clock) and native args after `--` - with the same
 meaning and validation as `hcn run`, so a long tool-using run moves to a
-live session unchanged except that the prompt arrives as a `send` op;
-other session harnesses refuse those flags (exit 2). Sessions work
+live session unchanged except that the prompt arrives as a `send` op.
+Pi sessions take both prompt flags, the discovery flags and a limited
+native tail; Codex sessions take `--system-prompt`, and `--closed` gives a
+closed text-only Codex session; other session harnesses refuse those
+flags (exit 2). Sessions work
 with Claude Code, Codex, pi, Cursor, and Antigravity CLI. Cursor sessions run the SDK
 in hcn's worker: a busy send is rejected by the SDK (no queue), `interrupt` is best-effort
 cancellation, and the session surface takes no access options, so a Cursor session runs at

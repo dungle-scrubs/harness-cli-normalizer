@@ -56,7 +56,7 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--skills <a,b>` | `skills` | Skill allowlist; claude, pi and codex (pi strict via --skill, claude via --settings skillOverrides, codex via -c skills.config) |
 | `--timeout <seconds>` | `timeoutSeconds` | Wall-clock budget (hcn-enforced; 0 disables; no default; config key `timeout`). On a run it bounds the turn; on a session it bounds the whole session - see [Machine session](#machine-session) |
 | `--questions <ask\|assume\|none>` | `questions` | Which preamble hcn injects: `ask` lets the worker ask when blocked (DEFAULT), `assume` tells it never to ask and to state its assumption, `none` injects nothing. See [Question escalation](#question-escalation) |
-| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
+| `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). Claude, Pi and Codex sessions accept this flag. Other sessions refuse exit 2 |
 | `--append-system-prompt <text>` | `appendSystemPrompt` | Append to built-in prompt (claude, pi only). Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
 | `--extension <path>` | `extensions` | Load this extension file for the turn (pi only; absolute path to a regular file; repeatable; loads even with `--no-extensions`; allowed beside `--native-settings-fingerprint`) |
 | `--access <read\|write>` | `access` | Native permission preset. Claude write selects `acceptEdits` plus strict sandbox settings; Cursor write is unconfined. See [Access presets](#access-presets) for mappings and limits. Antigravity refuses. Mutually exclusive with `--tools` or `--exclude-tools`, and with `--sandbox` on Codex. No default. |
@@ -780,8 +780,15 @@ stopped rather than risking a silent hang).
 
 Sessions resolve the memory dimension at spawn - default off, same as
 runs (`--memory` / `--no-memory`, config `memory` in both tiers;
-claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, pi has no
-built-in memory).
+claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, codex spawns
+`codex app-server --disable memories`, pi has no built-in memory). The
+preview, a fresh launch and a resume carry the same switch. A resumed codex
+thread replays the context it started with: memory off keeps a memory-off
+thread memory-off, but cannot remove a memory section that an earlier
+memory-on start already recorded. A codex resume (launch or preview) says
+so on stderr: `divergence: memory = <value> applies to threads codex
+starts; a resumed codex thread keeps the memory context it recorded when it
+started`.
 
 `--json` is the same session for a program instead of a human: NDJSON events
 on stdout, NDJSON commands on stdin, for a consumer that owns its own input
@@ -998,7 +1005,7 @@ and native passthrough after `--`, appended verbatim to the session argv
 (wrong-harness flags there fail in the harness itself and surface as
 native errors, never as hcn refusals). Pi sessions accept the prompt and discovery flags
 plus a limited native tail (see [Session permission controls](#session-permission-controls)).
-Codex, cursor and antigravity refuse these options before spawn with exit 2. A
+Codex sessions accept `--system-prompt` (`-c instructions=`, the run rendering, live-verified 0.177.3) and refuse the rest. Cursor and antigravity refuse these options before spawn with exit 2. A
 host moving a `hcn run claude` research command to a session keeps the
 whole flag line and changes only how the prompt arrives:
 
@@ -1559,7 +1566,7 @@ controls below where supported. The question mode renders nothing in argv. Curso
 report the difference on stderr.
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,
-`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. The preview
+`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. The preview
 validates `--timeout` in whole seconds (0 disables it). hcn owns the timer,
 so the timeout never appears in the native argv. These extra options apply
 only to plain `--argv`. Session `--runtime` requires an explicit `--resume <id>`.
@@ -1597,6 +1604,80 @@ before the separator. hcn sets `--mode rpc` and `--session-id`. Repeat the same
 options with `--resume <id>` to reopen a saved session. Other native arguments
 refuse before spawn with exit 2. Use `hcn inspect pi --argv --mode headless-session`
 with the same options to preview the launch.
+
+For a text-only Codex session, use `--closed`. Codex 0.177.3 then sent the
+model no tools (callable or deferred), MCP servers, skills, hooks, plugins,
+apps, instruction files or memory; approvals were `never` and the sandbox
+read-only. A `$name` skill mention was not expanded. Evidence:
+`.evidence/codex-closed-session/verification.md`.
+
+```sh
+CODEX_HOME=/path/to/dedicated-codex-home \
+  hcn session codex --json --closed --system-prompt 'Text' --model gpt-6.2-sol
+```
+
+The closed launch needs things no switch provides:
+
+- `CODEX_HOME` names a dedicated directory, signed in once with
+  `CODEX_HOME=<dir> codex login`. It is not `~/.codex`, and it holds no
+  `AGENTS.md`, `AGENTS.override.md`, `config.toml` or `hooks.json`. Codex loads
+  the home `AGENTS.md` with no switch, and `config.toml` and `hooks.json` add
+  MCP servers and hooks by name. Otherwise the launch refuses with exit 2.
+- The host holds no system or managed Codex settings: none of
+  `/etc/codex/config.toml`, `/etc/codex/requirements.toml`, the legacy
+  `/etc/codex/managed_config.toml`, or a `com.openai.codex` managed
+  preferences file (`/Library/Managed Preferences/com.openai.codex.plist`,
+  or the same file under `/Library/Managed Preferences/<user>/`), and macOS
+  forces neither `config_toml_base64` nor `requirements_toml_base64` for
+  `com.openai.codex`. hcn asks that the way Codex does, with Core
+  Foundation's `CFPreferencesAppValueIsForced`, which answers for every
+  forced source, a profile forcing them through the global domain included.
+  Codex loads these whatever `CODEX_HOME` and the working directory say, and
+  they can add MCP servers, hooks or an instructions file that no closed
+  switch removes. While one exists or is forced, or a check fails for any
+  reason but absence, the preview and the launch refuse with exit 2 naming
+  option `closed` and the path or key, before any Codex process runs. hcn
+  checks only whether each path exists and whether each key is forced; it
+  never reads a file or a preference value. A cloud config bundle that an enterprise workspace pushes to the
+  signed-in account is not on the host, and this check cannot see it: sign
+  the dedicated home in with an account that has no workspace-managed
+  configuration.
+- `HOME` points at an empty directory under hcn's state directory
+  (`<state>/closed-session/codex/home`): Codex expands `$name` mentions of
+  skills under `$HOME/.agents/skills` even with the skill list off.
+- The working directory is another empty directory there
+  (`<state>/closed-session/codex/work`): Codex discovers and expands a
+  project's `.agents/skills` from its cwd up to the nearest `.git`, with no
+  switch to turn that off. `-c project_root_markers=[]` makes the empty cwd
+  its own root, so a state directory inside a checkout reaches none of the
+  checkout's skills. `--cwd` refuses beside `--closed`. Both directories must be empty at
+  launch; an entry left in either refuses with exit 2. The state directory
+  must not overlap the dedicated home, and the dedicated home's `sessions`
+  store must not link into `~/.codex`.
+- The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
+  not from feature switches. hcn writes a closed copy of
+  `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`
+  on every launch and passes it as `model_catalog_json`, which replaces the
+  remote catalog. hcn writes nothing into the dedicated home.
+
+`--closed` sets memory off, whatever hcn's config files say, and refuses
+`--memory`, `--cwd`, the permission options, `--skills` (an empty `--skills=`
+included), `--native-approvals` and a native tail. A closed session always
+starts a fresh thread: `--resume`, `--resume-last`, and a `--session-id` that
+names a thread in the dedicated home's active session store
+(`CODEX_HOME/sessions`, the store a resume reads) each refuse with exit 2
+naming option `closed`, at launch and (for the two resume flags) in the
+preview. Codex replays a resumed thread's record over the launch's switches:
+its tools, its instructions and developer context, compacted history and
+recorded world state included (verified with Codex 0.177.3), and no switch
+removes them. A caller that keeps a conversation going across closed
+sessions sends the earlier exchanges itself. Any other `--session-id` starts
+a fresh thread: the id is the caller's handle for the session, and Codex
+mints the thread's own id, which the `identity` event reports. `--system-prompt` replaces Codex's
+built-in instructions; without it the session keeps them. Preview with
+`hcn inspect codex --argv --mode headless-session --closed`; its `cwd:` and
+`env:` lines show the directories. The read-only sandbox does not confine the
+network, and the dedicated home still records Codex's own session state.
 
 Claude uses the existing `--allowedTools` grant and `--disallowedTools`
 complement of the descriptor's known built-ins. New native tools outside that

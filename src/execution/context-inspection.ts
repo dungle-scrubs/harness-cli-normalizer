@@ -10,7 +10,7 @@ export type { ContextInspection } from "../interpretation/context-inspection.js"
 
 import type { RunnerDeps, SpawnedProcess, TimerHandle } from "./deps.js";
 import { LineBuffer } from "./lines.js";
-import { KILL_GRACE_MS, superviseTermination } from "./supervisor.js";
+import { drainThenDispose, KILL_GRACE_MS, superviseTermination } from "./supervisor.js";
 
 export interface ContextInspectionOptions {
   /** Already validated, executable-bound ephemeral argv. The CLI adapter owns
@@ -153,18 +153,7 @@ export async function inspectContext(
       finish({ status: "unavailable", reason: "transport" });
     termination.settle();
     if (disposalTimer !== undefined) deps.clock.clearTimeout(disposalTimer);
-    // Exit can precede the final bytes reaching the runtime's read buffer.
-    // Drain naturally first; inherited pipes get a bounded disposal fallback.
-    let drainTimer: TimerHandle | undefined;
-    const drained = await Promise.race([
-      Promise.all([stdout, stderr]).then(() => true),
-      new Promise<boolean>((resolve) => {
-        drainTimer = deps.clock.setTimeout(() => resolve(false), KILL_GRACE_MS);
-      }),
-    ]);
-    if (drainTimer !== undefined) deps.clock.clearTimeout(drainTimer);
-    child.disposeOutput();
-    stopped.resolve(drained);
+    stopped.resolve(await drainThenDispose(deps.clock, child, [stdout, stderr]));
   });
   write(probe.initial);
   // Abort can arrive during spawn or listener registration.

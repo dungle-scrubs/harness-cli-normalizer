@@ -29,6 +29,7 @@ import {
   type SessionControlsCapability,
   sessionControlsOf,
 } from "../interpretation/capabilities.js";
+import { type ClosedSessionPaths, closedSessionEnv } from "../interpretation/closed-session.js";
 import { cursorSdkSettingSources } from "../interpretation/cursor-sdk.js";
 import { overflowIsEcho } from "../interpretation/overflow.js";
 import { composeEscalatedPrompt, type QuestionMode } from "../interpretation/question.js";
@@ -242,11 +243,16 @@ export interface OpenSessionOptions extends SessionPermissionOptions {
   /** Persistent-memory dimension (ratified 2026-08-26): the session spawn
    * honors it the way a one-shot launch does - false renders the
    * descriptor's disable (claude: CLAUDE_CODE_DISABLE_AUTO_MEMORY env var;
+   * codex: `--disable memories` on the app-server argv, issue #577;
    * pi: nothing, no built-in memory). Undefined means the caller made no
    * memory decision; openSession adds no env overlay then. Resumed
    * sessions get it too - it is a spawn property, not a turn option, so
    * the launch-only rule never silently re-enables memory on a session. */
   readonly memory?: boolean;
+  /** A closed text-only session, with the paths the CLI prepared:
+   * buildSessionArgv renders the closed launch and the spawn env carries
+   * the empty home and the dedicated state directory. */
+  readonly closed?: ClosedSessionPaths;
   /** The host's own version, reported to harnesses that ask at session
    * open (codex app-server's initialize handshake carries clientInfo). */
   readonly clientVersion?: string;
@@ -394,6 +400,8 @@ export const openSession = (
     ...(opts.agent !== undefined ? { agent: opts.agent } : {}),
     ...(opts.contextWindow !== undefined ? { contextWindow: opts.contextWindow } : {}),
     ...(opts.isResume !== undefined ? { isResume: opts.isResume } : {}),
+    ...(opts.memory !== undefined ? { memory: opts.memory } : {}),
+    ...(opts.closed !== undefined ? { closed: { catalog: opts.closed.catalog } } : {}),
     ...(opts.skills !== undefined ? { skills: opts.skills } : {}),
     ...(opts.tools !== undefined ? { tools: opts.tools } : {}),
     ...(opts.excludeTools !== undefined ? { excludeTools: opts.excludeTools } : {}),
@@ -425,8 +433,12 @@ export const openSession = (
 
   // Descriptor-derived spawn env (claude's memory disable) - same merge
   // rule as streamTurn: rendered at spawn, reported in the open log line.
-  const turnEnv =
-    opts.memory !== undefined ? buildTurnEnv(h, { memory: opts.memory }, "launch") : {};
+  // The closed launch's env (an empty home, the dedicated state directory)
+  // overlays last: nothing may point the child back at the operator's own.
+  const turnEnv = {
+    ...(opts.memory !== undefined ? buildTurnEnv(h, { memory: opts.memory }, "launch") : {}),
+    ...(opts.closed !== undefined ? closedSessionEnv(h, opts.closed) : {}),
+  };
   const envKeys = Object.keys(turnEnv).length > 0 ? Object.keys(turnEnv) : undefined;
 
   let proc: SpawnedProcess;

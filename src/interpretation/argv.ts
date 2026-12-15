@@ -6,6 +6,7 @@
  */
 import type {
   AccessValue,
+  DiscoveryFacet,
   HarnessDescriptor,
   JsonSettingsFragment,
   StreamingGranularity,
@@ -13,6 +14,7 @@ import type {
 import { DISCOVERY_FACETS } from "../knowledge/descriptor.js";
 import type { NativeSettingsSnapshot } from "../knowledge/native-settings.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
+import { type ClosedSessionPaths, renderClosedSession } from "./closed-session.js";
 import { hintFor } from "./hints.js";
 import { renderArgvParts, renderInlineSettings } from "./inline-settings.js";
 import { assertIsolationCombination } from "./isolation.js";
@@ -668,7 +670,100 @@ export interface SessionOptions extends SessionPermissionOptions {
    * sessionMode.passthrough declares the placement accepts them; a
    * harness without the fact refuses before spawn, never drops the tail. */
   readonly passthrough?: readonly string[];
+  /** Issue #577: the persistent-memory decision, rendered onto the session
+   * spawn argv through the one owner a one-shot launch uses. Only argv
+   * tokens render here; an env rendering rides the spawn env overlay
+   * (buildTurnEnv). Undefined, or a harness with no memory spec, renders
+   * nothing: the CLI reports that divergence. A harness whose memory
+   * renders argv tokens but whose session grammar does not declare
+   * sessionMode.memory refuses before spawn. */
+  readonly memory?: boolean;
+  /** A closed text-only session: the descriptor's verified closed launch
+   * with the catalog copy the CLI prepared. Refuses on a harness with no
+   * closed launch, with memory on, with a native tail, and with any
+   * permission, skills or approvals option, which the closed launch
+   * already decides. */
+  readonly closed?: Pick<ClosedSessionPaths, "catalog">;
 }
+
+/** The options a closed launch decides itself; naming one beside it refuses. */
+const CLOSED_EXCLUSIVE: ReadonlyArray<{
+  readonly present: (opts: Partial<SessionOptions>) => boolean;
+  readonly flag: string;
+}> = [
+  { present: (o) => o.memory === true, flag: "--memory" },
+  { present: (o) => (o.passthrough ?? []).length > 0, flag: "a native tail after --" },
+  { present: (o) => o.tools !== undefined, flag: "--tools" },
+  { present: (o) => o.excludeTools !== undefined, flag: "--exclude-tools" },
+  { present: (o) => o.access !== undefined, flag: "--access" },
+  { present: (o) => o.autonomy !== undefined, flag: "--autonomy" },
+  { present: (o) => o.discovery !== undefined, flag: "a discovery facet" },
+  { present: (o) => o.skills !== undefined, flag: "--skills" },
+  { present: (o) => o.nativeApprovals === true, flag: "--native-approvals" },
+];
+
+/** Refuses an option a closed launch decides itself. The launch and the
+ * preview run it first for a native tail and --native-approvals, so each
+ * names --closed before that option is validated, and the launch runs it
+ * again while building the argv. */
+export const assertNothingBesideClosed = (
+  h: HarnessDescriptor,
+  opts: Partial<SessionOptions>,
+): void => {
+  const conflict = CLOSED_EXCLUSIVE.find((c) => c.present(opts));
+  if (conflict === undefined) return;
+  throw new ArgvRefusalError({
+    issue: "mutually-exclusive-options",
+    harness: h.name,
+    option: "closed",
+    supported: ["--closed alone, or the option without --closed"],
+    detail: `--closed decides ${conflict.flag} itself`,
+  });
+};
+
+const renderSessionClosed = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
+  if (opts.closed === undefined) return [];
+  assertNothingBesideClosed(h, opts);
+  return renderClosedSession(h, opts.closed);
+};
+
+/** Issue #577: the memory decision's argv share on a session spawn. */
+/** Issue #577: the memory switch governs threads a session starts. On a
+ * harness whose resumed thread replays the context it started with, a
+ * resume reports that instead of claiming the switch; else undefined. */
+export const sessionResumeMemoryNote = (
+  h: HarnessDescriptor,
+  memory: boolean,
+  isResume: boolean,
+): string | undefined =>
+  isResume && h.sessionMode?.memoryOnResume === "thread-start"
+    ? `memory = ${memory} applies to threads ${h.name} starts; a resumed ${h.name} thread keeps the memory context it recorded when it started`
+    : undefined;
+
+const renderSessionMemory = (
+  h: HarnessDescriptor,
+  memory: boolean | undefined,
+): { readonly tokens: readonly string[]; readonly settings: readonly JsonSettingsFragment[] } => {
+  if (memory === undefined || h.turnOptions.memory === undefined) {
+    return { tokens: [], settings: [] };
+  }
+  const rendered = renderTurnOptions(h, { prompt: "", memory }, "resume");
+  if (rendered.tokens.length === 0 && rendered.settings.length === 0) {
+    return { tokens: [], settings: [] };
+  }
+  if (h.sessionMode?.memory !== "run") {
+    throw new ArgvRefusalError({
+      issue: "unsupported-option",
+      harness: h.name,
+      option: "memory",
+      supported: Object.values(defaultDescriptors())
+        .filter((d) => d.sessionMode?.memory === "run")
+        .map((d) => d.name),
+      detail: "the session grammar declares no memory rendering",
+    });
+  }
+  return { tokens: rendered.tokens, settings: rendered.settings };
+};
 
 /** Select the first explicit dimension for an unsupported-session refusal. */
 const SESSION_PERMISSION_DIMENSIONS: ReadonlyArray<{
@@ -688,10 +783,26 @@ const sessionPermissionHarnesses = (): readonly string[] =>
     .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.permissions === "run")
     .map((d) => d.name);
 
-/** The same, for the run spawn configuration a session grammar accepts. */
-const sessionSpawnConfigHarnesses = (): readonly string[] =>
+/** One spawn configuration option a session names: a prompt, or one
+ * discovery facet. */
+type SpawnSelection =
+  | { readonly option: "systemPrompt" | "appendSystemPrompt" }
+  | { readonly option: "discovery"; readonly facet: DiscoveryFacet };
+
+/** Whether a harness's session grammar takes one spawn configuration
+ * option: the run grammar rides the session, and the harness declares that
+ * option (or that discovery facet) at all. */
+const sessionTakesSpawnOption = (h: HarnessDescriptor, selection: SpawnSelection): boolean => {
+  if (h.sessionMode?.turnOptions !== "run") return false;
+  if (selection.option !== "discovery") return h.turnOptions[selection.option] !== undefined;
+  const spec = h.turnOptions.discovery;
+  return spec?.kind === "discovery" && spec.facets[selection.facet] !== undefined;
+};
+
+/** The same, for one spawn configuration option a session grammar accepts. */
+const sessionSpawnConfigHarnesses = (selection: SpawnSelection): readonly string[] =>
   Object.values(defaultDescriptors())
-    .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.turnOptions === "run")
+    .filter((d): d is HarnessDescriptor => d !== undefined && sessionTakesSpawnOption(d, selection))
     .map((d) => d.name);
 
 /** The same, for a native passthrough tail on a session spawn. */
@@ -819,27 +930,25 @@ const renderSessionSpawnConfig = (
           ...(facets.extensions !== undefined ? { extensions: facets.extensions } : {}),
           ...(facets.skills !== undefined ? { skills: facets.skills } : {}),
         } as DiscoveryOptions);
-  const spawnFacet = spawnFacets === undefined ? undefined : DISCOVERY_FACETS.find(present);
-  const nothingSelected =
-    opts.systemPrompt === undefined &&
-    opts.appendSystemPrompt === undefined &&
-    (spawnFacets === undefined || Object.keys(spawnFacets).length === 0);
-  if (nothingSelected) return { tokens: [], settings: [] };
-  if (h.sessionMode?.turnOptions !== "run") {
-    const supported = sessionSpawnConfigHarnesses();
+  const selected: readonly SpawnSelection[] = [
+    ...(opts.systemPrompt !== undefined ? [{ option: "systemPrompt" as const }] : []),
+    ...(opts.appendSystemPrompt !== undefined ? [{ option: "appendSystemPrompt" as const }] : []),
+    ...DISCOVERY_FACETS.filter(present).map((facet) => ({ option: "discovery" as const, facet })),
+  ];
+  if (selected.length === 0) return { tokens: [], settings: [] };
+  const refused = selected.find((selection) => !sessionTakesSpawnOption(h, selection));
+  if (refused !== undefined) {
+    const supported = sessionSpawnConfigHarnesses(refused);
     throw new ArgvRefusalError({
       issue: "unsupported-option",
       harness: h.name,
-      option:
-        opts.systemPrompt !== undefined
-          ? "systemPrompt"
-          : opts.appendSystemPrompt !== undefined
-            ? "appendSystemPrompt"
-            : "discovery",
-      ...(spawnFacet === undefined ? {} : { facet: spawnFacet }),
+      option: refused.option,
+      ...(refused.option === "discovery" ? { facet: refused.facet } : {}),
       supported,
       detail:
-        "the session grammar is not the run grammar; the spawn configuration a one-shot turn takes refuses here",
+        h.sessionMode?.turnOptions === "run"
+          ? "the session takes the run spawn configuration, but this harness declares no rendering for this option"
+          : "the session grammar is not the run grammar; the spawn configuration a one-shot turn takes refuses here",
       hint:
         supported.length > 0
           ? `route the spawn configuration to ${supported.join(" or ")} sessions, or drop the option`
@@ -875,6 +984,9 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
     });
   }
   refuseUnusableSessionId(h, opts.sessionId);
+  // The closed launch refuses first: a harness without one, or an option
+  // it decides itself, never reaches a partial render.
+  const closedTokens = renderSessionClosed(h, opts);
   // Issue #457 / #521: the setting-source selection validates here too, so
   // a refused value never reaches the session grammar. On the SDK session
   // grammar below the valid selection does not render argv - the worker's
@@ -905,6 +1017,7 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // here too: only a session grammar that IS the run grammar accepts it.
   const permissions = renderSessionPermissions(h, opts);
   const spawnConfig = renderSessionSpawnConfig(h, opts);
+  const memoryParts = renderSessionMemory(h, opts.memory);
   const skillParts = opts.skills === undefined ? undefined : renderSkillsSelection(h, opts.skills);
   // Read lazily: a malformed descriptor whose sessionMode lacks controls
   // must still reach the session-input contract refusal, not crash here
@@ -1045,6 +1158,11 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // spawn, beside the other spawn properties.
   argv.push(...permissions.tokens);
   settings.push(...permissions.settings);
+  // Issue #577: memory off rides the session spawn on preview, launch and
+  // resume alike, through the same render a one-shot launch uses.
+  argv.push(...memoryParts.tokens);
+  settings.push(...memoryParts.settings);
+  argv.push(...closedTokens);
   // issue #332: the skills allowlist renders through the one owner a
   // launch argv uses (renderSkillsSelection, run above so an SDK session
   // refuses through it too) - a null-skills harness refuses before spawn

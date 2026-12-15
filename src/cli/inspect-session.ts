@@ -1,5 +1,15 @@
 import { redactArgv } from "../execution/stream-turn.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import {
+  assertNothingBesideClosed,
+  buildSessionArgv,
+  buildTurnEnv,
+  sessionResumeMemoryNote,
+} from "../interpretation/argv.js";
+import {
+  assertClosedFlagsAlone,
+  assertClosedFresh,
+  closedSessionEnv,
+} from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
@@ -13,6 +23,7 @@ import {
   resumeIdOf,
   splitPassthrough,
 } from "./args.js";
+import { closedSessionPaths } from "./closed-session.js";
 import { ConfigError, loadProjectConfig, loadUserConfig } from "./config.js";
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
@@ -55,6 +66,9 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   // supervision and prompt wording, never the native argv; accepting it
   // lets a caller preview exactly the command line it launches.
   "questions",
+  // A closed text-only session (codex): the preview renders the same
+  // closed launch, catalog path and env the launch spawns with.
+  "closed",
 ]);
 
 // ADR 0016 launch options apply only to plain previews of run-style sessions.
@@ -77,7 +91,13 @@ export async function inspectSessionRuntime(
 ): Promise<boolean> {
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true });
+    // --native-approvals parses here only so a closed preview can name
+    // --closed when refusing it; every preview refuses it below.
+    parsed = parseCommonFlags(args, {
+      nativeSettingsFingerprint: true,
+      closed: true,
+      nativeApprovals: true,
+    });
   } catch (error) {
     refuse(
       {
@@ -99,6 +119,40 @@ export async function inspectSessionRuntime(
   const allowSpawn = !wantRuntime && harness.sessionMode?.turnOptions === "run";
   const allowTail = !wantRuntime && harness.sessionMode?.passthrough === "after-argv";
   const { passthrough } = splitPassthrough(args);
+  // The closed launch's own refusals come first, so each names --closed: it
+  // decides the working directory and skills itself, and the runtime
+  // inspection, which spawns the harness, cannot run a closed launch (the
+  // catalog copy only a session launch produces): its preview is argv-only.
+  if (values.closed === true) {
+    try {
+      assertClosedFlagsAlone(harness, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+      assertClosedFresh(harness, {
+        resume: values.resume !== undefined,
+        resumeLast: values["resume-last"] === true,
+      });
+      assertNothingBesideClosed(harness, {
+        passthrough,
+        ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
+      });
+      if (wantRuntime) {
+        throw new ArgvRefusalError({
+          issue: "mutually-exclusive-options",
+          harness: harness.name,
+          option: "closed",
+          supported: ["--closed with --argv"],
+          detail:
+            "the runtime inspection spawns the harness, and a closed launch spawns only from hcn session",
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof ArgvRefusalError)) throw error;
+      refuse(refusalOf(error), wantJson);
+      return true;
+    }
+  }
   const unsupported = Object.keys(values).filter(
     (key) =>
       !SESSION_PREVIEW_OPTIONS.has(key) && !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
@@ -172,7 +226,19 @@ export async function inspectSessionRuntime(
       project: projectConfig?.toolMap,
     });
     const toolMap = Object.keys(mergedToolMap).length > 0 ? mergedToolMap : undefined;
+    const resolved = resolveSessionMemory(
+      memoryFlagOf(values),
+      { project: projectConfig, user: userConfig },
+      { closed: values.closed === true },
+    );
+    // The closed preview renders the launch's paths without producing the
+    // catalog copy, after the same dedicated-home check the launch runs.
+    const closed = values.closed === true ? closedSessionPaths(harness) : undefined;
+    // Issue #577: the preview renders the memory decision onto the argv
+    // exactly as the launch does (codex: --disable memories).
     const argv = buildSessionArgv(harness, {
+      memory: resolved.memory,
+      ...(closed !== undefined ? { closed: { catalog: closed.catalog } } : {}),
       sessionId,
       isResume,
       model: typeof values.model === "string" ? values.model : undefined,
@@ -184,16 +250,13 @@ export async function inspectSessionRuntime(
       ...spawn,
       ...(toolMap === undefined ? {} : { toolMap }),
     });
-    const resolved = resolveSessionMemory(memoryFlagOf(values), {
-      project: projectConfig,
-      user: userConfig,
-    });
     // Only the profile default may fall back to native memory settings.
     const useNativeMemory =
       !wantRuntime && resolved.tier === "profile" && harness.turnOptions.memory === undefined;
-    const turnEnv = useNativeMemory
-      ? {}
-      : buildTurnEnv(harness, { memory: resolved.memory }, "launch");
+    const turnEnv = {
+      ...(useNativeMemory ? {} : buildTurnEnv(harness, { memory: resolved.memory }, "launch")),
+      ...(closed !== undefined ? closedSessionEnv(harness, closed) : {}),
+    };
     const launchEnv = resolveLaunchEnvironment(harness, userConfig, process.env);
     writeProvenance(harness.name, launchEnv.provenance, []);
     if (!useNativeMemory) {
@@ -203,6 +266,11 @@ export async function inspectSessionRuntime(
         `divergence: profile "memory" not expressible on ${harness.name}; harness default applies\n`,
       );
     }
+    const resumeMemory = useNativeMemory
+      ? undefined
+      : sessionResumeMemoryNote(harness, resolved.memory, isResume);
+    if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
+    if (closed !== undefined) process.stderr.write(`cwd: ${closed.work}\n`);
     if (Object.keys(turnEnv).length > 0) {
       process.stderr.write(
         `env: ${Object.entries(turnEnv)

@@ -5,7 +5,20 @@ import type { FailureSummary } from "../execution/failure.js";
 import { nodeRunnerDeps } from "../execution/node-deps.js";
 import type { OpenSessionOptions } from "../execution/open-session.js";
 import { openSession } from "../execution/open-session.js";
-import { buildSessionArgv, buildTurnEnv } from "../interpretation/argv.js";
+import {
+  assertNothingBesideClosed,
+  buildSessionArgv,
+  buildTurnEnv,
+  sessionResumeMemoryNote,
+} from "../interpretation/argv.js";
+import {
+  assertClosedFlagsAlone,
+  assertClosedFresh,
+  type ClosedSessionPaths,
+  closedModeOf,
+  closedSessionEnv,
+  refuseClosedExistingThread,
+} from "../interpretation/closed-session.js";
 import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
@@ -89,7 +102,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const { memoryFlagOf, parseCommonFlags, resumeIdOf } = await import("./args.js");
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, { nativeApprovals: true });
+    parsed = parseCommonFlags(rawArgs, { nativeApprovals: true, closed: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     process.stderr.write(`unknown flag: ${message}\n`);
@@ -106,6 +119,33 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   }
 
   const values = parsed.values as Record<string, unknown>;
+  // A closed launch's conflicts come first, so each refusal names --closed
+  // rather than the option beside it: a harness without a closed launch, a
+  // resume of any kind, the working directory and skills it decides itself,
+  // native approvals and a native tail. The rest of its refusals (memory,
+  // tools, the dedicated home) follow where those values are resolved.
+  if (values.closed === true) {
+    try {
+      closedModeOf(h);
+      assertClosedFresh(h, {
+        resume: values.resume !== undefined,
+        resumeLast: values["resume-last"] === true,
+      });
+      assertClosedFlagsAlone(h, {
+        cwd: values.cwd !== undefined,
+        skills: values.skills !== undefined,
+      });
+      assertNothingBesideClosed(h, {
+        passthrough,
+        ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
+      });
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
   // Issues #454/#455: --native-approvals arms the session's native
   // permission channel. It is a --json-machine control (the decisions ride
   // stdin NDJSON) and exists only on a harness whose descriptor declares
@@ -282,7 +322,23 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const sessionId = resumeId ?? randomUUID();
   let isResume = false;
   const model = values.model as string | undefined;
-  const cwd = values.cwd as string | undefined;
+  // A closed session's paths and dedicated-home check come before the
+  // spawn, so a refusal spawns nothing; the catalog copy is produced just
+  // before the spawn, once every other refusal has had its turn (--cwd and
+  // --skills refused with the closed conflicts above).
+  let closed: ClosedSessionPaths | undefined;
+  if (values.closed === true) {
+    try {
+      const { closedSessionPaths } = await import("./closed-session.js");
+      closed = closedSessionPaths(h);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
+  const cwd = closed?.work ?? (values.cwd as string | undefined);
   const provider = values.provider as string | undefined;
   const agent = values.agent as string | undefined;
   const effort = values.effort as string | undefined;
@@ -394,10 +450,11 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // memory switch exists on Cursor or Antigravity).
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
-  const { memory, tier: memoryTier } = resolveSessionMemory(memoryArg, {
-    user: userCfg,
-    project: projectCfg,
-  });
+  const { memory, tier: memoryTier } = resolveSessionMemory(
+    memoryArg,
+    { user: userCfg, project: projectCfg },
+    { closed: closed !== undefined },
+  );
   const memoryExpressible = h.turnOptions.memory !== undefined;
   if (memoryExpressible) {
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
@@ -443,11 +500,10 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     // The guard reads the child's effective environment once (sessions take
     // no --env, but the descriptor turn env still overlays the child), and
     // home comes from that same env.
-    const guardEnv = effectiveGuardEnv(
-      process.env,
-      launchEnv.env,
-      memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {},
-    );
+    const guardEnv = effectiveGuardEnv(process.env, launchEnv.env, {
+      ...(memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {}),
+      ...(closed === undefined ? {} : closedSessionEnv(h, closed)),
+    });
     const { path: storePath, exists } = checkResumeStore(h, {
       home: guardEnv.HOME ?? guardEnv.USERPROFILE ?? "",
       cwd: cwd ?? process.cwd(),
@@ -471,6 +527,24 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
   }
+  // A --session-id the dedicated store already holds would resume that
+  // thread, which a closed session never does.
+  if (closed !== undefined && isResume) {
+    const { refusalOf, refuse } = await import("./refuse.js");
+    try {
+      refuseClosedExistingThread(h, sessionId);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+  }
+
+  // Issue #577: the memory switch governs threads this session starts; a
+  // resumed thread on a harness that replays its start context keeps the
+  // memory context it recorded then.
+  const resumeMemory = memoryExpressible ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
+  if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
 
   delete (process.env as Record<string, string | undefined>).HERDR_ENV;
 
@@ -563,6 +637,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     ...(contextWindow !== undefined ? { contextWindow } : {}),
     isResume,
     ...(memoryExpressible ? { memory } : {}),
+    ...(closed !== undefined ? { closed } : {}),
     ...(skills !== undefined ? { skills } : {}),
     ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
     ...(settingSources === undefined ? {} : { settingSources }),
@@ -599,6 +674,20 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
       throw err;
     }
+  }
+  if (closed !== undefined) {
+    try {
+      const { prepareClosedSession } = await import("./closed-session.js");
+      await prepareClosedSession(h, closed, deps);
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
+    process.stderr.write(
+      `provenance: closed = ${h.name} closed session (catalog ${closed.catalog}, home ${closed.home}, dedicated ${closed.dedicatedHome})\n`,
+    );
   }
   try {
     const { getVersion } = await import("./version.js");
