@@ -70,3 +70,47 @@ A real turn through the rebuilt hcn, launched from that git project with the
 `$demo` mention: exit 0, done clean, 46 input and 5 output tokens (the
 longer prompt; an injected skill adds its whole body), both directories
 still empty afterwards.
+
+## The verified closed argv
+
+The switches the probes above ran, in order, between `codex app-server`
+(with `-c model="<id>"` when a model is named) and the catalog override
+`-c model_catalog_json="<state>/closed-session/codex/catalog.json"`, which
+the system prompt `-c instructions=<text>` follows when given:
+
+```
+--disable memories
+--disable plugins
+--disable hooks
+--disable apps
+--disable shell_tool
+--disable unified_exec
+--disable image_generation
+--disable view_image
+--disable multi_agent
+--disable multi_agent_v2
+--disable sleep_tool
+--disable goals
+--disable browser_use
+--disable computer_use
+--disable tool_suggest
+--disable code_mode
+--disable code_mode_host
+--disable in_app_browser
+--disable default_mode_request_user_input
+--disable model_catalog_lookup
+--disable model_catalog_in_context
+--disable shell_snapshot
+--enable skip_host_skill_discovery
+-c web_search="disabled"
+-c project_doc_max_bytes=0
+-c include_permissions_instructions=false
+-c include_apps_instructions=false
+-c include_collaboration_mode_instructions=false
+-c include_environment_context=false
+-c skills.include_instructions=false
+-c skills.bundled.enabled=false
+-c tools.experimental_request_user_input={enabled=false}
+-c approval_policy="never"
+-c sandbox_mode="read-only"
+```

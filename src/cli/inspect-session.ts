@@ -187,12 +187,9 @@ export async function inspectSessionRuntime(
     });
     // The closed preview renders the launch's paths without producing the
     // catalog copy, after the same dedicated-home check the launch runs.
-    if (values.closed === true) {
-      assertClosedFlagsAlone(harness, {
-        cwd: values.cwd !== undefined,
-        skills: values.skills !== undefined,
-      });
-    }
+    // --skills never reaches here: the preview refuses it above as an
+    // unsupported option, closed or not.
+    if (values.closed === true) assertClosedFlagsAlone(harness, { cwd: values.cwd !== undefined });
     const closed = values.closed === true ? closedSessionPaths(harness) : undefined;
     // Issue #577: the preview renders the memory decision onto the argv
     // exactly as the launch does (codex: --disable memories).

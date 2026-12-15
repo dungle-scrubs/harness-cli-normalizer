@@ -159,9 +159,10 @@ export const assertDedicatedHome = (
  * included). Naming either beside `--closed` refuses. */
 export const assertClosedFlagsAlone = (
   h: HarnessDescriptor,
-  flags: { readonly cwd: boolean; readonly skills: boolean },
+  // A caller that refuses --skills on its own (the preview) leaves it out.
+  flags: { readonly cwd: boolean; readonly skills?: boolean },
 ): void => {
-  const beside = [...(flags.cwd ? ["--cwd"] : []), ...(flags.skills ? ["--skills"] : [])];
+  const beside = [...(flags.cwd ? ["--cwd"] : []), ...(flags.skills === true ? ["--skills"] : [])];
   if (beside.length === 0) return;
   throw new ArgvRefusalError({
     issue: "mutually-exclusive-options",

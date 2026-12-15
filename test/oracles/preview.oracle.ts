@@ -34,6 +34,19 @@
  * Machine session). A preview that only checks the command form misses this: a
  * codex preview without the pair still starts with `codex app-server`.
  *
+ * Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: for every codex
+ * closed session preview (fresh, --session-id, --resume; with and without
+ * --system-prompt), argv is codex app-server, the memory-off pair, the documented
+ * closed switches, the catalog override under the state directory, then the
+ * system prompt; the `cwd:` line names the state directory's empty working
+ * directory and the `env:` line its empty home and the dedicated CODEX_HOME.
+ * --closed beside --cwd, --skills (any value), --memory or --runtime exits 2, and
+ * so does an unset, default or forbidden-file CODEX_HOME (docs/reference.md, the
+ * Codex closed paragraph; .evidence/codex-closed-session/verification.md). And
+ * for every codex preview with --resume, stderr carries the divergence line that
+ * memory follows the thread's start; a fresh or --session-id preview and a claude
+ * or pi resume carry none (issue #577, docs/reference.md Machine session).
+ *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
  * The tail must stay in order. A separate grid checks each harness's command
@@ -42,11 +55,18 @@
  * The memory grid crosses the three session harnesses with the three memory
  * inputs on a fresh, a named and a resumed preview; the model reads the
  * documented rendering table, and the driver reads the argv and the `env:` line.
+ * The same grid carries the resume note. The closed grid builds a synthetic state
+ * directory, dedicated home and operator home per history, crosses the three
+ * origins with and without a system prompt, and names each refusal; the driver
+ * rewrites that temporary root to `<root>` so the model can name the paths.
  *
  * This tests plain argv previews with synthetic text and no user or project
  * configuration. It does not test native execution, store existence, runtime
  * probes, secret masking, or the wording of diagnostics.
  */
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import { argvOf, drive, harnesses, preview, type Reply, reply } from "./preview-driver.js";
 
@@ -260,15 +280,22 @@ const invalid = [
   ["--effort", "impossible", ...prompt],
   [...session, "--resume", "bad", "--session-id", id],
 ];
-const requests = harnesses.flatMap((harness) =>
-  [prompt, ...invalid].map((args) => ({ harness, args })),
-);
+const requests = harnesses.flatMap((harness) => [
+  { harness, args: prompt, valid: true },
+  ...invalid.map((args) => ({ harness, args, valid: false })),
+]);
 requests.push(
   ...[
     ["--system-prompt", ""],
     ["--timeout", "1.5"],
     ["--setting-sources", "user", "--no-extensions"],
-  ].map((args) => ({ harness: "claude" as const, args: [...session, ...args] })),
+  ].map((args) => ({ harness: "claude" as const, args: [...session, ...args], valid: false })),
+  // --cwd is refused only beside --closed: a plain session preview takes it.
+  ...(["claude", "codex", "pi"] as const).map((harness) => ({
+    harness,
+    args: [...session, "--cwd", "."],
+    valid: true,
+  })),
 );
 
 oracleProperty({
@@ -284,9 +311,9 @@ oracleProperty({
   },
   histories: { enumerated: requests, states: ["valid", "invalid"] },
   label: ({ harness, args }) => [harness, ...args].join(" "),
-  reached: ({ args }) => [args[0] === "--prompt" ? "valid" : "invalid"],
-  model: ({ args }) => (args[0] === "--prompt" ? 0 : 2),
-  driver: drive,
+  reached: ({ valid }) => [valid ? "valid" : "invalid"],
+  model: ({ valid }) => (valid ? 0 : 2),
+  driver: ({ harness, args }, observe) => drive({ harness, args }, observe),
   check: (_, trace, status) => {
     const result = reply(trace);
     const law = "JSON completion";
@@ -402,6 +429,236 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), lines: [["codex", "app-server"]] },
+        },
+      ],
+    },
+  ],
+});
+
+// The resume note: the memory grid again, observing the divergence line. The
+// line's text is the documented one (docs/reference.md, Machine session).
+oracleProperty({
+  id: "preview-resume-memory",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
+  law: {
+    statement:
+      "For every codex session preview with --resume, stderr carries the divergence line that memory follows the thread's start; a fresh or --session-id preview and a claude or pi resume carry none.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15: issue #577. docs/reference.md, Machine session.",
+    limits: "No user configuration and no store lookup; the three session harnesses with memory.",
+  },
+  histories: {
+    enumerated: memoryCases,
+    states: [...memoryHarnesses, ...memoryInputs, ...memoryOrigins],
+  },
+  label: ({ harness, input, origin }) => `${harness} ${input} ${origin}`,
+  reached: ({ harness, input, origin }) => [harness, input, origin],
+  model: ({ harness, input, origin }) =>
+    harness === "codex" && origin === "--resume"
+      ? [
+          `divergence: memory = ${input === "--memory"} applies to threads codex starts; a resumed codex thread keeps the memory context it recorded when it started`,
+        ]
+      : [],
+  driver: async ({ harness, input, origin }, observe) => {
+    const args = [
+      ...session,
+      ...(input === "omitted" ? [] : [input]),
+      ...(origin === "fresh" ? [] : [origin, id]),
+    ];
+    observe("exit", await preview({ harness, args }, { stderr: true }));
+  },
+  check: (_, trace, expected) => {
+    const result = reply(trace);
+    if (!argvOf(result)) return violation("exit", "expected a valid preview", "resume note");
+    const notes = (result.stderr ?? "")
+      .split("\n")
+      .filter((line) => line.startsWith("divergence: "));
+    return differs("exit", "resume note", notes, expected) ?? pass;
+  },
+  calibrations: [
+    {
+      name: "a codex resume without the note",
+      law: "resume note",
+      history: {
+        enumerated: memoryCases.findIndex((c) => c.harness === "codex" && c.origin === "--resume"),
+      },
+      corrupt: (trace) => [{ checkpoint: "exit", value: { ...reply(trace), stderr: "" } }],
+    },
+  ],
+});
+
+// The closed launch, as .evidence/codex-closed-session/verification.md records
+// it: the memory-off pair and the verified switches, in order.
+const closedSwitches = [
+  ...[
+    "memories",
+    "plugins",
+    "hooks",
+    "apps",
+    "shell_tool",
+    "unified_exec",
+    "image_generation",
+    "view_image",
+    "multi_agent",
+    "multi_agent_v2",
+    "sleep_tool",
+    "goals",
+    "browser_use",
+    "computer_use",
+    "tool_suggest",
+    "code_mode",
+    "code_mode_host",
+    "in_app_browser",
+    "default_mode_request_user_input",
+    "model_catalog_lookup",
+    "model_catalog_in_context",
+    "shell_snapshot",
+  ].flatMap((feature) => ["--disable", feature]),
+  "--enable",
+  "skip_host_skill_discovery",
+  ...[
+    'web_search="disabled"',
+    "project_doc_max_bytes=0",
+    "include_permissions_instructions=false",
+    "include_apps_instructions=false",
+    "include_collaboration_mode_instructions=false",
+    "include_environment_context=false",
+    "skills.include_instructions=false",
+    "skills.bundled.enabled=false",
+    "tools.experimental_request_user_input={enabled=false}",
+    'approval_policy="never"',
+    'sandbox_mode="read-only"',
+  ].flatMap((setting) => ["-c", setting]),
+];
+
+// Each history names its dedicated home and what rides beside --closed. A valid
+// launch varies the origin and the system prompt; each refusal varies one thing.
+type ClosedCase =
+  | { kind: "valid"; origin: (typeof memoryOrigins)[number]; prompt: boolean }
+  | { kind: "beside"; flag: string[] }
+  | { kind: "home"; home: "unset" | "default" | string };
+const forbiddenFiles = ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"];
+const closedCases: ClosedCase[] = [
+  ...memoryOrigins.flatMap((origin) =>
+    [false, true].map((prompt) => ({ kind: "valid" as const, origin, prompt })),
+  ),
+  ...[
+    ["--cwd", "."],
+    ["--skills="],
+    ["--skills", "demo"],
+    ["--memory"],
+    ["--runtime", "--resume", id],
+  ].map((flag) => ({ kind: "beside" as const, flag })),
+  ...["unset", "default", ...forbiddenFiles].map((home) => ({ kind: "home" as const, home })),
+];
+const closedLabel = (c: ClosedCase) =>
+  c.kind === "valid"
+    ? `valid ${c.origin}${c.prompt ? " prompt" : ""}`
+    : c.kind === "beside"
+      ? `beside ${c.flag[0]}${c.flag[0] === "--skills" ? ` ${c.flag[1]}` : ""}`
+      : `home ${c.home}`;
+
+// Run one closed preview under a synthetic operator home, dedicated home and
+// state directory, then put the environment back and remove them.
+async function closedPreview(c: ClosedCase): Promise<Reply> {
+  const root = mkdtempSync(join(tmpdir(), "hcn-oracle-closed-"));
+  const real = realpathSync(root);
+  const saved = {
+    HOME: process.env.HOME,
+    CODEX_HOME: process.env.CODEX_HOME,
+    HCN_STATE_DIR: process.env.HCN_STATE_DIR,
+  };
+  try {
+    mkdirSync(join(root, "home", ".codex"), { recursive: true });
+    mkdirSync(join(root, "dedicated"), { recursive: true });
+    process.env.HOME = join(root, "home");
+    process.env.HCN_STATE_DIR = join(root, "state");
+    if (c.kind === "home" && c.home === "unset") delete process.env.CODEX_HOME;
+    else if (c.kind === "home" && c.home === "default")
+      process.env.CODEX_HOME = join(root, "home", ".codex");
+    else process.env.CODEX_HOME = join(root, "dedicated");
+    if (c.kind === "home" && forbiddenFiles.includes(c.home)) {
+      writeFileSync(join(root, "dedicated", c.home), "");
+    }
+    const args = [
+      ...session,
+      "--closed",
+      ...(c.kind === "valid" && c.prompt ? ["--system-prompt", "guide"] : []),
+      ...(c.kind === "valid" && c.origin !== "fresh" ? [c.origin, id] : []),
+      ...(c.kind === "beside" ? c.flag : []),
+    ];
+    const result = await preview({ harness: "codex", args }, { stderr: true });
+    const rooted = (text: string) => text.replaceAll(real, "<root>").replaceAll(root, "<root>");
+    return {
+      ...result,
+      lines: JSON.parse(rooted(JSON.stringify(result.lines))) as unknown[],
+      stderr: rooted(result.stderr ?? ""),
+    };
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+oracleProperty({
+  id: "preview-closed",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
+  law: {
+    statement:
+      "For every codex closed session preview (fresh, --session-id, --resume; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory or --runtime exits 2, and so does an unset, default or forbidden-file CODEX_HOME.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15. docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+    limits:
+      "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
+  },
+  histories: {
+    enumerated: closedCases,
+    states: ["valid", "beside", "home", ...memoryOrigins, "prompt"],
+  },
+  label: closedLabel,
+  reached: (c) => [
+    c.kind,
+    ...(c.kind === "valid" ? [c.origin, ...(c.prompt ? ["prompt"] : [])] : []),
+  ],
+  model: (c) =>
+    c.kind !== "valid"
+      ? null
+      : {
+          argv: [
+            "codex",
+            "app-server",
+            ...closedSwitches,
+            "-c",
+            'model_catalog_json="<root>/state/closed-session/codex/catalog.json"',
+            ...(c.prompt ? ["-c", "instructions=guide"] : []),
+          ],
+          cwd: "cwd: <root>/state/closed-session/codex/work",
+          env: "env: HOME=<root>/state/closed-session/codex/home CODEX_HOME=<root>/dedicated",
+        },
+  driver: async (c, observe) => observe("exit", await closedPreview(c)),
+  check: (_, trace, expected) => {
+    const result = reply(trace);
+    if (expected === null) return differs("exit", "closed launch", result.status, 2) ?? pass;
+    const lines = (result.stderr ?? "").split("\n");
+    const observed = {
+      argv: argvOf(result) ?? result,
+      cwd: lines.find((line) => line.startsWith("cwd: ")),
+      env: lines.find((line) => line.startsWith("env: ")),
+    };
+    return differs("exit", "closed launch", observed, expected) ?? pass;
+  },
+  calibrations: [
+    {
+      name: "a closed preview that keeps the caller's working directory",
+      law: "closed launch",
+      history: { enumerated: 0 },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: { ...reply(trace), stderr: (reply(trace).stderr ?? "").replace(/cwd: .*\n/, "") },
         },
       ],
     },
