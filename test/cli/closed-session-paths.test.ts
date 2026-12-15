@@ -4,11 +4,11 @@
  * the launch will create, even when that ancestor is the filesystem root.
  */
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { closedSessionPaths } from "../../src/cli/closed-session.js";
 import { codexCli } from "../../src/knowledge/codex.js";
+import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const dedicatedHome = (): string => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "hcn-closed-paths-")));
+  const root = realpathSync(mkdtempSync(join(cliFixtureTmpdir(), "hcn-closed-paths-")));
   roots.push(root);
   return root;
 };
