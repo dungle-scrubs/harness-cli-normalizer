@@ -159,21 +159,46 @@ describe("assertNoHostConfig", () => {
       "/Library/Managed Preferences/com.openai.codex.plist",
       "/Library/Managed Preferences/{user}/com.openai.codex.plist",
     ]);
+    expect(codexCli.sessionMode?.closed?.managedPreferences).toEqual({
+      domain: "com.openai.codex",
+      keys: ["config_toml_base64", "requirements_toml_base64"],
+    });
   });
 
   test("a host with none of them passes", () => {
-    expect(() => assertNoHostConfig(codexCli, { present: [], unchecked: [] })).not.toThrow();
+    expect(() =>
+      assertNoHostConfig(codexCli, { present: [], unchecked: [], forced: [] }),
+    ).not.toThrow();
   });
 
   test.each([
-    [{ present: ["/etc/codex/config.toml"], unchecked: [] }, "/etc/codex/config.toml exists;"],
     [
-      { present: [], unchecked: ["/Library/Managed Preferences/{user}/com.openai.codex.plist"] },
+      { present: ["/etc/codex/config.toml"], unchecked: [], forced: [] },
+      "/etc/codex/config.toml exists;",
+    ],
+    [
+      {
+        present: [],
+        unchecked: ["/Library/Managed Preferences/{user}/com.openai.codex.plist"],
+        forced: [],
+      },
       "/Library/Managed Preferences/{user}/com.openai.codex.plist could not be checked;",
     ],
     [
-      { present: ["/etc/codex/requirements.toml"], unchecked: ["/etc/codex/config.toml"] },
+      {
+        present: ["/etc/codex/requirements.toml"],
+        unchecked: ["/etc/codex/config.toml"],
+        forced: [],
+      },
       "/etc/codex/requirements.toml exists; /etc/codex/config.toml could not be checked;",
+    ],
+    [
+      { present: [], unchecked: [], forced: ["requirements_toml_base64"] },
+      "managed preferences force com.openai.codex requirements_toml_base64;",
+    ],
+    [
+      { present: [], unchecked: [], forced: [], preferencesUnchecked: "no Core Foundation" },
+      "whether managed preferences force com.openai.codex config_toml_base64 or requirements_toml_base64 could not be checked (no Core Foundation);",
     ],
   ])("%o refuses naming closed", (facts, detail) => {
     const err = refuse(() => assertNoHostConfig(codexCli, facts));
@@ -182,7 +207,7 @@ describe("assertNoHostConfig", () => {
     expect(err.message).toContain(detail);
     expect(err.message).toContain("no closed switch removes");
     expect(err.supported).toEqual([
-      "a host with none of /etc/codex/config.toml, /etc/codex/requirements.toml, /etc/codex/managed_config.toml, /Library/Managed Preferences/com.openai.codex.plist, /Library/Managed Preferences/{user}/com.openai.codex.plist",
+      "a host with none of /etc/codex/config.toml, /etc/codex/requirements.toml, /etc/codex/managed_config.toml, /Library/Managed Preferences/com.openai.codex.plist, /Library/Managed Preferences/{user}/com.openai.codex.plist and no forced com.openai.codex preference for config_toml_base64 or requirements_toml_base64",
     ]);
   });
 });

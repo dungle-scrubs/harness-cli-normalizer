@@ -11,7 +11,6 @@
  */
 import {
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   realpathSync,
@@ -20,7 +19,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, userInfo } from "node:os";
+import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { captureClosedCatalog } from "../execution/closed-catalog.js";
 import type { RunnerDeps } from "../execution/deps.js";
@@ -36,6 +35,7 @@ import {
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
+import { closedHost } from "./closed-host.js";
 import { stateDir } from "./state-dir.js";
 
 const realDirectory = (path: string): string | undefined => {
@@ -60,7 +60,7 @@ const resolvedPath = (path: string): string => {
  * own user, else the environment's. */
 const loginName = (env: Readonly<Record<string, string | undefined>>): string | undefined => {
   try {
-    const name = userInfo().username;
+    const name = closedHost.userName();
     if (name !== "") return name;
   } catch {
     // No passwd entry for this uid; fall back to the environment.
@@ -86,7 +86,7 @@ const hostConfigFacts = (
     }
     const path = template.split("{user}").join(user ?? "");
     try {
-      lstatSync(path);
+      closedHost.lstat(path);
       present.push(path);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
@@ -126,7 +126,14 @@ export const closedSessionPaths = (
     closedRoot: root,
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
-  assertNoHostConfig(h, hostConfigFacts(closed.hostConfig, env));
+  const prefs = closed.managedPreferences;
+  const asked =
+    prefs === undefined ? undefined : closedHost.forcedPreferences(prefs.domain, prefs.keys);
+  assertNoHostConfig(h, {
+    ...hostConfigFacts(closed.hostConfig, env),
+    forced: asked?.kind === "checked" ? asked.forced : [],
+    ...(asked?.kind === "unavailable" ? { preferencesUnchecked: asked.reason } : {}),
+  });
   return {
     catalog: join(root, "catalog.json"),
     home: join(root, "home"),

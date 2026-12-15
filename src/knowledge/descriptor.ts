@@ -400,6 +400,14 @@ export interface ClosedSessionMode {
    * stands for the operator's login name. hcn checks only whether each
    * path exists and never reads one. */
   readonly hostConfig: readonly string[];
+  /** macOS managed preferences the harness reads, by application domain
+   * and key: a closed session refuses while any key is forced, and when
+   * whether one is forced cannot be established. Only that Boolean is
+   * asked; no value is read. */
+  readonly managedPreferences?: {
+    readonly domain: string;
+    readonly keys: readonly string[];
+  };
 }
 
 export type OptionRender =

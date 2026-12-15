@@ -216,6 +216,14 @@ export const codexCli: HarnessDescriptor = deepFreeze({
         "/Library/Managed Preferences/com.openai.codex.plist",
         "/Library/Managed Preferences/{user}/com.openai.codex.plist",
       ],
+      // Codex asks CFPreferencesAppValueIsForced for these two keys
+      // (loader/macos.rs), which answers for every forced source, a
+      // profile that forces them through the global domain included; the
+      // plists above are where a com.openai.codex profile lands.
+      managedPreferences: {
+        domain: "com.openai.codex",
+        keys: ["config_toml_base64", "requirements_toml_base64"],
+      },
     },
   },
   output: {

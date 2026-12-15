@@ -194,3 +194,26 @@ has the repository's `.git` above it.
   exit 0, `done` clean, 234 input tokens. The closed `home` and `work`
   directories were empty afterwards, and the dedicated home gained no
   `config.toml`.
+- The review of the first host-config fix found that a plist path check
+  does not mirror Codex. Codex decides with `CFPreferencesAppValueIsForced`
+  for `config_toml_base64` and `requirements_toml_base64` in
+  `com.openai.codex` (`loader/macos.rs`), which answers for every forced
+  source, a forced `.GlobalPreferences` included. hcn now asks the same
+  call for both keys, through koffi on Node and Bun's FFI on Bun, and gets
+  only the Boolean back. It refuses when either key is forced or the call
+  cannot run, and keeps the file checks.
+- On the Mini (2026-12-15) both runtimes report neither Codex key forced.
+  As a positive control, the same call reports the key `Services` forced in
+  `com.apple.TCC.configuration-profile-policy`, which the Mini's MDM profile
+  installs. No preference was changed.
+- In-process tests through the CLI dispatcher place synthetic host
+  settings for the preview and the launch. They cover each file, the
+  operator's per-user file, either key forced, a preference check that
+  cannot run, a failing path check, and no login name. Each refuses with
+  exit 2, option `closed`, while a stub `codex` that logs every invocation
+  logs none. With no settings, the preview renders and the launch reaches
+  the catalog source.
+- A real fresh closed turn through the built hcn, with the forced-preference
+  check in place, from the dedicated home: under Node and under Bun, exit 0,
+  `done` clean, 234 input tokens. The closed `home` and `work` directories
+  were empty afterwards, and the dedicated home gained no `config.toml`.

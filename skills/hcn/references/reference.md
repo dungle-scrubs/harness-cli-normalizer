@@ -662,11 +662,15 @@ For a text-only Codex session, in builds whose `hcn session --help` lists
 directory that is not `~/.codex` and holds no `AGENTS.md`,
 `AGENTS.override.md`, `config.toml` or `hooks.json`, on a host with no
 system or managed Codex settings (`/etc/codex/config.toml`,
-`/etc/codex/requirements.toml`, `/etc/codex/managed_config.toml`, or
-`com.openai.codex` managed preferences under `/Library/Managed Preferences`,
-host-wide or per user). Codex loads those whatever `CODEX_HOME` says, so the
-preview and the launch refuse with exit 2 naming option `closed` and the path
-while one exists; hcn checks existence only and never reads them. An
+`/etc/codex/requirements.toml`, `/etc/codex/managed_config.toml`, a
+`com.openai.codex` managed preferences file under
+`/Library/Managed Preferences`, host-wide or per user, and no forced
+`config_toml_base64` or `requirements_toml_base64` for `com.openai.codex`,
+asked through Core Foundation as Codex asks). Codex loads those whatever
+`CODEX_HOME` says, so the preview and the launch refuse with exit 2 naming
+option `closed` and the path or key while one exists or is forced, or when
+the check cannot run; hcn checks existence and the forced flag only and
+never reads a file or a value. An
 enterprise workspace's cloud config bundle is outside this check:
 
 ```sh

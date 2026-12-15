@@ -163,26 +163,46 @@ export const assertDedicatedHome = (
   }
 };
 
-/** The host-config rule, over what the CLI found at the descriptor's
- * host-wide paths: `present` exist, `unchecked` could not be ruled out
- * (the user name was unknown, or the check itself failed). Refuses while
- * either is non-empty, naming paths only. */
+/** The host-config rule, over what the CLI found: `present` host paths
+ * exist and `unchecked` ones could not be ruled out (the user name was
+ * unknown, or the check itself failed); `forced` managed-preference keys
+ * are forced, and `preferencesUnchecked` says why whether any is forced
+ * could not be asked. Refuses while any of them holds, naming paths and
+ * keys only. */
 export const assertNoHostConfig = (
   h: HarnessDescriptor,
-  facts: { readonly present: readonly string[]; readonly unchecked: readonly string[] },
+  facts: {
+    readonly present: readonly string[];
+    readonly unchecked: readonly string[];
+    readonly forced: readonly string[];
+    readonly preferencesUnchecked?: string;
+  },
 ): void => {
   const mode = closedModeOf(h);
-  if (facts.present.length === 0 && facts.unchecked.length === 0) return;
+  const prefs = mode.managedPreferences;
   const found = [
     ...(facts.present.length > 0 ? [`${facts.present.join(", ")} exists`] : []),
     ...(facts.unchecked.length > 0 ? [`${facts.unchecked.join(", ")} could not be checked`] : []),
-  ].join("; ");
+    ...(facts.forced.length > 0
+      ? [`managed preferences force ${prefs?.domain ?? ""} ${facts.forced.join(", ")}`]
+      : []),
+    ...(facts.preferencesUnchecked === undefined
+      ? []
+      : [
+          `whether managed preferences force ${prefs?.domain ?? ""} ${prefs?.keys.join(" or ") ?? ""} could not be checked (${facts.preferencesUnchecked})`,
+        ]),
+  ];
+  if (found.length === 0) return;
+  const unforced =
+    prefs === undefined
+      ? ""
+      : ` and no forced ${prefs.domain} preference for ${prefs.keys.join(" or ")}`;
   throw new ArgvRefusalError({
     issue: "invalid-option-value",
     harness: h.name,
     option: "closed",
-    supported: [`a host with none of ${mode.hostConfig.join(", ")}`],
-    detail: `${found}; ${h.name} loads host-wide configuration whatever ${mode.dedicatedHome.env} and the working directory say, and it can add servers, hooks or instructions that no closed switch removes`,
+    supported: [`a host with none of ${mode.hostConfig.join(", ")}${unforced}`],
+    detail: `${found.join("; ")}; ${h.name} loads host-wide configuration whatever ${mode.dedicatedHome.env} and the working directory say, and it can add servers, hooks or instructions that no closed switch removes`,
   });
 };
 
