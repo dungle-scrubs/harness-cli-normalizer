@@ -7,9 +7,9 @@
  * launch. The CLI owns the refusal; interpretation closes the catalog.
  */
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
-import type { RunnerDeps, TimerHandle } from "./deps.js";
+import type { RunnerDeps } from "./deps.js";
 import { redactBounded } from "./failure.js";
-import { KILL_GRACE_MS, superviseTermination } from "./supervisor.js";
+import { drainThenDispose, superviseTermination } from "./supervisor.js";
 
 export type CatalogCapture =
   | { readonly ok: true; readonly printed: string }
@@ -66,7 +66,10 @@ export const captureClosedCatalog = async (
       }
       printed += decoder.decode();
     } catch (error) {
+      // A failed read cannot yield a catalog: stop the child now rather than
+      // wait for it to exit on its own.
       readError = String(error);
+      termination.escalate();
     }
   })();
   const drainErr = (async () => {
@@ -81,17 +84,7 @@ export const captureClosedCatalog = async (
   const exited = await child.exited;
   deps.clock.clearTimeout(timer);
   termination.settle();
-  // Exit can precede the final bytes reaching the read buffer: drain
-  // naturally first, and give pipes a grandchild holds open a bounded wait.
-  let drainTimer: TimerHandle | undefined;
-  const drained = await Promise.race([
-    Promise.all([drainOut, drainErr]).then(() => true),
-    new Promise<boolean>((done) => {
-      drainTimer = deps.clock.setTimeout(() => done(false), KILL_GRACE_MS);
-    }),
-  ]);
-  if (drainTimer !== undefined) deps.clock.clearTimeout(drainTimer);
-  child.disposeOutput();
+  const drained = await drainThenDispose(deps.clock, child, [drainOut, drainErr]);
   await Promise.all([drainOut, drainErr]);
   const startupError = child.startupError?.() ?? null;
   if (startupError !== null) {
@@ -111,6 +104,14 @@ export const captureClosedCatalog = async (
       detail: `\`${shape}\` printed over ${maxBytes} bytes`,
     };
   }
+  // Checked before the exit status: a failed read stops the child.
+  if (readError !== undefined) {
+    return {
+      ok: false,
+      reason: "read-failed",
+      detail: `\`${shape}\` output: ${redactBounded(readError, 200)}`,
+    };
+  }
   if (exited !== 0) {
     const head = redactBounded(errorHead, 200).trim();
     return {
@@ -118,9 +119,6 @@ export const captureClosedCatalog = async (
       reason: "exit",
       detail: `\`${shape}\` exited ${String(exited)}${head === "" ? "" : `: ${head}`}`,
     };
-  }
-  if (readError !== undefined) {
-    return { ok: false, reason: "read-failed", detail: `\`${shape}\` output: ${readError}` };
   }
   if (!drained) {
     return {

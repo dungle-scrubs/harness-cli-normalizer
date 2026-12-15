@@ -9,7 +9,6 @@ import {
   closedResumeParams,
   closedSessionEnv,
   closeModelCatalog,
-  recordedThreadCwd,
   renderClosedSession,
 } from "../../src/interpretation/closed-session.js";
 import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
@@ -182,34 +181,71 @@ describe("closed resume params", () => {
 });
 
 describe("closed resume origin", () => {
-  test("the start cwd is the session_meta record's cwd, and nothing else", () => {
-    const meta = { type: "session_meta", payload: { id: sid, cwd: "/state/work" } };
-    expect(recordedThreadCwd(JSON.stringify(meta))).toBe("/state/work");
-    expect(recordedThreadCwd(JSON.stringify({ ...meta, type: "turn_context" }))).toBeUndefined();
-    expect(
-      recordedThreadCwd(JSON.stringify({ type: "session_meta", payload: {} })),
-    ).toBeUndefined();
-    expect(recordedThreadCwd("{not json")).toBeUndefined();
+  const work = "/state/work";
+  const start = (payload: Record<string, unknown> = {}) => ({
+    type: "session_meta",
+    payload: { id: sid, cwd: work, ...payload },
   });
+  const turn = (payload: Record<string, unknown> = {}) => ({
+    type: "turn_context",
+    payload: {
+      cwd: work,
+      approval_policy: "never",
+      sandbox_policy: { type: "read-only" },
+      ...payload,
+    },
+  });
+  const tools = (list: unknown[]) => ({
+    type: "response_item",
+    payload: { type: "additional_tools", tools: list },
+  });
+  const message = { type: "response_item", payload: { type: "message", role: "user" } };
+  const rollout = (...records: unknown[]) => ({
+    kind: "read" as const,
+    text: `${records.map((r) => JSON.stringify(r)).join("\n")}\n`,
+  });
+  const check = (record: Parameters<typeof assertClosedResumeOrigin>[1]["record"]) => () =>
+    assertClosedResumeOrigin(codexCli, { sessionId: sid, record, work });
 
-  test("a thread that started in the closed working directory passes", () => {
-    expect(() =>
-      assertClosedResumeOrigin(codexCli, {
-        sessionId: sid,
-        startedIn: "/state/work/",
-        work: "/state/work",
-      }),
+  test("a thread whose every turn ran closed, here, passes", () => {
+    expect(
+      check(rollout(start(), message, turn(), message, turn({ cwd: `${work}/` }))),
     ).not.toThrow();
+    expect(check(rollout(start(), tools([]), turn()))).not.toThrow();
   });
 
   test.each([
-    ["elsewhere", "/repo", "started in /repo, not in the closed working directory"],
-    ["below the working directory", "/state/work/sub", "started in /state/work/sub"],
-    ["unknown", undefined, "could not read where codex thread"],
-  ])("a thread that started %s refuses", (_name, startedIn, detail) => {
-    const err = refuse(() =>
-      assertClosedResumeOrigin(codexCli, { sessionId: sid, startedIn, work: "/state/work" }),
-    );
+    ["started elsewhere", rollout(start({ cwd: "/repo" }), turn()), "it started in /repo"],
+    [
+      "started below the working directory",
+      rollout(start({ cwd: `${work}/sub` }), turn()),
+      "it started in /state/work/sub",
+    ],
+    ["another thread's start", rollout(start({ id: "other" }), turn()), "not this thread's start"],
+    ["no start record", rollout(turn()), "not this thread's start"],
+    ["recorded tools", rollout(start(), tools([{ name: "exec" }]), turn()), "it recorded tools"],
+    [
+      "a turn with approvals on request",
+      rollout(start(), turn({ approval_policy: "on-request" })),
+      "approvals on-request",
+    ],
+    [
+      "a turn with a writable sandbox",
+      rollout(start(), turn(), turn({ sandbox_policy: { type: "workspace-write" } })),
+      "turn 2 ran",
+    ],
+    ["a turn elsewhere", rollout(start(), turn({ cwd: "/repo" })), "turn 1 ran in /repo"],
+    ["no turn", rollout(start()), "records no turn"],
+    [
+      "a record that is not JSON",
+      { kind: "read" as const, text: `${JSON.stringify(start())}\n{not json\n` },
+      "record 2 is not JSON",
+    ],
+    ["no record", { kind: "missing" as const }, "found no record"],
+    ["a record over the bound", { kind: "too-large" as const, maxBytes: 8 }, "over 8 bytes"],
+    ["an unreadable record", { kind: "unreadable" as const, error: "ELOOP" }, "(ELOOP)"],
+  ])("a thread with %s refuses", (_name, record, detail) => {
+    const err = refuse(check(record));
     expect(err.option).toBe("closed");
     expect(err.message).toContain(detail);
   });

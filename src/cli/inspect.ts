@@ -47,6 +47,10 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
       nativeSettings: true,
       nativeSettingsFingerprint: true,
       closed: true,
+      // Beside --closed, --native-approvals parses so the closed session
+      // preview can refuse it as a closed refusal; elsewhere the turn plan
+      // owns it, as before.
+      nativeApprovals: hasHcnFlag(rawArgs, "--closed"),
     });
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not

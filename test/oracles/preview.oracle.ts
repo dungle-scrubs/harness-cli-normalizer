@@ -703,6 +703,13 @@ oracleProperty({
       // names --closed. Diagnostic wording stays out (see the limits above).
       const [first, last] = result.lines as Array<Record<string, unknown> | undefined>;
       const supported = first?.supported;
+      const alternatives =
+        Array.isArray(supported) &&
+        supported.length > 0 &&
+        supported.every((s) => typeof s === "string" && s.length > 0)
+          ? (supported as string[])
+          : [];
+      const message = first?.message;
       return (
         differs(
           "exit",
@@ -711,11 +718,10 @@ oracleProperty({
             status: result.status,
             lines: result.lines.length,
             failure: [first?.kind, first?.class, first?.option],
-            documentedIssue: REFUSAL_ISSUES.has(String(first?.issue)),
-            namesAlternative:
-              Array.isArray(supported) &&
-              supported.length > 0 &&
-              supported.every((s) => typeof s === "string" && s.length > 0),
+            documentedIssue: typeof first?.issue === "string" && REFUSAL_ISSUES.has(first.issue),
+            supportedNamesAlternative: alternatives.length > 0,
+            messageNamesAlternative:
+              typeof message === "string" && alternatives.some((a) => message.includes(a)),
             done: [last?.kind, last?.cause],
           },
           {
@@ -723,7 +729,8 @@ oracleProperty({
             lines: 2,
             failure: ["failure", "rejected", "closed"],
             documentedIssue: true,
-            namesAlternative: true,
+            supportedNamesAlternative: true,
+            messageNamesAlternative: true,
             done: ["done", "failed"],
           },
         ) ?? pass
@@ -749,6 +756,32 @@ oracleProperty({
           value: { ...reply(trace), stderr: (reply(trace).stderr ?? "").replace(/cwd: .*\n/, "") },
         },
       ],
+    },
+    {
+      name: "a closed refusal whose issue is not a documented string",
+      law: "closed launch",
+      history: { enumerated: closedCases.findIndex((c) => c.kind === "beside") },
+      corrupt: (trace) => {
+        const [first, ...rest] = reply(trace).lines as Array<Record<string, unknown>>;
+        return [
+          {
+            checkpoint: "exit",
+            value: { ...reply(trace), lines: [{ ...first, issue: [first?.issue] }, ...rest] },
+          },
+        ];
+      },
+    },
+    {
+      name: "a closed refusal with no message",
+      law: "closed launch",
+      history: { enumerated: closedCases.findIndex((c) => c.kind === "beside") },
+      corrupt: (trace) => {
+        const [first, ...rest] = reply(trace).lines as Array<Record<string, unknown>>;
+        const { message: _message, ...withoutMessage } = first ?? {};
+        return [
+          { checkpoint: "exit", value: { ...reply(trace), lines: [withoutMessage, ...rest] } },
+        ];
+      },
     },
     {
       name: "a closed refusal that names no alternative",

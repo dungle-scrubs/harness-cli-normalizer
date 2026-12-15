@@ -140,10 +140,18 @@ has the repository's `.git` above it.
   `approvalPolicy: "never"` and `sandbox: "read-only"` in the request:
   approvals `never`, read-only, nothing injected. Both resumed threads still
   carried 13 tools (`functions.exec`, `collaboration.*` among them) and their
-  replayed instructions, which no launch switch removes. So a closed resume
-  reopens only a thread whose rollout `session_meta.cwd` is the closed
-  working directory, and refuses any other with exit 2 before spawning (seen
-  through the built hcn on one of those threads: exit 2, nothing written).
+  replayed instructions, which no launch switch removes. The rollout records
+  them: each turn of those threads wrote a `response_item` of type
+  `additional_tools` (3 and 1 tool groups) and a `turn_context` with
+  `on-request` approvals, and their `session_meta` carried Codex's default
+  instructions (25,933 characters). A closed thread's rollout (one of the
+  real turns below) has no `additional_tools` item, and each `turn_context`
+  names the closed working directory, `never` and `read-only`. So a closed
+  resume reopens only a thread whose rollout shows exactly that from its
+  start (review round 3: a cwd check alone admitted an ordinary thread
+  started in the closed working directory), and refuses any other with exit
+  2 before spawning (seen through the built hcn on one of the repository
+  threads: exit 2, nothing written).
 - `runtimeWorkspaceRoots` in `thread/resume` needs the experimental API
   capability, which hcn does not declare (a live resume failed on it), so the
   closed resume does not send it; the origin rule above keeps the saved roots

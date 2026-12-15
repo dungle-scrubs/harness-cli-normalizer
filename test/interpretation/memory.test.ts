@@ -203,4 +203,16 @@ describe("session memory precedence (resolveSessionMemory)", () => {
     });
     expect(resolveSessionMemory(undefined, {})).toEqual({ memory: false, tier: "profile" });
   });
+
+  test("a closed session skips both config tiers; an explicit arg still wins", () => {
+    const tiers = { user: { memory: true }, project: { memory: true } };
+    expect(resolveSessionMemory(undefined, tiers, { closed: true })).toEqual({
+      memory: false,
+      tier: "profile",
+    });
+    expect(resolveSessionMemory(true, tiers, { closed: true })).toEqual({
+      memory: true,
+      tier: "arg",
+    });
+  });
 });

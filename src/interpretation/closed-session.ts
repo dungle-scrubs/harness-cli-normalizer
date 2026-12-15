@@ -21,6 +21,9 @@ export interface ClosedSessionPaths {
   readonly work: string;
   /** The caller's dedicated harness state directory, resolved. */
   readonly dedicatedHome: string;
+  /** Where the dedicated home keeps its sessions, through the descriptor's
+   * own store resolution (`store.rootEnv`). */
+  readonly store: string;
 }
 
 const closedHarnesses = (): string[] =>
@@ -163,43 +166,105 @@ export const assertDedicatedHome = (
   }
 };
 
-/** Where a codex thread started: the `cwd` of its rollout's first record
- * (`session_meta`), or undefined when that record is not one. */
-export const recordedThreadCwd = (firstRecord: string): string | undefined => {
-  let parsed: ReturnType<typeof parseNativeJson>;
-  try {
-    parsed = parseNativeJson(firstRecord);
-  } catch {
-    return undefined;
+/** What the CLI could read of a stored thread's record. */
+export type ClosedThreadRecord =
+  | { readonly kind: "read"; readonly text: string }
+  | { readonly kind: "missing" }
+  | { readonly kind: "too-large"; readonly maxBytes: number }
+  | { readonly kind: "unreadable"; readonly error: string };
+
+/** Why a stored thread's record does not show a closed thread, or undefined
+ * when it does: its first record is this thread's start in the closed working
+ * directory, it records at least one turn, every turn ran there with the
+ * closed approvals and sandbox, and it records no tools. Codex rollouts
+ * replay a thread's recorded tools and instructions on resume, which no
+ * launch switch removes (verified live, codex 0.177.3), so a thread that
+ * ever ran another way stays out. */
+const notClosedBecause = (
+  text: string,
+  facts: {
+    readonly sessionId: string;
+    readonly work: string;
+    readonly approval: string | undefined;
+    readonly sandbox: string | undefined;
+  },
+): string | undefined => {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const records: Array<ReturnType<typeof object>> = [];
+  for (const [at, line] of lines.entries()) {
+    try {
+      records.push(object(parseNativeJson(line)));
+    } catch {
+      return `record ${at + 1} is not JSON`;
+    }
   }
-  const record = object(parsed);
-  if (string(record?.type) !== "session_meta") return undefined;
-  return string(object(record?.payload)?.cwd) ?? undefined;
+  const [first, ...rest] = records;
+  const meta = object(first?.payload);
+  if (string(first?.type) !== "session_meta" || string(meta?.id) !== facts.sessionId)
+    return "its first record is not this thread's start";
+  const startedIn = string(meta?.cwd) ?? undefined;
+  if (startedIn === undefined || trimSlashes(startedIn) !== trimSlashes(facts.work))
+    return `it started in ${startedIn ?? "an unrecorded directory"}`;
+  let turns = 0;
+  for (const record of rest) {
+    const payload = object(record?.payload);
+    const type = string(record?.type);
+    if (type === "response_item" && string(payload?.type) === "additional_tools") {
+      const tools = payload?.tools;
+      if (!Array.isArray(tools) || tools.length > 0) return "it recorded tools";
+    }
+    if (type !== "turn_context") continue;
+    turns += 1;
+    const cwd = string(payload?.cwd) ?? undefined;
+    const approval = string(payload?.approval_policy) ?? undefined;
+    const sandbox = string(object(payload?.sandbox_policy)?.type) ?? undefined;
+    if (
+      cwd === undefined ||
+      trimSlashes(cwd) !== trimSlashes(facts.work) ||
+      approval !== facts.approval ||
+      sandbox !== facts.sandbox
+    )
+      return `turn ${turns} ran in ${cwd ?? "an unrecorded directory"} with approvals ${approval ?? "unrecorded"} and sandbox ${sandbox ?? "unrecorded"}`;
+  }
+  return turns === 0 ? "it records no turn" : undefined;
 };
 
-/** A closed resume reopens only a thread a closed launch started in this
- * same working directory: resuming any other thread replays the tools and
- * instructions it started with, which no launch switch removes (verified
- * live, codex 0.177.3). */
+/** A closed resume reopens only a thread whose record shows it ran closed
+ * from its start, in this same working directory (see notClosedBecause). */
 export const assertClosedResumeOrigin = (
   h: HarnessDescriptor,
   facts: {
     readonly sessionId: string;
-    readonly startedIn: string | undefined;
+    readonly record: ClosedThreadRecord;
     readonly work: string;
   },
 ): void => {
-  if (facts.startedIn !== undefined && trimSlashes(facts.startedIn) === trimSlashes(facts.work))
-    return;
+  const { record, sessionId, work } = facts;
+  const { params } = closedModeOf(h).resume;
+  const thread = `${h.name} thread ${sessionId}`;
+  const why =
+    record.kind === "read"
+      ? notClosedBecause(record.text, {
+          sessionId,
+          work,
+          approval: typeof params.approvalPolicy === "string" ? params.approvalPolicy : undefined,
+          sandbox: typeof params.sandbox === "string" ? params.sandbox : undefined,
+        })
+      : undefined;
+  if (record.kind === "read" && why === undefined) return;
   throw new ArgvRefusalError({
     issue: "invalid-option-value",
     harness: h.name,
     option: "closed",
-    supported: [`a thread a closed launch started in ${facts.work}`],
+    supported: [`a thread that ran closed in ${work}`],
     detail:
-      facts.startedIn === undefined
-        ? `could not read where ${h.name} thread ${facts.sessionId} started`
-        : `${h.name} thread ${facts.sessionId} started in ${facts.startedIn}, not in the closed working directory; resuming it would replay the tools and instructions it started with`,
+      record.kind === "missing"
+        ? `found no record of ${thread} to confirm it ran closed`
+        : record.kind === "too-large"
+          ? `${thread}'s record is over ${record.maxBytes} bytes, too large to confirm it ran closed`
+          : record.kind === "unreadable"
+            ? `could not read ${thread}'s record (${record.error})`
+            : `${thread} did not run closed: ${why}; resuming it would replay the tools and instructions it ran with`,
   });
 };
 

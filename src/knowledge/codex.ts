@@ -197,7 +197,6 @@ export const codexCli: HarnessDescriptor = deepFreeze({
         params: { approvalPolicy: "never", sandbox: "read-only" },
         cwdParam: "cwd",
       },
-      storeDir: "sessions",
       dedicatedHome: {
         env: "CODEX_HOME",
         defaultDir: ".codex",

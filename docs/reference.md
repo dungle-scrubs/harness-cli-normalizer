@@ -1644,10 +1644,13 @@ The closed launch needs things no switch provides:
 `--closed` sets memory off, whatever hcn's config files say, and refuses
 `--memory`, `--cwd`, the permission options, `--skills` (an empty `--skills=`
 included), `--native-approvals` and a native tail. A resume looks for the
-session in the dedicated home, and reopens only a thread a closed launch
-started in the same working directory: resuming any other thread replays the
-tools and instructions it started with (verified with Codex 0.177.3), so that
-refuses with exit 2. Codex restores a resumed thread's saved working directory,
+session in the dedicated home, and reopens only a thread whose rollout shows
+it ran closed throughout: it started in the closed working directory, records
+at least one turn, every turn ran there with approvals `never` and the
+read-only sandbox, and it records no tools. Resuming any other thread replays
+the tools and instructions it ran with (verified with Codex 0.177.3), so that
+refuses with exit 2, and so does a rollout hcn cannot read (a link included)
+or one over 32 MiB. Codex restores a resumed thread's saved working directory,
 approval policy and permission profile over the launch's switches, so a closed
 resume also sends the closed working directory, approvals `never` and the
 read-only sandbox in its `thread/resume` request. `--system-prompt` replaces

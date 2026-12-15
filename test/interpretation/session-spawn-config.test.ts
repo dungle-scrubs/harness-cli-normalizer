@@ -201,6 +201,10 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
     expect(sessionResumeMemoryNote(codexCli, false, false)).toBeUndefined();
     expect(sessionResumeMemoryNote(claudeCode, false, true)).toBeUndefined();
     expect(sessionResumeMemoryNote(piCli, false, true)).toBeUndefined();
+    // A descriptor with no session grammar at all writes none either.
+    expect(
+      sessionResumeMemoryNote({ ...codexCli, sessionMode: null }, false, true),
+    ).toBeUndefined();
   });
 
   test("a facet only pi renders names only pi", () => {

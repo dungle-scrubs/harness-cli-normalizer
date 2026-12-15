@@ -688,7 +688,7 @@ export interface SessionOptions extends SessionPermissionOptions {
 
 /** The options a closed launch decides itself; naming one beside it refuses. */
 const CLOSED_EXCLUSIVE: ReadonlyArray<{
-  readonly present: (opts: SessionOptions) => boolean;
+  readonly present: (opts: Partial<SessionOptions>) => boolean;
   readonly flag: string;
 }> = [
   { present: (o) => o.memory === true, flag: "--memory" },
@@ -702,18 +702,27 @@ const CLOSED_EXCLUSIVE: ReadonlyArray<{
   { present: (o) => o.nativeApprovals === true, flag: "--native-approvals" },
 ];
 
+/** Refuses an option a closed launch decides itself. The launch runs it while
+ * building the argv; the preview runs it first for the options it does not
+ * otherwise take (a native tail, --native-approvals), so each names --closed. */
+export const assertNothingBesideClosed = (
+  h: HarnessDescriptor,
+  opts: Partial<SessionOptions>,
+): void => {
+  const conflict = CLOSED_EXCLUSIVE.find((c) => c.present(opts));
+  if (conflict === undefined) return;
+  throw new ArgvRefusalError({
+    issue: "mutually-exclusive-options",
+    harness: h.name,
+    option: "closed",
+    supported: ["--closed alone, or the option without --closed"],
+    detail: `--closed decides ${conflict.flag} itself`,
+  });
+};
+
 const renderSessionClosed = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
   if (opts.closed === undefined) return [];
-  const conflict = CLOSED_EXCLUSIVE.find((c) => c.present(opts));
-  if (conflict !== undefined) {
-    throw new ArgvRefusalError({
-      issue: "mutually-exclusive-options",
-      harness: h.name,
-      option: "closed",
-      supported: ["--closed alone, or the option without --closed"],
-      detail: `--closed decides ${conflict.flag} itself`,
-    });
-  }
+  assertNothingBesideClosed(h, opts);
   return renderClosedSession(h, opts.closed);
 };
 

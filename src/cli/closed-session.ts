@@ -10,12 +10,9 @@
  * configuration from.
  */
 import {
-  closeSync,
   existsSync,
   mkdirSync,
-  openSync,
   readdirSync,
-  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -26,48 +23,34 @@ import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { captureClosedCatalog } from "../execution/closed-catalog.js";
 import type { RunnerDeps } from "../execution/deps.js";
-import { codexRecordPath } from "../execution/native-codex-record.js";
+import { readCodexRollout } from "../execution/native-codex-record.js";
+import { resolveStoreRoot } from "../execution/store-root.js";
 import {
   assertClosedDirectoriesEmpty,
   assertClosedResumeOrigin,
   assertDedicatedHome,
   type ClosedSessionPaths,
+  type ClosedThreadRecord,
   closedModeOf,
   closedSessionEnv,
   closeModelCatalog,
-  recordedThreadCwd,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { stateDir } from "./state-dir.js";
 
-/** The working directory a stored thread started in, read from the first
- * line of its rollout (bounded), or undefined when it cannot be read. */
-const threadStart = (store: string, sessionId: string): string | undefined => {
-  let record: string | undefined;
+/** A closed thread's record is small (text turns only); a larger one is
+ * refused rather than read. */
+const ROLLOUT_MAX_BYTES = 32 * 1024 * 1024;
+
+/** What can be read of a stored thread's record, never throwing. */
+const threadRecord = (store: string, sessionId: string): ClosedThreadRecord => {
   try {
-    record = codexRecordPath(store, sessionId);
-  } catch {
-    return undefined;
-  }
-  if (record === undefined) return undefined;
-  const fd = openSync(record, "r");
-  try {
-    const chunk = Buffer.alloc(FIRST_RECORD_MAX_BYTES);
-    const read = readSync(fd, chunk, 0, chunk.length, 0);
-    const text = chunk.subarray(0, read).toString("utf8");
-    const end = text.indexOf("\n");
-    return end === -1 ? undefined : recordedThreadCwd(text.slice(0, end));
-  } catch {
-    return undefined;
-  } finally {
-    closeSync(fd);
+    return readCodexRollout(store, sessionId, ROLLOUT_MAX_BYTES);
+  } catch (error) {
+    return { kind: "unreadable", error: error instanceof Error ? error.message : String(error) };
   }
 };
-
-/** A rollout's first record carries the thread's base instructions; a few
- * MiB holds it with room to spare. */
-const FIRST_RECORD_MAX_BYTES = 4 * 1024 * 1024;
 
 const realDirectory = (path: string): string | undefined => {
   try {
@@ -101,20 +84,28 @@ export const closedSessionPaths = (
   const operatorHome = env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir();
   const defaultPath = join(operatorHome, defaultDir);
   const root = resolvedPath(join(stateDir(env), "closed-session", h.name));
-  const store = resolved === undefined ? undefined : realDirectory(join(resolved, closed.storeDir));
+  // The dedicated home's session store, resolved as every store is: the
+  // resume guard finds the thread there, and the store must not reach the
+  // operator's default home (a link into it would resume their threads).
+  const store =
+    resolved === undefined
+      ? undefined
+      : resolveStoreRoot(h, { env: { [homeVar]: resolved }, cwd: root, home: operatorHome });
+  const storeResolved = store === undefined ? undefined : realDirectory(store);
   assertDedicatedHome(h, {
     value,
     resolved,
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
-    ...(store === undefined ? {} : { storeResolved: store }),
+    ...(storeResolved === undefined ? {} : { storeResolved }),
   });
   return {
     catalog: join(root, "catalog.json"),
     home: join(root, "home"),
     work: join(root, "work"),
     dedicatedHome: resolved ?? "",
+    store: store ?? "",
   };
 };
 
@@ -133,10 +124,9 @@ export const prepareClosedSession = async (
   const mode = closedModeOf(h);
   const { source } = mode.catalog;
   if (resumeId !== undefined) {
-    const startedIn = threadStart(join(paths.dedicatedHome, mode.storeDir), resumeId);
     assertClosedResumeOrigin(h, {
       sessionId: resumeId,
-      startedIn: startedIn === undefined ? undefined : (realDirectory(startedIn) ?? startedIn),
+      record: threadRecord(paths.store, resumeId),
       work: paths.work,
     });
   }

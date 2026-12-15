@@ -196,11 +196,15 @@ export const resolveSessionMemory = (
     readonly user?: Readonly<{ memory?: boolean }>;
     readonly project?: Readonly<{ memory?: boolean }>;
   },
+  opts: { readonly closed?: boolean } = {},
 ): MemoryResolution => {
+  // A closed session sets memory off itself: the config tiers do not reach
+  // it, and only an explicit --memory (which the closed launch refuses)
+  // names memory on.
   const selected = pickTier<boolean>(
     arg,
-    tiers.project?.memory,
-    tiers.user?.memory,
+    opts.closed === true ? undefined : tiers.project?.memory,
+    opts.closed === true ? undefined : tiers.user?.memory,
     DEFAULT_TURN_PROFILE.memory,
   );
   return { memory: selected.value, tier: selected.tier === "default" ? "profile" : selected.tier };

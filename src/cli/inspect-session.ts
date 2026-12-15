@@ -1,5 +1,10 @@
 import { redactArgv } from "../execution/stream-turn.js";
-import { buildSessionArgv, buildTurnEnv, sessionResumeMemoryNote } from "../interpretation/argv.js";
+import {
+  assertNothingBesideClosed,
+  buildSessionArgv,
+  buildTurnEnv,
+  sessionResumeMemoryNote,
+} from "../interpretation/argv.js";
 import { assertClosedFlagsAlone, closedSessionEnv } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
@@ -82,7 +87,13 @@ export async function inspectSessionRuntime(
 ): Promise<boolean> {
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(args, { nativeSettingsFingerprint: true, closed: true });
+    // --native-approvals parses here only so a closed preview can name
+    // --closed when refusing it; every preview refuses it below.
+    parsed = parseCommonFlags(args, {
+      nativeSettingsFingerprint: true,
+      closed: true,
+      nativeApprovals: true,
+    });
   } catch (error) {
     refuse(
       {
@@ -113,6 +124,10 @@ export async function inspectSessionRuntime(
       assertClosedFlagsAlone(harness, {
         cwd: values.cwd !== undefined,
         skills: values.skills !== undefined,
+      });
+      assertNothingBesideClosed(harness, {
+        passthrough,
+        ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
       });
       if (wantRuntime) {
         throw new ArgvRefusalError({
@@ -203,10 +218,10 @@ export async function inspectSessionRuntime(
       project: projectConfig?.toolMap,
     });
     const toolMap = Object.keys(mergedToolMap).length > 0 ? mergedToolMap : undefined;
-    // As the launch: a closed session's memory ignores the config tiers.
     const resolved = resolveSessionMemory(
       memoryFlagOf(values),
-      values.closed === true ? {} : { project: projectConfig, user: userConfig },
+      { project: projectConfig, user: userConfig },
+      { closed: values.closed === true },
     );
     // The closed preview renders the launch's paths without producing the
     // catalog copy, after the same dedicated-home check the launch runs.

@@ -137,22 +137,40 @@ export const runCliFixture = (
 
 /** A synthetic codex rollout for `sessionId` under the codex state
  * directory `codexHome` (`<home>/.codex`, or a CODEX_HOME), dated the way
- * codex files it: enough for hcn's resume guard to find the session. */
-/** A codex rollout for `sessionId`; `startedIn` writes the session_meta
- * first record naming the working directory the thread started in. */
+ * codex files it: enough for hcn's resume guard to find the session. With
+ * `thread`, it records the thread's start in `startedIn` and one turn there
+ * with approvals never and a read-only sandbox (a closed turn), plus a
+ * tools item when `tools` is set. Returns the rollout's path. */
 export const writeCodexRollout = (
   codexHome: string,
   sessionId: string,
-  startedIn?: string,
-): void => {
+  thread?: { readonly startedIn: string; readonly tools?: boolean },
+): string => {
   const directory = join(codexHome, "sessions", "2026", "12", "15");
   mkdirSync(directory, { recursive: true });
-  const first =
-    startedIn === undefined
-      ? {}
-      : { type: "session_meta", payload: { id: sessionId, cwd: startedIn } };
-  writeFileSync(
-    join(directory, `rollout-fixture-${sessionId}.jsonl`),
-    `${JSON.stringify(first)}\n`,
-  );
+  const records =
+    thread === undefined
+      ? [{}]
+      : [
+          { type: "session_meta", payload: { id: sessionId, cwd: thread.startedIn } },
+          ...(thread.tools === true
+            ? [
+                {
+                  type: "response_item",
+                  payload: { type: "additional_tools", tools: [{ name: "exec" }] },
+                },
+              ]
+            : []),
+          {
+            type: "turn_context",
+            payload: {
+              cwd: thread.startedIn,
+              approval_policy: "never",
+              sandbox_policy: { type: "read-only" },
+            },
+          },
+        ];
+  const path = join(directory, `rollout-fixture-${sessionId}.jsonl`);
+  writeFileSync(path, records.map((r) => `${JSON.stringify(r)}\n`).join(""));
+  return path;
 };

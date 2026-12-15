@@ -12,7 +12,7 @@
  * hcn hands codex, not what codex loads (verified live in
  * .evidence/codex-closed-session/).
  */
-import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import {
@@ -67,6 +67,12 @@ interface Setup {
   /** Where the stored thread started: the closed working directory
    * (default), or the fixture root. */
   readonly startedIn?: "closed" | "elsewhere";
+  /** The stored thread recorded tools (it ran in the closed working
+   * directory, but not closed). */
+  readonly recordedTools?: boolean;
+  /** The dedicated rollout is a link to one in ~/.codex, or a link to
+   * nothing. */
+  readonly rolloutLink?: "operator" | "dangling";
   /** An entry left in the closed session's home or working directory, or
    * a file where the working directory goes. */
   readonly leftover?: "home" | "work" | "work-file";
@@ -93,13 +99,28 @@ const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFi
       }
       if (setup.store !== undefined) {
         const real = realpathSync(root);
-        writeCodexRollout(
+        const path = writeCodexRollout(
           join(root, setup.store === "dedicated" ? DEDICATED : ".codex"),
           SESSION_ID,
-          setup.startedIn === "elsewhere"
-            ? real
-            : join(real, "state", "closed-session", "codex", "work"),
+          {
+            startedIn:
+              setup.startedIn === "elsewhere"
+                ? real
+                : join(real, "state", "closed-session", "codex", "work"),
+            ...(setup.recordedTools === true ? { tools: true } : {}),
+          },
         );
+        if (setup.rolloutLink !== undefined) {
+          // The operator's copy of the same closed-looking thread.
+          const target =
+            setup.rolloutLink === "operator"
+              ? writeCodexRollout(join(root, ".codex"), SESSION_ID, {
+                  startedIn: join(real, "state", "closed-session", "codex", "work"),
+                })
+              : join(root, "nowhere.jsonl");
+          rmSync(path);
+          symlinkSync(target, path);
+        }
       }
       if (setup.linkedStore === true) {
         mkdirSync(join(root, ".codex", "sessions"), { recursive: true });
@@ -303,7 +324,25 @@ for (const runtime of runtimes) {
       "a resume of a thread that started outside the closed working directory",
       ["--resume", SESSION_ID],
       { store: "dedicated", startedIn: "elsewhere" },
-      "not in the closed working directory",
+      "did not run closed: it started in",
+    ],
+    [
+      "a resume of a thread that recorded tools in the closed working directory",
+      ["--resume", SESSION_ID],
+      { store: "dedicated", recordedTools: true },
+      "did not run closed: it recorded tools",
+    ],
+    [
+      "a resume whose rollout links into ~/.codex",
+      ["--resume", SESSION_ID],
+      { store: "dedicated", rolloutLink: "operator" },
+      "could not read",
+    ],
+    [
+      "a resume whose rollout links to nothing",
+      ["--resume", SESSION_ID],
+      { store: "dedicated", rolloutLink: "dangling" },
+      "could not read",
     ],
     ["memory on", ["--memory"], {}, "--memory"],
     ["a tool grant", ["--tools", "read"], {}, "--tools"],
@@ -355,21 +394,24 @@ for (const runtime of runtimes) {
     expect(result.stderr).toContain("a closed launch spawns only from hcn session");
   });
 
-  test.each([["--skills", "demo"], ["--skills="], ["--cwd", "."]])(
-    `${runtime}: the closed preview refuses %s as a closed refusal`,
-    (...flag) => {
-      const result = run(runtime, [
-        "inspect",
-        "codex",
-        "--argv",
-        "--json",
-        "--mode",
-        "headless-session",
-        "--closed",
-        ...flag,
-      ]);
-      expect(result.status).toBe(2);
-      expect(result.events[0]).toMatchObject({ kind: "failure", option: "closed" });
-    },
-  );
+  test.each([
+    ["--skills", "demo"],
+    ["--skills="],
+    ["--cwd", "."],
+    ["--native-approvals"],
+    ["--", "-c", "model=fixture"],
+  ])(`${runtime}: the closed preview refuses %s as a closed refusal`, (...flag) => {
+    const result = run(runtime, [
+      "inspect",
+      "codex",
+      "--argv",
+      "--json",
+      "--mode",
+      "headless-session",
+      "--closed",
+      ...flag,
+    ]);
+    expect(result.status).toBe(2);
+    expect(result.events[0]).toMatchObject({ kind: "failure", option: "closed" });
+  });
 }

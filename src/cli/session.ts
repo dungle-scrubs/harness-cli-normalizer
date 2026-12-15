@@ -420,11 +420,10 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // memory switch exists on Cursor or Antigravity).
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
-  // A closed launch sets memory off itself: config tiers do not reach it,
-  // and only an explicit --memory (which it refuses) names memory on.
   const { memory, tier: memoryTier } = resolveSessionMemory(
     memoryArg,
-    closed !== undefined ? {} : { user: userCfg, project: projectCfg },
+    { user: userCfg, project: projectCfg },
+    { closed: closed !== undefined },
   );
   const memoryExpressible = h.turnOptions.memory !== undefined;
   if (memoryExpressible) {

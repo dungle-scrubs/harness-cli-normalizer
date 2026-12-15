@@ -12,6 +12,7 @@ import { codexCli } from "../../src/knowledge/codex.js";
 import { FakeClock, FakeProcess, fakeSignal, fakeSpawner } from "./fakes.js";
 
 const SOURCE = ["debug", "models", "--bundled"];
+const SECRET_LINE = "token=abcdef0123456789";
 const OPTS = { cwd: "/state/work", env: { HOME: "/state/home", CODEX_HOME: "/d" } };
 
 const setup = (signalOptions: { autoExit?: boolean } = {}) => {
@@ -93,16 +94,19 @@ describe("captureClosedCatalog", () => {
     expect(await pending).toEqual({ ok: true, printed: '{"models":[]}' });
   });
 
-  test("a failed stdout read fails the capture instead of returning a part", async () => {
-    const { proc, deps } = setup();
+  test("a failed stdout read stops the child and fails the capture, redacted", async () => {
+    const { proc, signal, deps } = setup();
     const pending = captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
     proc.emitChunk('{"models":');
     await settle();
-    proc.failStdout(new Error("EIO"));
-    proc.exit(0);
+    proc.failStdout(new Error(`EIO ${SECRET_LINE}`));
     const captured = await pending;
+    expect(signal.sent.map((s) => s.sig)).toEqual(["SIGTERM"]);
     expect(captured).toMatchObject({ ok: false, reason: "read-failed" });
-    expect(captured.ok ? "" : captured.detail).toContain("EIO");
+    const detail = captured.ok ? "" : captured.detail;
+    expect(detail).toContain("EIO");
+    expect(detail).toContain("[redacted]");
+    expect(detail).not.toContain("abcdef0123456789");
   });
 
   test("pipes a grandchild holds open past the grace fail the capture", async () => {
@@ -119,7 +123,7 @@ describe("captureClosedCatalog", () => {
 
   test("a secret-shaped stderr line is redacted in the exit detail", async () => {
     const { proc, deps } = setup();
-    proc.emitStderr("bad token=abcdef0123456789");
+    proc.emitStderr(`bad ${SECRET_LINE}`);
     proc.exit(1);
     const captured = await captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
     const detail = captured.ok ? "" : captured.detail;

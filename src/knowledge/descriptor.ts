@@ -388,9 +388,6 @@ export interface ClosedSessionMode {
    * the thread's saved settings over the launch's switches. The closed
    * working directory joins them under `cwdParam`. */
   readonly resume: { readonly params: JsonObject; readonly cwdParam: string };
-  /** The resume store under the dedicated home, which must not reach the
-   * operator's default home (a link into it would resume their threads). */
-  readonly storeDir: string;
   /** The harness's own state directory, which must be a dedicated one:
    * `env` must be set, must not be the default `<home>/<defaultDir>`,
    * and none of `forbidden` may exist in it, because those entries load

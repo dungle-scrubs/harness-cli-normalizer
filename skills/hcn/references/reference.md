@@ -676,8 +676,10 @@ directories under its state directory (Codex discovers a project's
 copy of
 `codex debug models --bundled` as `model_catalog_json`; it writes nothing
 into the dedicated home. Config files do not turn memory on for a closed
-session. A closed resume reopens only a thread a closed launch started (any
-other thread would replay its tools), and sends the closed working directory,
+session. A closed resume reopens only a thread whose rollout shows it ran
+closed throughout (started and every turn in the closed working directory,
+approvals never, read-only, no tools recorded; any other thread would replay
+its tools), and sends the closed working directory,
 approvals and sandbox in its `thread/resume` request, because Codex otherwise
 restores the thread's saved ones. Any other `CODEX_HOME` (a `sessions` store linked into
 `~/.codex` included), `--cwd`, `--memory`, a
