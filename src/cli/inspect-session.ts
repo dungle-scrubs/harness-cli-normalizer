@@ -8,6 +8,7 @@ import {
 import {
   assertClosedFlagsAlone,
   assertClosedFresh,
+  closedCatalogOverrides,
   closedSessionEnv,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
@@ -270,7 +271,10 @@ export async function inspectSessionRuntime(
       ? undefined
       : sessionResumeMemoryNote(harness, resolved.memory, isResume);
     if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
-    if (closed !== undefined) process.stderr.write(`cwd: ${closed.work}\n`);
+    if (closed !== undefined) {
+      process.stderr.write(`cwd: ${closed.work}\n`);
+      process.stderr.write(`catalog: ${closedCatalogOverrides(harness)}\n`);
+    }
     if (Object.keys(turnEnv).length > 0) {
       process.stderr.write(
         `env: ${Object.entries(turnEnv)

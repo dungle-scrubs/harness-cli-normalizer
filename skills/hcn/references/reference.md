@@ -700,7 +700,10 @@ session. Any other `CODEX_HOME` (a `sessions` store linked into
 permission, skills or approvals option (an empty `--skills=` included), a
 non-empty closed home or working directory, or a native tail refuses with
 exit 2. Preview with
-`hcn inspect codex --argv --mode headless-session --closed`.
+`hcn inspect codex --argv --mode headless-session --closed`; besides `cwd:`,
+`env:` and `argv:`, its stderr carries a `catalog:` line, one JSON object of
+the fields the closed catalog copy overrides on every model, which a caller
+can pin beside the argv.
 
 Preview the effective session spawn without a model call:
 

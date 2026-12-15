@@ -79,6 +79,14 @@ export const closeModelCatalog = (h: HarnessDescriptor, printed: string): string
   return encodeJson({ ...catalog, models: closed });
 };
 
+/** The fields the closed launch overrides on every catalog entry, as the
+ * closed preview's `catalog:` line prints them: one JSON object in the
+ * descriptor's key order. The argv carries only the closed copy's path, so
+ * this line is what a caller pins to notice a change in what the copy
+ * overrides (issue #592). */
+export const closedCatalogOverrides = (h: HarnessDescriptor): string =>
+  encodeJson(closedModeOf(h).catalog.overrides);
+
 /** The closed launch's argv share: the fixed switches, then the catalog. */
 export const renderClosedSession = (
   h: HarnessDescriptor,
