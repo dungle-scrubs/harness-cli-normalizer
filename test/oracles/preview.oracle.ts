@@ -50,7 +50,11 @@
  * --native-approvals refuses the same way. Changed by Kevin Frilot (GitHub
  * dungle-scrubs), 2026-12-15, refusing closed resume: --closed beside --resume
  * or --resume-last refuses the same way, and a closed preview has no resume
- * origin. And
+ * origin. Widened by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, issue
+ * #592: the closed preview's one `catalog:` line is a JSON object of the fields
+ * the closed catalog copy overrides on every model entry, in a fixed key order
+ * (docs/reference.md, the Codex closed paragraph), because the argv names only
+ * the copy's path. And
  * for every codex preview with --resume that the preview accepts (a plain one: a
  * closed preview refuses --resume), stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
@@ -676,9 +680,9 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
   law: {
     statement:
-      "For every codex closed session preview (fresh, --session-id; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals, --resume, --resume-last or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
+      "For every codex closed session preview (fresh, --session-id; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME, and the one catalog: line is the JSON object of the fields the closed copy overrides on every model entry: tool_mode direct, multi_agent_version disabled, experimental_supported_tools [], apply_patch_tool_type null, supports_search_tool false, in that order. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals, --resume, --resume-last or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, and changed the same day to refuse closed resume (--resume, --resume-last). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, changed the same day to refuse closed resume (--resume, --resume-last), and widened the same day to the catalog: line (issue #592). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
       "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
   },
@@ -705,6 +709,10 @@ oracleProperty({
           ],
           cwd: "cwd: <root>/state/closed-session/codex/work",
           env: "env: HOME=<root>/state/closed-session/codex/home CODEX_HOME=<root>/dedicated",
+          // The documented line, once: the overrides the closed copy applies.
+          catalog: [
+            'catalog: {"tool_mode":"direct","multi_agent_version":"disabled","experimental_supported_tools":[],"apply_patch_tool_type":null,"supports_search_tool":false}',
+          ],
           // A fresh thread carries no resume memory note.
           notes: [],
         },
@@ -756,6 +764,7 @@ oracleProperty({
       argv: argvOf(result) ?? result,
       cwd: lines.find((line) => line.startsWith("cwd: ")),
       env: lines.find((line) => line.startsWith("env: ")),
+      catalog: lines.filter((line) => line.startsWith("catalog: ")),
       notes: lines.filter((line) => line.startsWith("divergence: ")),
     };
     return differs("exit", "closed launch", observed, expected) ?? pass;
@@ -769,6 +778,20 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), stderr: (reply(trace).stderr ?? "").replace(/cwd: .*\n/, "") },
+        },
+      ],
+    },
+    {
+      name: "a closed preview whose catalog line drops an override",
+      law: "closed launch",
+      history: { enumerated: 0 },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            stderr: (reply(trace).stderr ?? "").replace(',"supports_search_tool":false', ""),
+          },
         },
       ],
     },
