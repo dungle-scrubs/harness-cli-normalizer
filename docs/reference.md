@@ -1679,7 +1679,11 @@ built-in instructions; without it the session keeps them. Preview with
 `env:` lines show the directories. Its `catalog:` line is one JSON object,
 in a fixed key order, holding the fields the closed catalog copy overrides on
 every model entry. The argv carries only the copy's path, so pin this line to
-notice a change in what the copy overrides:
+notice a change in what the copy overrides. Each stderr diagnostic is one
+line: a line break inside a value, such as a system prompt, prints as `\n`
+(`\r` for a carriage return), while the argv on stdout keeps it verbatim.
+
+The catalog line reads:
 
 ```text
 catalog: {"tool_mode":"direct","multi_agent_version":"disabled","experimental_supported_tools":[],"apply_patch_tool_type":null,"supports_search_tool":false}
