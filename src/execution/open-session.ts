@@ -242,6 +242,7 @@ export interface OpenSessionOptions extends SessionPermissionOptions {
   /** Persistent-memory dimension (ratified 2026-08-26): the session spawn
    * honors it the way a one-shot launch does - false renders the
    * descriptor's disable (claude: CLAUDE_CODE_DISABLE_AUTO_MEMORY env var;
+   * codex: `--disable memories` on the app-server argv, issue #577;
    * pi: nothing, no built-in memory). Undefined means the caller made no
    * memory decision; openSession adds no env overlay then. Resumed
    * sessions get it too - it is a spawn property, not a turn option, so
@@ -394,6 +395,7 @@ export const openSession = (
     ...(opts.agent !== undefined ? { agent: opts.agent } : {}),
     ...(opts.contextWindow !== undefined ? { contextWindow: opts.contextWindow } : {}),
     ...(opts.isResume !== undefined ? { isResume: opts.isResume } : {}),
+    ...(opts.memory !== undefined ? { memory: opts.memory } : {}),
     ...(opts.skills !== undefined ? { skills: opts.skills } : {}),
     ...(opts.tools !== undefined ? { tools: opts.tools } : {}),
     ...(opts.excludeTools !== undefined ? { excludeTools: opts.excludeTools } : {}),

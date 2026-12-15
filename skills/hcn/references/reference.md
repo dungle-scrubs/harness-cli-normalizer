@@ -868,7 +868,9 @@ through a session send: use this op.
 In builds whose help lists `--memory`, `--no-memory` is the launch and
 session profile default. Claude renders
 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in the child environment, and Codex
-renders `--disable memories`. `inspect --argv` includes an `env:` diagnostic
+renders `--disable memories` on runs and on sessions (`codex app-server
+--disable memories`, fresh and resumed alike). A resumed Codex thread keeps
+the memory context it started with. `inspect --argv` includes an `env:` diagnostic
 for descriptor environment settings. HCN stores no memory.
 
 `--memory` and config `memory: true` remove HCN's disable override; they

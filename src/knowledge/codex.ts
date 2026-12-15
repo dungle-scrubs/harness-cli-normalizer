@@ -93,6 +93,13 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     turnEnd: { method: "turn/completed" },
     identityProbe: { command: "thread/start", responseIdField: "result.thread.id" },
     modelRender: { kind: "config-kv", flag: "-c", key: "model" },
+    // Issue #577, verified live 0.177.3: `codex app-server --disable
+    // memories` drops the "## Memory" developer section a plain
+    // app-server sends on thread/start. Resume renders the same argv; a
+    // resumed thread replays the context it started with, so memory off
+    // on resume keeps a memory-off thread memory-off and cannot strip a
+    // section an earlier memory-on start already recorded.
+    memory: "run",
   },
   output: {
     // exec --json emits item-level events (message granularity); a bare

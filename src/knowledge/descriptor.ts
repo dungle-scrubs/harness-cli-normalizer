@@ -688,6 +688,13 @@ export interface HarnessDescriptor {
      * through their own specs. When absent, an explicit selection refuses
      * before spawn; bare sessions keep native behavior. */
     readonly turnOptions?: "run";
+    /** Issue #577: the run memory rendering's argv tokens are valid on the
+     * session spawn (codex app-server takes `--disable memories`). When
+     * absent, a memory decision that renders argv tokens refuses before
+     * spawn instead of being dropped; an env-only rendering (claude) or
+     * an empty one (pi) needs no fact, because the session spawn carries
+     * the env overlay on every harness. */
+    readonly memory?: "run";
     /** Native passthrough tokens after hcn's bare `--` are valid on the
      * session spawn argv, at the same placement the run grammar uses
      * (claude: appended after the session flags). Absent means every

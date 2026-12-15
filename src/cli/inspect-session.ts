@@ -172,7 +172,14 @@ export async function inspectSessionRuntime(
       project: projectConfig?.toolMap,
     });
     const toolMap = Object.keys(mergedToolMap).length > 0 ? mergedToolMap : undefined;
+    const resolved = resolveSessionMemory(memoryFlagOf(values), {
+      project: projectConfig,
+      user: userConfig,
+    });
+    // Issue #577: the preview renders the memory decision onto the argv
+    // exactly as the launch does (codex: --disable memories).
     const argv = buildSessionArgv(harness, {
+      memory: resolved.memory,
       sessionId,
       isResume,
       model: typeof values.model === "string" ? values.model : undefined,
@@ -183,10 +190,6 @@ export async function inspectSessionRuntime(
       ...(settingSources === undefined ? {} : { settingSources }),
       ...spawn,
       ...(toolMap === undefined ? {} : { toolMap }),
-    });
-    const resolved = resolveSessionMemory(memoryFlagOf(values), {
-      project: projectConfig,
-      user: userConfig,
     });
     // Only the profile default may fall back to native memory settings.
     const useNativeMemory =

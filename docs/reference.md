@@ -780,8 +780,12 @@ stopped rather than risking a silent hang).
 
 Sessions resolve the memory dimension at spawn - default off, same as
 runs (`--memory` / `--no-memory`, config `memory` in both tiers;
-claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, pi has no
-built-in memory).
+claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, codex spawns
+`codex app-server --disable memories`, pi has no built-in memory). The
+preview, a fresh launch and a resume carry the same switch. A resumed codex
+thread replays the context it started with: memory off keeps a memory-off
+thread memory-off, but cannot remove a memory section that an earlier
+memory-on start already recorded.
 
 `--json` is the same session for a program instead of a human: NDJSON events
 on stdout, NDJSON commands on stdin, for a consumer that owns its own input

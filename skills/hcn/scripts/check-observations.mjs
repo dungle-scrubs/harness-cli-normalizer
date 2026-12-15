@@ -171,6 +171,11 @@ try {
       assert.equal(claude[claude.indexOf("--permission-mode") + 1], "dontAsk");
       assert.equal(claude[claude.indexOf("--disallowedTools") + 1], "mcp__*");
       console.log("ok: Claude and Pi session permission previews match the skill");
+      if (sessionHelp.stdout.includes("app-server --disable memories")) {
+        assert.deepEqual(preview("codex", []), ["codex", "app-server", "--disable", "memories"]);
+        assert.deepEqual(preview("codex", ["--memory"]), ["codex", "app-server"]);
+        console.log("ok: Codex session memory preview matches the skill");
+      }
     }
     const inspected = spawnSync(bin, ["inspect", "cursor", "--json"], {
       cwd: root,

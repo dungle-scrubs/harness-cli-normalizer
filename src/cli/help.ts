@@ -408,6 +408,7 @@ ${DENIAL_COUNT_HELP}
                             remove hcn's memory-off override
   --no-memory               Disable persistent memory (DEFAULT; claude
                             spawns with CLAUDE_CODE_DISABLE_AUTO_MEMORY=1,
+                            codex spawns app-server --disable memories,
                             pi has no built-in memory)
   --system-prompt <text>    Replace the system prompt for the whole session
                             (claude and pi). Claude also excludes dynamic

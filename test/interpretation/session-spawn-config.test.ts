@@ -267,3 +267,47 @@ describe("Pi RPC session flags", () => {
     });
   }
 });
+
+describe("buildSessionArgv memory (issue #577)", () => {
+  test("codex renders --disable memories for memory off, fresh and resumed alike", () => {
+    for (const isResume of [false, true]) {
+      expect(buildSessionArgv(codexCli, { sessionId: sid, isResume, memory: false })).toEqual([
+        "codex",
+        "app-server",
+        "--disable",
+        "memories",
+      ]);
+      expect(buildSessionArgv(codexCli, { sessionId: sid, isResume, memory: true })).toEqual([
+        "codex",
+        "app-server",
+      ]);
+    }
+  });
+
+  test("an env-only or empty memory rendering adds no argv token", () => {
+    const claude = buildSessionArgv(claudeCode, { sessionId: sid, memory: false });
+    expect(claude).toEqual(buildSessionArgv(claudeCode, { sessionId: sid }));
+    const pi = buildSessionArgv(piCli, { sessionId: sid, memory: false });
+    expect(pi).toEqual(buildSessionArgv(piCli, { sessionId: sid }));
+  });
+
+  test("a harness with no memory spec renders nothing; the CLI reports the divergence", () => {
+    expect(buildSessionArgv(antigravityCli, { sessionId: sid, memory: false })).toEqual(
+      buildSessionArgv(antigravityCli, { sessionId: sid }),
+    );
+  });
+
+  test("argv memory tokens on a session grammar that does not declare them refuse", () => {
+    const { memory: _declared, ...sessionMode } = codexCli.sessionMode ?? {};
+    const undeclared = { ...codexCli, sessionMode } as typeof codexCli;
+    const err = refuse(() => buildSessionArgv(undeclared, { sessionId: sid, memory: false }));
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("memory");
+    expect(err.supported).toContain("codex");
+    // Memory on renders no token, so it needs no declaration.
+    expect(buildSessionArgv(undeclared, { sessionId: sid, memory: true })).toEqual([
+      "codex",
+      "app-server",
+    ]);
+  });
+});

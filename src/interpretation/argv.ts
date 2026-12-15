@@ -668,7 +668,41 @@ export interface SessionOptions extends SessionPermissionOptions {
    * sessionMode.passthrough declares the placement accepts them; a
    * harness without the fact refuses before spawn, never drops the tail. */
   readonly passthrough?: readonly string[];
+  /** Issue #577: the persistent-memory decision, rendered onto the session
+   * spawn argv through the one owner a one-shot launch uses. Only argv
+   * tokens render here; an env rendering rides the spawn env overlay
+   * (buildTurnEnv). Undefined, or a harness with no memory spec, renders
+   * nothing: the CLI reports that divergence. A harness whose memory
+   * renders argv tokens but whose session grammar does not declare
+   * sessionMode.memory refuses before spawn. */
+  readonly memory?: boolean;
 }
+
+/** Issue #577: the memory decision's argv share on a session spawn. */
+const renderSessionMemory = (
+  h: HarnessDescriptor,
+  memory: boolean | undefined,
+): { readonly tokens: readonly string[]; readonly settings: readonly JsonSettingsFragment[] } => {
+  if (memory === undefined || h.turnOptions.memory === undefined) {
+    return { tokens: [], settings: [] };
+  }
+  const rendered = renderTurnOptions(h, { prompt: "", memory }, "resume");
+  if (rendered.tokens.length === 0 && rendered.settings.length === 0) {
+    return { tokens: [], settings: [] };
+  }
+  if (h.sessionMode?.memory !== "run") {
+    throw new ArgvRefusalError({
+      issue: "unsupported-option",
+      harness: h.name,
+      option: "memory",
+      supported: Object.values(defaultDescriptors())
+        .filter((d) => d.sessionMode?.memory === "run")
+        .map((d) => d.name),
+      detail: "the session grammar declares no memory rendering",
+    });
+  }
+  return { tokens: rendered.tokens, settings: rendered.settings };
+};
 
 /** Select the first explicit dimension for an unsupported-session refusal. */
 const SESSION_PERMISSION_DIMENSIONS: ReadonlyArray<{
@@ -905,6 +939,7 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // here too: only a session grammar that IS the run grammar accepts it.
   const permissions = renderSessionPermissions(h, opts);
   const spawnConfig = renderSessionSpawnConfig(h, opts);
+  const memoryParts = renderSessionMemory(h, opts.memory);
   const skillParts = opts.skills === undefined ? undefined : renderSkillsSelection(h, opts.skills);
   // Read lazily: a malformed descriptor whose sessionMode lacks controls
   // must still reach the session-input contract refusal, not crash here
@@ -1045,6 +1080,10 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // spawn, beside the other spawn properties.
   argv.push(...permissions.tokens);
   settings.push(...permissions.settings);
+  // Issue #577: memory off rides the session spawn on preview, launch and
+  // resume alike, through the same render a one-shot launch uses.
+  argv.push(...memoryParts.tokens);
+  settings.push(...memoryParts.settings);
   // issue #332: the skills allowlist renders through the one owner a
   // launch argv uses (renderSkillsSelection, run above so an SDK session
   // refuses through it too) - a null-skills harness refuses before spawn
