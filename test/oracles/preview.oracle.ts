@@ -70,8 +70,10 @@
  * documented rendering table, and the driver reads the argv and the `env:` line.
  * The same grid carries the resume note. The closed grid builds a synthetic state
  * directory, dedicated home and operator home per history, crosses the two
- * origins a closed preview accepts (fresh and --session-id) with and without a
- * system prompt, and names each refusal, a resume among them; the driver
+ * origins a closed preview accepts (fresh and --session-id) with no system
+ * prompt, a one-line one and one whose second line reads `catalog: {}`, so a
+ * diagnostic that splits on the prompt's line break shows as a second catalog
+ * line; it names each refusal, a resume among them; the driver
  * rewrites that temporary root to `<root>` so the model can name the paths.
  *
  * This tests plain argv previews with synthetic text and no user or project
@@ -569,11 +571,15 @@ const closedSwitches = [
 
 // Each history names its dedicated home and what rides beside --closed. A valid
 // launch varies the origin and the system prompt; each refusal varies one thing.
+// The multiline prompt's second line reads like a catalog line: the argv keeps
+// it verbatim, and the stderr diagnostics must still carry one catalog line.
 // A closed session never resumes, so its origins are a fresh thread, with or
 // without a caller's id.
 const closedOrigins = ["fresh", "--session-id"] as const;
+const closedPrompts = { none: null, plain: "guide", multiline: "guide\ncatalog: {}" } as const;
+type ClosedPrompt = keyof typeof closedPrompts;
 type ClosedCase =
-  | { kind: "valid"; origin: (typeof closedOrigins)[number]; prompt: boolean }
+  | { kind: "valid"; origin: (typeof closedOrigins)[number]; prompt: ClosedPrompt }
   | { kind: "beside"; flag: string[] }
   | { kind: "home"; home: "unset" | "default" | string };
 const forbiddenFiles = ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"];
@@ -602,7 +608,11 @@ const REFUSAL_ISSUES = new Set([
 
 const closedCases: ClosedCase[] = [
   ...closedOrigins.flatMap((origin) =>
-    [false, true].map((prompt) => ({ kind: "valid" as const, origin, prompt })),
+    (Object.keys(closedPrompts) as ClosedPrompt[]).map((prompt) => ({
+      kind: "valid" as const,
+      origin,
+      prompt,
+    })),
   ),
   ...[
     ["--cwd", "."],
@@ -623,7 +633,7 @@ const closedCases: ClosedCase[] = [
 ];
 const closedLabel = (c: ClosedCase) =>
   c.kind === "valid"
-    ? `valid ${c.origin}${c.prompt ? " prompt" : ""}`
+    ? `valid ${c.origin}${c.prompt === "none" ? "" : c.prompt === "plain" ? " prompt" : " multiline prompt"}`
     : c.kind === "beside"
       ? c.flag[0] === "--"
         ? `beside a native tail ${c.flag.slice(1).join(" ")}`
@@ -655,7 +665,9 @@ async function closedPreview(c: ClosedCase): Promise<Reply> {
     const args = [
       ...session,
       "--closed",
-      ...(c.kind === "valid" && c.prompt ? ["--system-prompt", "guide"] : []),
+      ...(c.kind === "valid" && c.prompt !== "none"
+        ? ["--system-prompt", closedPrompts[c.prompt]]
+        : []),
       ...(c.kind === "valid" && c.origin !== "fresh" ? [c.origin, id] : []),
       ...(c.kind === "beside" ? c.flag : []),
     ];
@@ -688,12 +700,18 @@ oracleProperty({
   },
   histories: {
     enumerated: closedCases,
-    states: ["valid", "beside", "home", ...closedOrigins, "prompt"],
+    states: ["valid", "beside", "home", ...closedOrigins, "prompt", "multiline prompt"],
   },
   label: closedLabel,
   reached: (c) => [
     c.kind,
-    ...(c.kind === "valid" ? [c.origin, ...(c.prompt ? ["prompt"] : [])] : []),
+    ...(c.kind === "valid"
+      ? [
+          c.origin,
+          ...(c.prompt === "none" ? [] : ["prompt"]),
+          ...(c.prompt === "multiline" ? ["multiline prompt"] : []),
+        ]
+      : []),
   ],
   model: (c) =>
     c.kind !== "valid"
@@ -705,7 +723,8 @@ oracleProperty({
             ...closedSwitches,
             "-c",
             'model_catalog_json="<root>/state/closed-session/codex/catalog.json"',
-            ...(c.prompt ? ["-c", "instructions=guide"] : []),
+            // The argv carries the prompt verbatim, line break included.
+            ...(c.prompt === "none" ? [] : ["-c", `instructions=${closedPrompts[c.prompt]}`]),
           ],
           cwd: "cwd: <root>/state/closed-session/codex/work",
           env: "env: HOME=<root>/state/closed-session/codex/home CODEX_HOME=<root>/dedicated",
@@ -764,7 +783,9 @@ oracleProperty({
       argv: argvOf(result) ?? result,
       cwd: lines.find((line) => line.startsWith("cwd: ")),
       env: lines.find((line) => line.startsWith("env: ")),
-      catalog: lines.filter((line) => line.startsWith("catalog: ")),
+      // Every line that could be read as a catalog line, with or without the
+      // space, so a second one written any way is seen.
+      catalog: lines.filter((line) => line.startsWith("catalog:")),
       notes: lines.filter((line) => line.startsWith("divergence: ")),
     };
     return differs("exit", "closed launch", observed, expected) ?? pass;
