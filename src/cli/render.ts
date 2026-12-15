@@ -24,8 +24,9 @@ export const createRenderState = (): RenderState => ({ streamed: "", toolOutputC
  * identity, so the streamed text is matched by content:
  * - when the message starts with all that streamed, the rest is written;
  * - when the message already appears in what streamed (several messages
- *   streamed before their completions, or a retry streamed after a dropped
- *   attempt), nothing is written and the text after it waits for the next;
+ *   streamed before their completions, in any order, or a retry streamed
+ *   after a dropped attempt), nothing is written, and only that text leaves
+ *   the buffer: what streamed around it waits for its own message;
  * - otherwise the message is not the one that streamed, and it is written
  *   whole on a line of its own rather than lost.
  */
@@ -35,7 +36,7 @@ const reconcile = (text: string, streamed: string): string => {
     return "";
   }
   const at = text === "" ? -1 : streamed.indexOf(text);
-  if (at !== -1) return streamed.slice(at + text.length);
+  if (at !== -1) return streamed.slice(0, at) + streamed.slice(at + text.length);
   process.stdout.write(`\n${text}`);
   return "";
 };
@@ -155,6 +156,9 @@ export const renderEvent = (
       break;
     }
     case "done": {
+      // Streamed text no message claimed by the turn's end, such as a
+      // dropped draft, is on screen already; the next turn starts clean.
+      state.streamed = "";
       const mark =
         event.cause === "clean" || event.cause === "awaiting-input"
           ? event.cause === "awaiting-input"

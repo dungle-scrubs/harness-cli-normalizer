@@ -73,3 +73,31 @@ test("text that streamed after a shown message waits for its own", () => {
     rendered([token("One."), token(" Two"), message("One."), message(" Two."), message(" Three.")]),
   ).toBe("One. Two. Three.");
 });
+
+test("messages completed out of order print once", () => {
+  expect(rendered([token("First"), token("Second"), message("Second"), message("First")])).toBe(
+    "FirstSecond",
+  );
+});
+
+test("a turn's end clears streamed text no message claimed", () => {
+  // A dropped draft stays on screen; the next turn's partly streamed
+  // message still writes only its rest.
+  const done: HarnessEvent = {
+    kind: "done",
+    cause: "clean",
+    exitCode: 0,
+    escalation: { mode: "none", detection: "none" },
+  };
+  const out = rendered([
+    token("Draft. "),
+    token("Hi"),
+    message("Hi"),
+    done,
+    token("Hel"),
+    message("Hello"),
+  ]);
+  expect(out.startsWith("Draft. Hi")).toBe(true);
+  expect(out.endsWith("Hello")).toBe(true);
+  expect(out.split("Hel")).toHaveLength(2);
+});

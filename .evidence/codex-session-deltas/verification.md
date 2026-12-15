@@ -13,8 +13,10 @@ each message with what streamed before it. It prints what of the message has
 not appeared yet, so a message that did not stream still prints after one
 that did. A message that the streamed text does not start is printed whole
 on its own line, so no text is lost; a message already contained in what
-streamed (several messages streamed before their completions, or a retry
-streamed after a dropped draft) is not printed again. `test/cli/render-stream.test.ts`
+streamed (several messages streamed before their completions, in any
+order, or a retry streamed after a dropped draft) is not printed again,
+and streamed text no message claimed is dropped from the buffer at the
+turn's end. `test/cli/render-stream.test.ts`
 covers this. `test/execution/open-session-codex.test.ts` drives a session
 over a fake app-server: the deltas become tokens with their exact text, in
 order, then the message once, then usage.
@@ -29,9 +31,10 @@ dedicated `CODEX_HOME` and its own `HCN_STATE_DIR` per session,
 Codex's stdout unchanged and logs, for `codex app-server` only, the integer
 fields of each native `thread/tokenUsage/updated` (`total` and `last`),
 the number of `item/agentMessage/delta` notifications, the time from each
-turn's first delta to its last as the shim read them from Codex (taken
-before forwarding, so forwarding never counts), and the order of
-completions. It logs no
+turn's first delta to its last as the shim read them from Codex, and the
+order of completions. The shim forwards each line before it reads the
+next, so a slow reader downstream can stretch that time too: it bounds how
+fast Codex wrote, it does not measure it. It logs no
 text. Its records are `live-session-N.native.ndjson`.
 
 The probe, `live-turns.py`, drives the turns and keeps only these things:
@@ -61,11 +64,11 @@ What this shows:
 
 - Every native delta reached the caller as one token, and the tokens of each
   turn join to exactly the text of its one message.
-- hcn adds no batching: the time from a turn's first token to its last
-  equals the time between the first and last delta as read from Codex,
-  within 1 ms.
-  How evenly the text arrives is Codex's: an earlier run of the same prompts
-  received turn 1.2's 39 tokens within 16 ms.
+- In these four turns hcn added no batching: the time from a turn's first
+  token to its last equals the time between the first and last delta as
+  the shim read them, within 1 ms.
+  An earlier run of the same prompts, without delta timing, received turn
+  1.2's 39 tokens within 16 ms; that run cannot say where the burst formed.
 - Every turn's events arrived in this order: `token`..., `message`,
   `usage` (scope `session`), `done`. Natively, too, the completed
   agentMessage comes before `thread/tokenUsage/updated`.
