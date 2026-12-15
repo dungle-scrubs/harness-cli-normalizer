@@ -65,3 +65,30 @@ describe("AsyncChannel backpressure", () => {
     expect(received).toEqual([1, 2, 3]);
   });
 });
+
+describe("AsyncChannel storage (issue #593)", () => {
+  const backing = (channel: AsyncChannel<number>): number =>
+    (channel as unknown as { items: unknown[] }).items.length;
+
+  test("a consumer that never drains still lets go of what it consumed", async () => {
+    const channel = new AsyncChannel<number>();
+    await channel.push(0);
+    await channel.push(1);
+    const consumer = channel[Symbol.asyncIterator]();
+    const received: number[] = [];
+    let peak = 0;
+    for (let next = 2; next < 10_002; next++) {
+      await channel.push(next);
+      const read = await consumer.next();
+      if (!read.done) received.push(read.value);
+      peak = Math.max(peak, backing(channel));
+    }
+    expect(received).toEqual(Array.from({ length: 10_000 }, (_, i) => i));
+    expect(peak).toBeLessThanOrEqual(2 * 1024);
+    channel.close();
+    const rest: number[] = [];
+    for (let read = await consumer.next(); !read.done; read = await consumer.next())
+      rest.push(read.value);
+    expect(rest).toEqual([10_000, 10_001]);
+  });
+});

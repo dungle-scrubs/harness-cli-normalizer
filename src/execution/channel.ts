@@ -8,6 +8,9 @@
  * push after close is a silent no-op by contract (the closer decided the
  * stream is over; racing producers must not crash).
  */
+/** Consumed items kept before the backing array is compacted. */
+const COMPACT_AFTER = 1024;
+
 export class AsyncChannel<T> implements AsyncIterable<T> {
   private items: T[] = [];
   private head = 0;
@@ -70,6 +73,12 @@ export class AsyncChannel<T> implements AsyncIterable<T> {
         const item = this.items[this.head++];
         if (this.head === this.items.length) {
           this.items = [];
+          this.head = 0;
+        } else if (this.head >= COMPACT_AFTER && this.head * 2 >= this.items.length) {
+          // A producer that stays ahead never lets the queue empty, so the
+          // consumed prefix is dropped once it is at least half the array:
+          // the copy is amortised over the items consumed since the last one.
+          this.items = this.items.slice(this.head);
           this.head = 0;
         }
         if (this.size < this.lowWater) this.releaseProducers();
