@@ -571,12 +571,19 @@ const closedSwitches = [
 
 // Each history names its dedicated home and what rides beside --closed. A valid
 // launch varies the origin and the system prompt; each refusal varies one thing.
-// The multiline prompt's second line reads like a catalog line: the argv keeps
-// it verbatim, and the stderr diagnostics must still carry one catalog line.
+// The multiline prompts' second line reads like a catalog line, after a line
+// feed or a lone carriage return: the argv keeps it verbatim, and the stderr
+// diagnostics, read with either as a line break, must still carry one
+// catalog line.
 // A closed session never resumes, so its origins are a fresh thread, with or
 // without a caller's id.
 const closedOrigins = ["fresh", "--session-id"] as const;
-const closedPrompts = { none: null, plain: "guide", multiline: "guide\ncatalog: {}" } as const;
+const closedPrompts = {
+  none: null,
+  plain: "guide",
+  multiline: "guide\ncatalog: {}",
+  carriage: "guide\rcatalog: {}",
+} as const;
 type ClosedPrompt = keyof typeof closedPrompts;
 type ClosedCase =
   | { kind: "valid"; origin: (typeof closedOrigins)[number]; prompt: ClosedPrompt }
@@ -631,9 +638,15 @@ const closedCases: ClosedCase[] = [
   ].map((flag) => ({ kind: "beside" as const, flag })),
   ...["unset", "default", ...forbiddenFiles].map((home) => ({ kind: "home" as const, home })),
 ];
+const promptLabels: Record<ClosedPrompt, string> = {
+  none: "",
+  plain: " prompt",
+  multiline: " multiline prompt",
+  carriage: " carriage-return prompt",
+};
 const closedLabel = (c: ClosedCase) =>
   c.kind === "valid"
-    ? `valid ${c.origin}${c.prompt === "none" ? "" : c.prompt === "plain" ? " prompt" : " multiline prompt"}`
+    ? `valid ${c.origin}${promptLabels[c.prompt]}`
     : c.kind === "beside"
       ? c.flag[0] === "--"
         ? `beside a native tail ${c.flag.slice(1).join(" ")}`
@@ -700,7 +713,15 @@ oracleProperty({
   },
   histories: {
     enumerated: closedCases,
-    states: ["valid", "beside", "home", ...closedOrigins, "prompt", "multiline prompt"],
+    states: [
+      "valid",
+      "beside",
+      "home",
+      ...closedOrigins,
+      "prompt",
+      "multiline prompt",
+      "carriage-return prompt",
+    ],
   },
   label: closedLabel,
   reached: (c) => [
@@ -710,6 +731,7 @@ oracleProperty({
           c.origin,
           ...(c.prompt === "none" ? [] : ["prompt"]),
           ...(c.prompt === "multiline" ? ["multiline prompt"] : []),
+          ...(c.prompt === "carriage" ? ["carriage-return prompt"] : []),
         ]
       : []),
   ],
@@ -778,7 +800,8 @@ oracleProperty({
         ) ?? pass
       );
     }
-    const lines = (result.stderr ?? "").split("\n");
+    // A reader may take a lone carriage return as a line break too.
+    const lines = (result.stderr ?? "").split(/\r\n|\r|\n/);
     const observed = {
       argv: argvOf(result) ?? result,
       cwd: lines.find((line) => line.startsWith("cwd: ")),
