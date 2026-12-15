@@ -660,7 +660,14 @@ nothing in argv.
 For a text-only Codex session, in builds whose `hcn session --help` lists
 `--closed`, use `--closed` with `CODEX_HOME` set to a dedicated, signed-in
 directory that is not `~/.codex` and holds no `AGENTS.md`,
-`AGENTS.override.md`, `config.toml` or `hooks.json`:
+`AGENTS.override.md`, `config.toml` or `hooks.json`, on a host with no
+system or managed Codex settings (`/etc/codex/config.toml`,
+`/etc/codex/requirements.toml`, `/etc/codex/managed_config.toml`, or
+`com.openai.codex` managed preferences under `/Library/Managed Preferences`,
+host-wide or per user). Codex loads those whatever `CODEX_HOME` says, so the
+preview and the launch refuse with exit 2 naming option `closed` and the path
+while one exists; hcn checks existence only and never reads them. An
+enterprise workspace's cloud config bundle is outside this check:
 
 ```sh
 CODEX_HOME=/path/to/dedicated-codex-home \

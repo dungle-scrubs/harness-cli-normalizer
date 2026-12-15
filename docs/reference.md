@@ -1623,6 +1623,20 @@ The closed launch needs things no switch provides:
   `AGENTS.md`, `AGENTS.override.md`, `config.toml` or `hooks.json`. Codex loads
   the home `AGENTS.md` with no switch, and `config.toml` and `hooks.json` add
   MCP servers and hooks by name. Otherwise the launch refuses with exit 2.
+- The host holds no system or managed Codex settings: none of
+  `/etc/codex/config.toml`, `/etc/codex/requirements.toml`, the legacy
+  `/etc/codex/managed_config.toml`, or managed preferences for
+  `com.openai.codex` (`/Library/Managed Preferences/com.openai.codex.plist`,
+  or the same file under `/Library/Managed Preferences/<user>/`). Codex
+  loads these whatever `CODEX_HOME` and the working directory say, and they
+  can add MCP servers, hooks or an instructions file that no closed switch
+  removes. While one exists, or a check of one fails for any reason but
+  absence, the preview and the launch refuse with exit 2 naming option
+  `closed` and the path. hcn only checks whether each path exists and never
+  reads one. A cloud config bundle that an enterprise workspace pushes to the
+  signed-in account is not on the host, and this check cannot see it: sign
+  the dedicated home in with an account that has no workspace-managed
+  configuration.
 - `HOME` points at an empty directory under hcn's state directory
   (`<state>/closed-session/codex/home`): Codex expands `$name` mentions of
   skills under `$HOME/.agents/skills` even with the skill list off.

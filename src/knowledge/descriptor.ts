@@ -392,6 +392,14 @@ export interface ClosedSessionMode {
     readonly defaultDir: string;
     readonly forbidden: readonly string[];
   };
+  /** Host-wide configuration the harness loads whatever its home
+   * variable and the working directory say: a system file, an
+   * administrator's managed file, managed preferences. Any of them can
+   * add servers, hooks or instructions that no closed switch removes, so
+   * a closed session refuses while one exists. Absolute paths; `{user}`
+   * stands for the operator's login name. hcn checks only whether each
+   * path exists and never reads one. */
+  readonly hostConfig: readonly string[];
 }
 
 export type OptionRender =

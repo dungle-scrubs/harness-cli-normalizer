@@ -419,7 +419,10 @@ ${DENIAL_COUNT_HELP}
                             read-only sandbox. Needs CODEX_HOME set to a
                             dedicated directory (not ~/.codex) holding no
                             AGENTS.md, AGENTS.override.md, config.toml or
-                            hooks.json. Runs codex with HOME and the cwd at
+                            hooks.json, on a host with no /etc/codex config,
+                            requirements or managed_config.toml and no
+                            com.openai.codex managed preferences. Runs codex
+                            with HOME and the cwd at
                             empty directories under hcn's state directory
                             and a closed copy of \`codex debug models
                             --bundled\`. Always a fresh thread: refuses

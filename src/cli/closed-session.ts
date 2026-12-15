@@ -11,6 +11,7 @@
  */
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   realpathSync,
@@ -19,7 +20,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { captureClosedCatalog } from "../execution/closed-catalog.js";
 import type { RunnerDeps } from "../execution/deps.js";
@@ -27,6 +28,7 @@ import { resolveStoreRoot } from "../execution/store-root.js";
 import {
   assertClosedDirectoriesEmpty,
   assertDedicatedHome,
+  assertNoHostConfig,
   type ClosedSessionPaths,
   closedModeOf,
   closedSessionEnv,
@@ -54,8 +56,48 @@ const resolvedPath = (path: string): string => {
   return parent === absolute ? absolute : join(resolvedPath(parent), basename(absolute));
 };
 
+/** The login name managed preferences are kept under: the process's
+ * own user, else the environment's. */
+const loginName = (env: Readonly<Record<string, string | undefined>>): string | undefined => {
+  try {
+    const name = userInfo().username;
+    if (name !== "") return name;
+  } catch {
+    // No passwd entry for this uid; fall back to the environment.
+  }
+  const fromEnv = env.USER ?? env.LOGNAME;
+  return fromEnv === undefined || fromEnv === "" ? undefined : fromEnv;
+};
+
+/** Which host-wide configuration paths exist, by lstat alone: hcn never
+ * opens one, so nothing of their contents reaches a refusal. A path whose
+ * check fails for any reason but absence counts as unchecked. */
+const hostConfigFacts = (
+  paths: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): { present: string[]; unchecked: string[] } => {
+  const user = loginName(env);
+  const present: string[] = [];
+  const unchecked: string[] = [];
+  for (const template of paths) {
+    if (template.includes("{user}") && user === undefined) {
+      unchecked.push(template);
+      continue;
+    }
+    const path = template.split("{user}").join(user ?? "");
+    try {
+      lstatSync(path);
+      present.push(path);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR") unchecked.push(path);
+    }
+  }
+  return { present, unchecked };
+};
+
 /** The closed launch's absolute paths for this harness, after the
- * dedicated-home check. Writes nothing: the preview renders these same
+ * dedicated-home and host-config checks. Writes nothing: the preview renders these same
  * paths. */
 export const closedSessionPaths = (
   h: HarnessDescriptor,
@@ -84,6 +126,7 @@ export const closedSessionPaths = (
     closedRoot: root,
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
+  assertNoHostConfig(h, hostConfigFacts(closed.hostConfig, env));
   return {
     catalog: join(root, "catalog.json"),
     home: join(root, "home"),

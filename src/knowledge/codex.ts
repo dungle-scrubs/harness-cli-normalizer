@@ -198,6 +198,24 @@ export const codexCli: HarnessDescriptor = deepFreeze({
         defaultDir: ".codex",
         forbidden: ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"],
       },
+      // Layers Codex loads beside CODEX_HOME and the cwd (0.177.3,
+      // config/src/loader/mod.rs and loader/macos.rs): the system config
+      // and requirements, the legacy managed_config.toml it reads as
+      // requirements, and forced managed preferences in the
+      // com.openai.codex domain (keys config_toml_base64 and
+      // requirements_toml_base64), which a configuration profile installs
+      // under /Library/Managed Preferences, host-wide or per user.
+      // Requirements can carry hooks and config can carry mcp_servers or a
+      // model_instructions_file. A cloud config bundle an enterprise
+      // workspace pushes to the signed-in account is not on the host and
+      // is outside this check.
+      hostConfig: [
+        "/etc/codex/config.toml",
+        "/etc/codex/requirements.toml",
+        "/etc/codex/managed_config.toml",
+        "/Library/Managed Preferences/com.openai.codex.plist",
+        "/Library/Managed Preferences/{user}/com.openai.codex.plist",
+      ],
     },
   },
   output: {

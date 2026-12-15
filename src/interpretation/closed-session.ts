@@ -163,6 +163,29 @@ export const assertDedicatedHome = (
   }
 };
 
+/** The host-config rule, over what the CLI found at the descriptor's
+ * host-wide paths: `present` exist, `unchecked` could not be ruled out
+ * (the user name was unknown, or the check itself failed). Refuses while
+ * either is non-empty, naming paths only. */
+export const assertNoHostConfig = (
+  h: HarnessDescriptor,
+  facts: { readonly present: readonly string[]; readonly unchecked: readonly string[] },
+): void => {
+  const mode = closedModeOf(h);
+  if (facts.present.length === 0 && facts.unchecked.length === 0) return;
+  const found = [
+    ...(facts.present.length > 0 ? [`${facts.present.join(", ")} exists`] : []),
+    ...(facts.unchecked.length > 0 ? [`${facts.unchecked.join(", ")} could not be checked`] : []),
+  ].join("; ");
+  throw new ArgvRefusalError({
+    issue: "invalid-option-value",
+    harness: h.name,
+    option: "closed",
+    supported: [`a host with none of ${mode.hostConfig.join(", ")}`],
+    detail: `${found}; ${h.name} loads host-wide configuration whatever ${mode.dedicatedHome.env} and the working directory say, and it can add servers, hooks or instructions that no closed switch removes`,
+  });
+};
+
 /** What a closed session offers instead of a resume. */
 const CLOSED_FRESH =
   "--closed with no --resume or --resume-last, and --session-id only for a new thread";

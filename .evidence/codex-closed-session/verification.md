@@ -166,3 +166,31 @@ has the repository's `.git` above it.
   exit 0, `done` clean, 252 input tokens. hcn's closed `home` and `work`
   directories held nothing afterwards, and the dedicated home gained no
   `config.toml`.
+
+## Host-wide configuration (final challenge review)
+
+- Codex 0.177.3 loads configuration beside `CODEX_HOME` and the cwd
+  (`codex-rs/config/src/loader/mod.rs`, `loader/macos.rs`):
+  - the system config `/etc/codex/config.toml`;
+  - the system requirements `/etc/codex/requirements.toml`;
+  - the legacy `/etc/codex/managed_config.toml`, read as requirements;
+  - forced managed preferences in the `com.openai.codex` domain (keys
+    `config_toml_base64`, `requirements_toml_base64`), which a
+    configuration profile installs under `/Library/Managed Preferences`,
+    host-wide or per user.
+  Config can carry `mcp_servers` or a `model_instructions_file`, and
+  requirements can carry hooks. No closed switch removes either.
+- hcn's closed preview and launch now refuse with exit 2, option `closed`,
+  while any of those paths exists or a check of one fails for any reason but
+  absence. The check is an lstat and never opens a file. Tests place synthetic
+  settings (an MCP server and an instructions file) at each path through a
+  descriptor whose host paths sit in a temp directory. The file is mode 000
+  and the refusal still names it, and the synthetic contents never appear in
+  the refusal.
+- A cloud config bundle that an enterprise workspace pushes to the signed-in
+  account is not on the host, and this check cannot see it.
+- On the Mini (2026-12-15) none of the paths exist. A real fresh closed turn
+  through the built hcn with the check in place from the dedicated home:
+  exit 0, `done` clean, 234 input tokens. The closed `home` and `work`
+  directories were empty afterwards, and the dedicated home gained no
+  `config.toml`.

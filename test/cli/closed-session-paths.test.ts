@@ -3,11 +3,22 @@
  * its closest existing ancestor, so the paths it returns name the directory
  * the launch will create, even when that ancestor is the filesystem root.
  */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { closedSessionPaths } from "../../src/cli/closed-session.js";
+import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
 import { codexCli } from "../../src/knowledge/codex.js";
+import type { HarnessDescriptor } from "../../src/knowledge/descriptor.js";
 import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
 
 const roots: string[] = [];
@@ -56,4 +67,110 @@ test("the linked-store check reads the store the descriptor resolves", () => {
     store: { ...codexCli.store, rootEnv: [{ name: "CODEX_HOME", suffix: "threads" }] },
   };
   expect(() => closedSessionPaths(moved, env)).toThrow(/session store .* lies in the default/);
+});
+
+/** codex with its host-wide configuration paths moved under `root`, so a
+ * test can place synthetic settings there. */
+const hostConfigAt = (root: string): HarnessDescriptor => {
+  const session = codexCli.sessionMode;
+  const closed = session?.closed;
+  if (!session || !closed) throw new Error("codex has a closed mode");
+  return {
+    ...codexCli,
+    sessionMode: {
+      ...session,
+      closed: {
+        ...closed,
+        hostConfig: closed.hostConfig.map((path) => join(root, path)),
+      },
+    },
+  };
+};
+
+const hostRefusal = (h: HarnessDescriptor, env: Record<string, string>): ArgvRefusalError => {
+  try {
+    closedSessionPaths(h, env);
+  } catch (err) {
+    expect(err).toBeInstanceOf(ArgvRefusalError);
+    return err as ArgvRefusalError;
+  }
+  throw new Error("expected the host-config refusal");
+};
+
+const closedEnv = (): Record<string, string> => {
+  const home = dedicatedHome();
+  return { CODEX_HOME: home, HOME: dedicatedHome(), HCN_STATE_DIR: join(dedicatedHome(), "s") };
+};
+
+/** Settings that would open a closed session if Codex loaded them. */
+const SYNTHETIC =
+  '[mcp_servers.synthetic-probe]\ncommand = "synthetic-probe-server"\nmodel_instructions_file = "/synthetic/instructions.md"\n';
+
+test("a host with no system or managed Codex settings passes", () => {
+  const root = dedicatedHome();
+  mkdirSync(join(root, "etc", "codex"), { recursive: true });
+  mkdirSync(join(root, "Library", "Managed Preferences", userInfo().username), { recursive: true });
+  expect(() => closedSessionPaths(hostConfigAt(root), closedEnv())).not.toThrow();
+});
+
+test.each([
+  ["/etc/codex/config.toml", "system config"],
+  ["/etc/codex/requirements.toml", "system requirements"],
+  ["/etc/codex/managed_config.toml", "legacy managed config"],
+  ["/Library/Managed Preferences/com.openai.codex.plist", "host managed preferences"],
+])("%s (%s) refuses by path alone, never by its contents", (path, _kind) => {
+  const root = dedicatedHome();
+  const file = join(root, path);
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, SYNTHETIC);
+  // Unreadable: the check is an lstat and never opens the file.
+  chmodSync(file, 0o000);
+  const err = hostRefusal(hostConfigAt(root), closedEnv());
+  expect(err.issue).toBe("invalid-option-value");
+  expect(err.option).toBe("closed");
+  expect(err.message).toContain(`${file} exists;`);
+  expect(err.message).not.toContain("synthetic-probe");
+  chmodSync(file, 0o600);
+});
+
+test("the operator's own managed preferences refuse under their login name", () => {
+  const root = dedicatedHome();
+  const user = userInfo().username;
+  const file = join(root, "Library", "Managed Preferences", user, "com.openai.codex.plist");
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, SYNTHETIC);
+  const err = hostRefusal(hostConfigAt(root), closedEnv());
+  expect(err.message).toContain(`${file} exists;`);
+  // Another user's managed preferences are not this session's.
+  rmSync(file);
+  mkdirSync(join(root, "Library", "Managed Preferences", `${user}-other`), { recursive: true });
+  writeFileSync(
+    join(root, "Library", "Managed Preferences", `${user}-other`, "com.openai.codex.plist"),
+    SYNTHETIC,
+  );
+  expect(() => closedSessionPaths(hostConfigAt(root), closedEnv())).not.toThrow();
+});
+
+test("a dangling link at a host path refuses", () => {
+  const root = dedicatedHome();
+  mkdirSync(join(root, "etc", "codex"), { recursive: true });
+  symlinkSync(join(root, "nowhere.toml"), join(root, "etc", "codex", "config.toml"));
+  const err = hostRefusal(hostConfigAt(root), closedEnv());
+  expect(err.message).toContain(`${join(root, "etc", "codex", "config.toml")} exists;`);
+});
+
+test("a host path whose check fails for another reason refuses as unchecked", () => {
+  const root = dedicatedHome();
+  const dir = join(root, "etc", "codex");
+  mkdirSync(dir, { recursive: true });
+  chmodSync(dir, 0o000);
+  try {
+    const err = hostRefusal(hostConfigAt(root), closedEnv());
+    const unchecked = ["config.toml", "requirements.toml", "managed_config.toml"];
+    expect(err.message).toContain(
+      `${unchecked.map((name) => join(dir, name)).join(", ")} could not be checked;`,
+    );
+  } finally {
+    chmodSync(dir, 0o700);
+  }
 });

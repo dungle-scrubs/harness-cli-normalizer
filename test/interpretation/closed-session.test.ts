@@ -6,6 +6,7 @@ import {
   assertClosedFlagsAlone,
   assertClosedFresh,
   assertDedicatedHome,
+  assertNoHostConfig,
   closedSessionEnv,
   closeModelCatalog,
   refuseClosedExistingThread,
@@ -147,6 +148,43 @@ test("a session store of its own passes", () => {
       storeResolved: "/d/sessions",
     }),
   ).not.toThrow();
+});
+
+describe("assertNoHostConfig", () => {
+  test("codex names the system, legacy managed and managed-preference paths", () => {
+    expect(codexCli.sessionMode?.closed?.hostConfig).toEqual([
+      "/etc/codex/config.toml",
+      "/etc/codex/requirements.toml",
+      "/etc/codex/managed_config.toml",
+      "/Library/Managed Preferences/com.openai.codex.plist",
+      "/Library/Managed Preferences/{user}/com.openai.codex.plist",
+    ]);
+  });
+
+  test("a host with none of them passes", () => {
+    expect(() => assertNoHostConfig(codexCli, { present: [], unchecked: [] })).not.toThrow();
+  });
+
+  test.each([
+    [{ present: ["/etc/codex/config.toml"], unchecked: [] }, "/etc/codex/config.toml exists;"],
+    [
+      { present: [], unchecked: ["/Library/Managed Preferences/{user}/com.openai.codex.plist"] },
+      "/Library/Managed Preferences/{user}/com.openai.codex.plist could not be checked;",
+    ],
+    [
+      { present: ["/etc/codex/requirements.toml"], unchecked: ["/etc/codex/config.toml"] },
+      "/etc/codex/requirements.toml exists; /etc/codex/config.toml could not be checked;",
+    ],
+  ])("%o refuses naming closed", (facts, detail) => {
+    const err = refuse(() => assertNoHostConfig(codexCli, facts));
+    expect(err.issue).toBe("invalid-option-value");
+    expect(err.option).toBe("closed");
+    expect(err.message).toContain(detail);
+    expect(err.message).toContain("no closed switch removes");
+    expect(err.supported).toEqual([
+      "a host with none of /etc/codex/config.toml, /etc/codex/requirements.toml, /etc/codex/managed_config.toml, /Library/Managed Preferences/com.openai.codex.plist, /Library/Managed Preferences/{user}/com.openai.codex.plist",
+    ]);
+  });
 });
 
 describe("assertClosedFresh and refuseClosedExistingThread", () => {
