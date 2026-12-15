@@ -425,9 +425,12 @@ each harness has (for Codex app-server, `params.itemId` on
 to its streamed text by identity instead of by content.
 
 The reason it was declined: content matching prints text twice only when
-one message's text contains another's, in orderings that came from a
-review's synthetic inputs. No captured fixture and no harness's
-documented ordering produces them, and `--json` callers are unaffected.
+several messages stream before their completions and then complete in an
+order the streamed text does not match, such as a message whose text
+contains another's completing first, or an unrelated message completing
+before the streamed ones. Those orderings came from a review's synthetic
+inputs. No captured fixture and no harness's documented ordering produces
+them, and `--json` callers are unaffected.
 The fix needs a field in the published protocol types (ADR 0014), a
 mapping for every harness and an ADR, and that upkeep outweighs the use.
 A real capture that shows the duplication reopens it.

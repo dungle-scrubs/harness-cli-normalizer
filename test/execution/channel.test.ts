@@ -91,4 +91,25 @@ describe("AsyncChannel storage (issue #593)", () => {
       rest.push(read.value);
     expect(rest).toEqual([10_000, 10_001]);
   });
+
+  test("draining a long backlog copies about as many slots as it consumes", async () => {
+    const total = 65_536;
+    const channel = new AsyncChannel<number>(total * 2, total);
+    for (let i = 0; i < total; i++) await channel.push(i);
+    const consumer = channel[Symbol.asyncIterator]();
+    const view = channel as unknown as { items: unknown[] };
+    let held = view.items;
+    let copied = 0;
+    let next = 0;
+    for (let read = await consumer.next(); !read.done; read = await consumer.next()) {
+      expect(read.value).toBe(next++);
+      if (view.items !== held) {
+        held = view.items;
+        copied += held.length;
+      }
+      if (next === total) channel.close();
+    }
+    expect(next).toBe(total);
+    expect(copied).toBeLessThanOrEqual(total);
+  });
 });
