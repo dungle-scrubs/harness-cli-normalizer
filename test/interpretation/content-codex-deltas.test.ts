@@ -54,9 +54,24 @@ describe("codex session text deltas", () => {
     }
     expect(messages).toBeGreaterThan(0);
     expect(streamed).toBe("");
-    // One token per non-empty delta, none invented.
-    const nonEmpty = deltas.filter((n) => (n.params as { delta?: unknown }).delta !== "");
-    expect(events.filter((e) => e.kind === "token")).toHaveLength(nonEmpty.length);
+    // One token per non-empty delta, in order, each with the delta's exact text.
+    const sent = deltas
+      .map((n) => (n.params as { delta?: unknown }).delta)
+      .filter((delta) => delta !== "");
+    const tokens = events.flatMap((e) => (e.kind === "token" ? [e.text] : []));
+    expect(tokens).toEqual(sent);
+  });
+
+  test("only the delta method yields tokens", () => {
+    // exec --json has no delta record; a type shaped like one is not read as text.
+    expect(contentEventsOf("codex", { type: "agent_message.delta", delta: "x" })).toEqual([]);
+    // A delta field on another method is not reply text.
+    expect(
+      contentEventsOf("codex", {
+        method: "item/reasoning/textDelta",
+        params: { itemId: "rs_1", delta: "x" },
+      }).filter((e) => e.kind === "token"),
+    ).toEqual([]);
   });
 
   test("a delta with no text, or no params, adds nothing", () => {
@@ -89,10 +104,14 @@ describe("codex session text deltas", () => {
     expect(
       nativeApprovalContent("item/agentMessage/delta", { itemId: "msg_1", delta: "Wor" }),
     ).toEqual([{ kind: "token", text: "Wor" }]);
+    expect(
+      nativeApprovalContent("item/agentMessage/delta", { itemId: "msg_1", delta: "" }),
+    ).toEqual([]);
   });
 
   test("the descriptor claims token streaming for sessions and message for runs", () => {
     expect(codexCli.capabilities.streamingByMode["headless-session"]).toBe("token");
     expect(codexCli.capabilities.streamingByMode["headless-turn"]).toBe("message");
+    expect(codexCli.capabilities.streamingByMode.interactive).toBe("none");
   });
 });

@@ -348,8 +348,10 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       "headless-turn": "message",
       // Session mode streams the reply's text: item/agentMessage/delta
       // notifications arrive while it is written, then item/completed
-      // carries the whole message once (verified live on 0.177.3 with
-      // gpt-6.2-sol, issue #591). exec --json (headless-turn) has no deltas.
+      // carries the whole message once. Seen in the committed 0.159.2 and
+      // 0.160.0 app-server captures and live on 0.177.3 (issue #591), so
+      // it holds across verifiedAgainst. exec --json (headless-turn) has
+      // no deltas.
       "headless-session": "token",
       interactive: "none",
     },

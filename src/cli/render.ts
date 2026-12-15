@@ -10,11 +10,13 @@ const blue = (s: string) => `\x1b[34m${s}\x1b[0m`;
 const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
 
 export interface RenderState {
-  streamed: boolean;
+  /** The text streamed since the last whole message: what of the next
+   * message the terminal already shows. */
+  streamed: string;
   toolOutputCallId: string | null;
 }
 
-export const createRenderState = (): RenderState => ({ streamed: false, toolOutputCallId: null });
+export const createRenderState = (): RenderState => ({ streamed: "", toolOutputCallId: null });
 
 export const renderEvent = (
   event: HarnessEvent,
@@ -39,10 +41,16 @@ export const renderEvent = (
     }
     case "token":
       process.stdout.write(event.text);
-      state.streamed = true;
+      state.streamed += event.text;
       break;
     case "message":
-      if (!state.streamed) process.stdout.write(event.text);
+      // A whole message repeats what streamed before it. Write what the
+      // terminal does not show yet: all of it when nothing streamed, the
+      // rest when the streamed text is its start. Text that streamed but
+      // differs is already on screen, so nothing is repeated.
+      if (event.text.startsWith(state.streamed))
+        process.stdout.write(event.text.slice(state.streamed.length));
+      state.streamed = "";
       break;
     case "tool":
       process.stdout.write(cyan(`\n  ⚙ ${event.name}`));

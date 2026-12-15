@@ -429,12 +429,6 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
         willRetry: params.willRetry,
       };
     }
-    case "item/agentMessage/delta":
-      // The reply's text as it is written. The item/completed that follows
-      // carries the whole message once (verified live on 0.177.3, issue #591).
-      return typeof params.delta === "string" && params.delta !== ""
-        ? { delta: params.delta, type: "agent_message.delta" }
-        : null;
     case "turn/completed": {
       // The delimiter itself is classified by the session record reader;
       // content-wise only the FAILED verdict carries news (the terminal
@@ -451,6 +445,13 @@ const codexNotificationRecord = (r: Record<string, unknown>): Record<string, unk
 };
 
 const codex = (raw: Record<string, unknown>): ContentEvent[] => {
+  // The reply's text as app-server writes it (issue #591); the
+  // item/completed that follows carries the whole message once. exec
+  // --json has no such record. An empty delta carries nothing.
+  if (raw.method === "item/agentMessage/delta") {
+    const delta = asRecord(raw.params)?.delta;
+    return typeof delta === "string" && delta !== "" ? [{ kind: "token", text: delta }] : [];
+  }
   // Session mode feeds the same reader JSON-RPC notifications; restate
   // them first so both surfaces share one item vocabulary.
   const r =
@@ -486,8 +487,6 @@ const codex = (raw: Record<string, unknown>): ContentEvent[] => {
       },
     ];
   }
-  if (r.type === "agent_message.delta" && typeof r.delta === "string")
-    return [{ kind: "token", text: r.delta }];
   const item = asRecord(r.item);
   if (item === null) return [];
   // Tool activity is emitted once on start so it is not double-counted

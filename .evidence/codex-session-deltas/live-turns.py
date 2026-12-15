@@ -4,12 +4,37 @@ collapsed), timings relative to each send, text lengths, whether the streamed
 tokens equal the final message (a boolean, computed here), and the integer
 usage counts. No reply text is printed or stored.
 
-argv: the hcn command line. Env: LIVE_CWD, LIVE_PROMPTS (JSON list)."""
-import collections, json, os, subprocess as sp, sys, time
+argv: the hcn command line.
+Env:
+- LIVE_CWD: the session's working directory.
+- LIVE_PROMPTS: a JSON list of prompts, one per turn.
+- LIVE_DEADLINE_S: seconds the whole session may take (default 300).
+- HCN_STATE_DIR: hcn's state root; the closed home and work entry counts
+  under it are recorded after the session exits.
+- SHIM_LOG (optional): the codex shim's log. Its native tokenUsage records
+  are attached to the turn they belong to.
+
+Exit status 1 when hcn does not exit 0, the deadline passes, or fewer turns
+completed than prompts were sent."""
+import json, os, queue, subprocess as sp, sys, threading, time
 
 argv = sys.argv[1:]
 prompts = json.loads(os.environ["LIVE_PROMPTS"])
+deadline = time.monotonic() + float(os.environ.get("LIVE_DEADLINE_S", "300"))
 p = sp.Popen(argv, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, text=True, cwd=os.environ["LIVE_CWD"])
+
+lines = queue.Queue()
+err = []
+
+
+def pump():
+    for l in p.stdout:
+        lines.put(l)
+    lines.put(None)
+
+
+threading.Thread(target=pump, daemon=True).start()
+threading.Thread(target=lambda: err.extend(p.stderr), daemon=True).start()
 
 
 def send(i):
@@ -18,25 +43,29 @@ def send(i):
     return time.monotonic()
 
 
-turns = []
-session = None
-current = None
-sent_at = send(0)
-deadline = time.monotonic() + 300
-
-
 def new_turn():
-    return {"sequence": [], "tokens": 0, "tokenChars": 0, "firstTokenMs": None, "lastTokenMs": None,
+    return {"sequence": [], "tokenChars": 0, "firstTokenMs": None, "lastTokenMs": None,
             "messages": [], "usage": [], "failures": [], "done": None, "_streamed": ""}
 
 
+turns, session, timed_out = [], None, False
 current = new_turn()
-for line in p.stdout:
-    if time.monotonic() > deadline:
+sent_at = send(0)
+while True:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        timed_out = True
+        break
+    try:
+        line = lines.get(timeout=left)
+    except queue.Empty:
+        timed_out = True
+        break
+    if line is None:
         break
     try:
         e = json.loads(line)
-    except Exception:
+    except ValueError:
         continue
     k = e.get("kind")
     ms = round((time.monotonic() - sent_at) * 1000)
@@ -45,9 +74,9 @@ for line in p.stdout:
         continue
     seq = current["sequence"]
     if k == "token":
-        current["tokens"] += 1
-        current["tokenChars"] += len(e.get("text", ""))
-        current["_streamed"] += e.get("text", "")
+        text = e.get("text", "")
+        current["tokenChars"] += len(text)
+        current["_streamed"] += text
         if current["firstTokenMs"] is None:
             current["firstTokenMs"] = ms
         current["lastTokenMs"] = ms
@@ -68,6 +97,7 @@ for line in p.stdout:
     if k == "done":
         current["done"] = e.get("cause")
         current.pop("_streamed")
+        current["tokens"] = sum(n for kind, n in current["sequence"] if kind == "token")
         turns.append(current)
         if len(turns) < len(prompts):
             current = new_turn()
@@ -75,7 +105,42 @@ for line in p.stdout:
         else:
             p.stdin.write(json.dumps({"op": "close"}) + "\n")
             p.stdin.flush()
-rc = p.wait(timeout=60)
-err = p.stderr.read().splitlines()
-print(json.dumps({"exit": rc, "session": session, "turns": turns,
-                  "stderr": [l for l in err if l.startswith(("provenance:", "divergence"))]}, indent=1))
+
+if timed_out:
+    p.kill()
+try:
+    rc = p.wait(timeout=60)
+except sp.TimeoutExpired:
+    p.kill()
+    rc = p.wait()
+
+# The shim's native records, split into turns at each turn.completed.
+native = None
+if os.environ.get("SHIM_LOG") and os.path.exists(os.environ["SHIM_LOG"]):
+    native = [[]]
+    with open(os.environ["SHIM_LOG"]) as f:
+        for raw in f:
+            r = json.loads(raw)
+            native[-1].append(r)
+            if r.get("native") == "turn.completed":
+                native.append([])
+    native = [t for t in native if t]
+    for turn, records in zip(turns, native):
+        turn["native"] = records
+
+
+def entries(*parts):
+    path = os.path.join(os.environ["HCN_STATE_DIR"], *parts)
+    return len(os.listdir(path)) if os.path.isdir(path) else None
+
+
+closed = {"homeEntries": entries("closed-session", "codex", "home"),
+          "workEntries": entries("closed-session", "codex", "work")}
+ok = rc == 0 and not timed_out and len(turns) == len(prompts)
+codex = sp.run(["codex", "--version"], capture_output=True, text=True).stdout.strip()
+model = argv[argv.index("--model") + 1] if "--model" in argv else None
+print(json.dumps({"codex": codex, "model": model, "exit": rc, "timedOut": timed_out, "turnsRequested": len(prompts), "session": session,
+                  "closedAfterExit": closed, "turns": turns,
+                  "stderr": [l.rstrip("\n") for l in err if l.startswith(("provenance:", "divergence"))]},
+                 indent=1))
+sys.exit(0 if ok else 1)

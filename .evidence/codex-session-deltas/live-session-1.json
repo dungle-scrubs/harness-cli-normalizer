@@ -1,28 +1,35 @@
 {
+  "codex": "codex-cli 0.177.3",
+  "model": "gpt-6.2-sol",
   "exit": 0,
+  "timedOut": false,
+  "turnsRequested": 3,
   "session": {
     "origin": "fresh",
     "questions": "none"
   },
+  "closedAfterExit": {
+    "homeEntries": 0,
+    "workEntries": 0
+  },
   "turns": [
     {
       "sequence": [
-        ["disposition", 122],
-        ["turn", 122],
-        ["identity", 122],
+        ["disposition", 226],
+        ["turn", 226],
+        ["identity", 226],
         ["token", 79],
-        ["message", 6171],
-        ["usage", 6176],
-        ["done", 6180]
+        ["message", 5570],
+        ["usage", 5572],
+        ["done", 5574]
       ],
-      "tokens": 79,
       "tokenChars": 110,
-      "firstTokenMs": 4333,
-      "lastTokenMs": 5803,
+      "firstTokenMs": 3996,
+      "lastTokenMs": 5503,
       "messages": [
         {
           "chars": 110,
-          "ms": 6171,
+          "ms": 5570,
           "equalsStreamed": true
         }
       ],
@@ -39,25 +46,55 @@
         }
       ],
       "failures": [],
-      "done": "clean"
+      "done": "clean",
+      "tokens": 79,
+      "native": [
+        {
+          "native": "agentMessage.completed",
+          "deltasSoFar": 79
+        },
+        {
+          "native": "tokenUsage",
+          "deltasSoFar": 79,
+          "total": {
+            "totalTokens": 131,
+            "inputTokens": 48,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 83,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 131,
+            "inputTokens": 48,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 83,
+            "reasoningOutputTokens": 0
+          }
+        },
+        {
+          "native": "turn.completed",
+          "deltas": 79
+        }
+      ]
     },
     {
       "sequence": [
-        ["disposition", 2],
-        ["turn", 2],
+        ["disposition", 1],
+        ["turn", 1],
         ["token", 39],
-        ["message", 3073],
-        ["usage", 3075],
-        ["done", 3078]
+        ["message", 3074],
+        ["usage", 3077],
+        ["done", 3084]
       ],
-      "tokens": 39,
       "tokenChars": 59,
-      "firstTokenMs": 2356,
-      "lastTokenMs": 3028,
+      "firstTokenMs": 2359,
+      "lastTokenMs": 3037,
       "messages": [
         {
           "chars": 59,
-          "ms": 3073,
+          "ms": 3074,
           "equalsStreamed": true
         }
       ],
@@ -74,26 +111,56 @@
         }
       ],
       "failures": [],
-      "done": "clean"
+      "done": "clean",
+      "tokens": 39,
+      "native": [
+        {
+          "native": "agentMessage.completed",
+          "deltasSoFar": 39
+        },
+        {
+          "native": "tokenUsage",
+          "deltasSoFar": 39,
+          "total": {
+            "totalTokens": 324,
+            "inputTokens": 198,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 126,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 193,
+            "inputTokens": 150,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 43,
+            "reasoningOutputTokens": 0
+          }
+        },
+        {
+          "native": "turn.completed",
+          "deltas": 39
+        }
+      ]
     },
     {
       "sequence": [
-        ["disposition", 1],
-        ["turn", 1],
+        ["disposition", 2],
+        ["turn", 2],
         ["token", 1],
-        ["message", 2294],
-        ["usage", 2298],
-        ["done", 2303],
-        ["closed", 2315]
+        ["message", 2082],
+        ["usage", 2122],
+        ["done", 2146],
+        ["closed", 2180]
       ],
-      "tokens": 1,
       "tokenChars": 4,
-      "firstTokenMs": 2244,
-      "lastTokenMs": 2244,
+      "firstTokenMs": 1973,
+      "lastTokenMs": 1973,
       "messages": [
         {
           "chars": 4,
-          "ms": 2294,
+          "ms": 2082,
           "equalsStreamed": true
         }
       ],
@@ -110,12 +177,43 @@
         }
       ],
       "failures": [],
-      "done": "clean"
+      "done": "clean",
+      "tokens": 1,
+      "native": [
+        {
+          "native": "agentMessage.completed",
+          "deltasSoFar": 1
+        },
+        {
+          "native": "tokenUsage",
+          "deltasSoFar": 1,
+          "total": {
+            "totalTokens": 535,
+            "inputTokens": 404,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 131,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 211,
+            "inputTokens": 206,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5,
+            "reasoningOutputTokens": 0
+          }
+        },
+        {
+          "native": "turn.completed",
+          "deltas": 1
+        }
+      ]
     }
   ],
   "stderr": [
     "provenance: questions = none (arg)",
     "provenance: memory = false (profile)",
-    "provenance: closed = codex closed session"
+    "provenance: closed = codex closed session (catalog <state>/closed-session/codex/catalog.json, home <state>/closed-session/codex/home, dedicated <codex home>)"
   ]
 }

@@ -18,5 +18,5 @@ test("shell output starts below its tool label and preserves chunk boundaries", 
     spy.mockRestore();
   }
   expect(stripVTControlCharacters(output)).toBe("\n  ⚙ shell\nhello\nfinished");
-  expect(state.streamed).toBe(false);
+  expect(state.streamed).toBe("");
 });

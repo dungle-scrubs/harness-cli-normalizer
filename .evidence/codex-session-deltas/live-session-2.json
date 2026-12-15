@@ -1,29 +1,36 @@
 {
+  "codex": "codex-cli 0.177.3",
+  "model": "gpt-6.2-sol",
   "exit": 0,
+  "timedOut": false,
+  "turnsRequested": 1,
   "session": {
     "origin": "fresh",
     "questions": "none"
   },
+  "closedAfterExit": {
+    "homeEntries": 0,
+    "workEntries": 0
+  },
   "turns": [
     {
       "sequence": [
-        ["disposition", 112],
-        ["turn", 112],
-        ["identity", 112],
+        ["disposition", 624],
+        ["turn", 624],
+        ["identity", 624],
         ["token", 19],
-        ["message", 3716],
-        ["usage", 3719],
-        ["done", 3723],
-        ["closed", 3729]
+        ["message", 3603],
+        ["usage", 3606],
+        ["done", 3609],
+        ["closed", 3639]
       ],
-      "tokens": 19,
       "tokenChars": 20,
-      "firstTokenMs": 3406,
-      "lastTokenMs": 3677,
+      "firstTokenMs": 3279,
+      "lastTokenMs": 3564,
       "messages": [
         {
           "chars": 20,
-          "ms": 3716,
+          "ms": 3603,
           "equalsStreamed": true
         }
       ],
@@ -40,12 +47,43 @@
         }
       ],
       "failures": [],
-      "done": "clean"
+      "done": "clean",
+      "tokens": 19,
+      "native": [
+        {
+          "native": "agentMessage.completed",
+          "deltasSoFar": 19
+        },
+        {
+          "native": "tokenUsage",
+          "deltasSoFar": 19,
+          "total": {
+            "totalTokens": 71,
+            "inputTokens": 48,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 23,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 71,
+            "inputTokens": 48,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 23,
+            "reasoningOutputTokens": 0
+          }
+        },
+        {
+          "native": "turn.completed",
+          "deltas": 19
+        }
+      ]
     }
   ],
   "stderr": [
     "provenance: questions = none (arg)",
     "provenance: memory = false (profile)",
-    "provenance: closed = codex closed session"
+    "provenance: closed = codex closed session (catalog <state>/closed-session/codex/catalog.json, home <state>/closed-session/codex/home, dedicated <codex home>)"
   ]
 }
