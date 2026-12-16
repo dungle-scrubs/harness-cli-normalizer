@@ -19,7 +19,7 @@ import { hintFor } from "./hints.js";
 import { renderArgvParts, renderInlineSettings } from "./inline-settings.js";
 import { assertIsolationCombination } from "./isolation.js";
 import { promptAfterSeparator, renderVerifiedNativeSettings } from "./native-settings-argv.js";
-import { ArgvRefusalError, type RefusalOption } from "./refusal.js";
+import { ArgvRefusalError } from "./refusal.js";
 import { assertAccessExclusivity } from "./resolve-options.js";
 import { assertUsableSessionId, SESSION_ID_MAX, SessionIdRefusalError } from "./session-id.js";
 import { renderSkillsSelection, type SkillsSelection } from "./skills-selection.js";
@@ -768,7 +768,7 @@ const renderSessionMemory = (
 /** Select the first explicit dimension for an unsupported-session refusal. */
 const SESSION_PERMISSION_DIMENSIONS: ReadonlyArray<{
   readonly present: (opts: SessionPermissionOptions) => boolean;
-  readonly option: RefusalOption;
+  readonly option: PermissionOption;
 }> = [
   { present: (o) => o.tools !== undefined, option: "tools" },
   { present: (o) => o.excludeTools !== undefined, option: "excludeTools" },
@@ -777,10 +777,38 @@ const SESSION_PERMISSION_DIMENSIONS: ReadonlyArray<{
   { present: (o) => o.access !== undefined, option: "access" },
 ];
 
-/** Derive refusal support from the same capability that gates rendering. */
-const sessionPermissionHarnesses = (): readonly string[] =>
+/** One permission option a session names: a tool list, the tools discovery
+ * facet, autonomy or access. */
+type PermissionOption = "tools" | "excludeTools" | "discovery.tools" | "autonomy" | "access";
+
+/** Whether a harness's session grammar takes one permission option: the
+ * session carries the permission dimension, and the descriptor renders
+ * that specific option - the same per-option rule the spawn-configuration
+ * refusal applies (issue #580), so a refusal never routes the caller to a
+ * harness that would refuse the same option on arrival. */
+const sessionTakesPermissionOption = (h: HarnessDescriptor, option: PermissionOption): boolean => {
+  if (h.sessionMode?.permissions !== "run") return false;
+  switch (option) {
+    case "tools":
+    case "excludeTools":
+      return h.tools.denySemantics !== "no-lists";
+    case "discovery.tools": {
+      const spec = h.turnOptions.discovery;
+      return spec?.kind === "discovery" && spec.facets.tools !== undefined;
+    }
+    case "autonomy":
+      return h.autonomy !== null;
+    case "access":
+      return h.turnOptions.access !== undefined;
+  }
+};
+
+/** The same, for one permission option a session grammar accepts. */
+const sessionPermissionOptionHarnesses = (option: PermissionOption): readonly string[] =>
   Object.values(defaultDescriptors())
-    .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode?.permissions === "run")
+    .filter(
+      (d): d is HarnessDescriptor => d !== undefined && sessionTakesPermissionOption(d, option),
+    )
     .map((d) => d.name);
 
 /** One spawn configuration option a session names: a prompt, or one
@@ -871,7 +899,10 @@ const renderSessionPermissions = (
   const dimension = SESSION_PERMISSION_DIMENSIONS.find((d) => d.present(opts));
   if (dimension === undefined) return { tokens: [], settings: [] };
   if (h.sessionMode?.permissions !== "run") {
-    const supported = sessionPermissionHarnesses();
+    // Issue #580: the supported list follows the refused option, not the
+    // permission dimension alone - a harness that takes permissions but
+    // renders no such option would refuse the caller again on arrival.
+    const supported = sessionPermissionOptionHarnesses(dimension.option);
     throw new ArgvRefusalError({
       issue: "unsupported-option",
       harness: h.name,
