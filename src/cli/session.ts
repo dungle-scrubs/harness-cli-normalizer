@@ -103,7 +103,11 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const { memoryFlagOf, parseCommonFlags, resumeIdOf } = await import("./args.js");
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, { nativeApprovals: true, closed: true });
+    parsed = parseCommonFlags(rawArgs, {
+      nativeApprovals: true,
+      closed: true,
+      nativeSettingsFingerprint: true,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     process.stderr.write(`unknown flag: ${message}\n`);
@@ -229,8 +233,25 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     refuse(
       {
         issue: "invalid-option-value",
+        option: "env",
         message:
           "--env is available only on hcn run; choose a session context through the inherited environment",
+      },
+      jsonMode,
+      "closed",
+    );
+    return;
+  }
+  // Issue #607: the fingerprint guards a one-shot run's native settings; a
+  // session takes none, so it refuses by name rather than as an unknown flag.
+  if (values["native-settings-fingerprint"] !== undefined) {
+    const { refuse } = await import("./refuse.js");
+    refuse(
+      {
+        issue: "invalid-option-value",
+        option: "nativeSettingsFingerprint",
+        message:
+          "--native-settings-fingerprint is available only on hcn run and hcn inspect; a session spawn takes no native settings fingerprint",
       },
       jsonMode,
       "closed",

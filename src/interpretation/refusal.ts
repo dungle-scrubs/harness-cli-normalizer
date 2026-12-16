@@ -54,6 +54,10 @@ export type RefusalOption =
   | "settingSources"
   | "resumeLast"
   | "closed"
+  // Issue #607: options a session refuses by name that no turn option covers.
+  | "env"
+  | "stall"
+  | "promptFile"
   | `discovery.${string}`;
 
 /** One helper builds the message from the structured fields so message and

@@ -1594,11 +1594,17 @@ runtime inspection refuses `--timeout` and those five options with
 `unsupported-option` and the option's name (`timeout`, `systemPrompt`,
 `appendSystemPrompt`, or `discovery` with facet `skills`, `extensions` or
 `instructionFiles`), and a native tail with `unsupported-passthrough`, which
-carries no `option` field. An option outside the session preview's own list
-that has no refusal of its own, such as `--isolation`, `--agent` or `--env`,
-refuses with `invalid-option-value` and no `option` field (issue #607); options
-with their own refusal, such as `--closed` or `--setting-sources`, keep its
-fields. hcn
+carries no `option` field. Every other option both session previews refuse
+names itself (issue #607). `--sandbox`, `--skills`, `--write`, `--no-write`,
+`--shell`, `--no-shell`, `--isolation`, `--resume-last`, `--env` and
+`--native-settings-fingerprint` refuse with `invalid-option-value` and option
+`sandbox`, `skills`, `write`, `shell`, `isolation`, `resumeLast`, `env` or
+`nativeSettingsFingerprint`, as every session launch refuses them. `--agent`,
+`--native-approvals`, `--max-steps`, `--extension`, `--stall` and
+`--prompt-file`, which a launch may take but no preview renders, refuse with
+`unsupported-option` and option `agent`, `nativeApprovals`, `maxSteps`,
+`extensions`, `stall` or `promptFile`. Options with their own refusal, such as
+`--closed` or `--setting-sources`, keep its fields. hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`
 and `--models` inspections, a turn preview and a turn's `--runtime` refuse it

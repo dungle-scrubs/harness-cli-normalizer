@@ -85,8 +85,13 @@
  * runtime inspection refuses --timeout and those five options with issue
  * unsupported-option and the option's canonical name, and a native tail with
  * unsupported-passthrough. A caller branches on those fields, not on the
- * message. Options outside the preview's list with no refusal of their own
- * (--isolation, --agent, --env) still refuse without an option (issue #607).
+ * message. For issue #607 the same law covers every other option the session
+ * preview refuses: --sandbox, --skills, --write, --no-write, --shell,
+ * --no-shell, --isolation, --resume-last, --env and
+ * --native-settings-fingerprint refuse with the launch's issue,
+ * invalid-option-value, and the option's name; --agent, --native-approvals,
+ * --max-steps, --extension, --stall and --prompt-file, which some launch takes
+ * but no preview renders, refuse with unsupported-option and the name.
  *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
@@ -540,6 +545,43 @@ const refusalFields: Record<Extra | "timeout", RefusalFields> = {
   "native tail": { issue: "unsupported-passthrough" },
   timeout: { issue: "unsupported-option", option: "timeout" },
 };
+
+// Issue #607: every other option the session preview refuses, one spelling and
+// one synthetic value each. The first ten refuse at launch on every session
+// harness with invalid-option-value and the option's name, and the preview owes
+// the same; the last six are options some launch takes and no preview renders,
+// refused as unsupported-option with the name.
+const generic = {
+  "--sandbox": [["--sandbox", "read-only"], { issue: "invalid-option-value", option: "sandbox" }],
+  "--skills": [["--skills", "none"], { issue: "invalid-option-value", option: "skills" }],
+  "--write": [["--write"], { issue: "invalid-option-value", option: "write" }],
+  "--no-write": [["--no-write"], { issue: "invalid-option-value", option: "write" }],
+  "--shell": [["--shell"], { issue: "invalid-option-value", option: "shell" }],
+  "--no-shell": [["--no-shell"], { issue: "invalid-option-value", option: "shell" }],
+  "--isolation": [
+    ["--isolation", "worktree"],
+    { issue: "invalid-option-value", option: "isolation" },
+  ],
+  "--resume-last": [["--resume-last"], { issue: "invalid-option-value", option: "resumeLast" }],
+  "--env": [["--env", "A=1"], { issue: "invalid-option-value", option: "env" }],
+  "--native-settings-fingerprint": [
+    ["--native-settings-fingerprint", "abc"],
+    { issue: "invalid-option-value", option: "nativeSettingsFingerprint" },
+  ],
+  "--agent": [["--agent", "helper"], { issue: "unsupported-option", option: "agent" }],
+  "--native-approvals": [
+    ["--native-approvals"],
+    { issue: "unsupported-option", option: "nativeApprovals" },
+  ],
+  "--max-steps": [["--max-steps", "3"], { issue: "unsupported-option", option: "maxSteps" }],
+  "--extension": [["--extension", "x.ts"], { issue: "unsupported-option", option: "extensions" }],
+  "--stall": [["--stall", "5"], { issue: "unsupported-option", option: "stall" }],
+  "--prompt-file": [["--prompt-file", "x"], { issue: "unsupported-option", option: "promptFile" }],
+} as const satisfies Record<string, readonly [readonly string[], RefusalFields]>;
+type Generic = keyof typeof generic;
+const isGeneric = (option: string): option is Generic => Object.hasOwn(generic, option);
+const fieldsOf = (option: string): RefusalFields =>
+  isGeneric(option) ? generic[option][1] : refusalFields[option as Extra | "timeout"];
 // The refusal grid, plus each extra on the runtime inspection of every session
 // harness: the runtime inspection takes none of them (docs/reference.md, "These
 // extra options apply only to plain --argv").
@@ -553,6 +595,18 @@ const fieldCases: RefusalCase[] = [
       base: [...session, "--resume", harness === "cursor" ? `agent-${id}` : id],
       added: [...extras[option]],
     })),
+  ),
+  ...timeoutHarnesses.flatMap((harness) =>
+    (Object.keys(generic) as Generic[]).flatMap((option) => [
+      { view: "--argv" as const, harness, option, base: session, added: [...generic[option][0]] },
+      {
+        view: "--runtime" as const,
+        harness,
+        option,
+        base: [...session, "--resume", harness === "cursor" ? `agent-${id}` : id],
+        added: [...generic[option][0]],
+      },
+    ]),
   ),
 ];
 const fieldIndex = (view: RefusalCase["view"], harness: string, option: string) =>
@@ -587,26 +641,36 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; each refusal exits 2 with a failure then done.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --skills, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail; other options the session preview refuses are issue #607.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, no user configuration. Options outside the session preview's list with no refusal of their own (--isolation, --agent, --env and the rest) still refuse with invalid-option-value and no option (issue #607); options with their own refusal (--closed, --setting-sources) are outside this grid, and so are several refused options at once. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Options with their own refusal (--closed, --setting-sources) are outside this grid, and so are several refused options at once and a bad value of an option the preview takes. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,
-    states: [...timeoutHarnesses, "runtime extra", "runtime timeout", "native tail"],
+    states: [
+      ...timeoutHarnesses,
+      "runtime extra",
+      "runtime timeout",
+      "native tail",
+      "generic option",
+    ],
   },
   label: ({ view, harness, added }) => `${harness} ${view} ${added.join(" ")}`,
   reached: ({ view, harness, option }) => [
     harness,
-    ...(view === "--runtime" ? [option === "timeout" ? "runtime timeout" : "runtime extra"] : []),
+    ...(isGeneric(option)
+      ? ["generic option"]
+      : view === "--runtime"
+        ? [option === "timeout" ? "runtime timeout" : "runtime extra"]
+        : []),
     ...(option === "native tail" ? ["native tail"] : []),
   ],
   // A refusal exits 2 with a failure then done (docs/reference.md, Refusals);
   // the fields come from the table, and a field it does not name is absent.
   model: ({ option }) => {
-    const fields = refusalFields[option as Extra | "timeout"];
+    const fields = fieldsOf(option);
     const owed = (value: string | undefined) =>
       value === undefined ? ["absent"] : ["present", value];
     return {
@@ -697,6 +761,38 @@ oracleProperty({
       corrupt: (trace) => {
         const value = trace[0]?.value as RefusalRecord;
         return [{ checkpoint: "refusal", value: { ...value, status: 0, kinds: ["failure"] } }];
+      },
+    },
+    {
+      name: "a sandbox refusal that names no option",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "claude", "--sandbox") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: ["absent"] } }];
+      },
+    },
+    {
+      name: "a preview gap refused as a bad value",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "pi", "--max-steps") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [
+          {
+            checkpoint: "refusal",
+            value: { ...value, issue: ["present", "invalid-option-value"] },
+          },
+        ];
+      },
+    },
+    {
+      name: "a --no-write refusal named after its spelling",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "antigravity", "--no-write") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: ["present", "noWrite"] } }];
       },
     },
     {

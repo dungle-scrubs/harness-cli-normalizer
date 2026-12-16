@@ -11,7 +11,11 @@ import {
   closedCatalogOverrides,
   closedSessionEnv,
 } from "../interpretation/closed-session.js";
-import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
+import {
+  ArgvRefusalError,
+  type RefusalIssue,
+  type RefusalOption,
+} from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
 import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.js";
@@ -90,6 +94,35 @@ const ARGV_ONLY_OPTIONS: Readonly<
   "no-instruction-files": { option: "discovery", facet: "instructionFiles" },
 };
 
+// Issue #607: every other option the session preview refuses names itself.
+// The first ten refuse at every session launch with invalid-option-value and
+// the option's name (src/cli/session.ts), and the preview gives the same
+// fields; the rest are options some launch takes but no preview renders,
+// refused as unsupported-option with the name.
+const PREVIEW_REFUSED_OPTIONS: Readonly<
+  Record<string, { readonly issue: RefusalIssue; readonly option: RefusalOption }>
+> = {
+  sandbox: { issue: "invalid-option-value", option: "sandbox" },
+  skills: { issue: "invalid-option-value", option: "skills" },
+  write: { issue: "invalid-option-value", option: "write" },
+  "no-write": { issue: "invalid-option-value", option: "write" },
+  shell: { issue: "invalid-option-value", option: "shell" },
+  "no-shell": { issue: "invalid-option-value", option: "shell" },
+  isolation: { issue: "invalid-option-value", option: "isolation" },
+  "resume-last": { issue: "invalid-option-value", option: "resumeLast" },
+  env: { issue: "invalid-option-value", option: "env" },
+  "native-settings-fingerprint": {
+    issue: "invalid-option-value",
+    option: "nativeSettingsFingerprint",
+  },
+  agent: { issue: "unsupported-option", option: "agent" },
+  "native-approvals": { issue: "unsupported-option", option: "nativeApprovals" },
+  "max-steps": { issue: "unsupported-option", option: "maxSteps" },
+  extension: { issue: "unsupported-option", option: "extensions" },
+  stall: { issue: "unsupported-option", option: "stall" },
+  "prompt-file": { issue: "unsupported-option", option: "promptFile" },
+};
+
 /** A session preview's stderr diagnostics are one line each. A line break
  * inside a value (a system prompt, a path) prints as `\n` or `\r`, so no
  * value starts a line a caller reads as another diagnostic, such as a second
@@ -165,17 +198,20 @@ export async function inspectSessionRuntime(
   if (unsupported.length || parsed.positionals.length || tail) {
     const [first] = unsupported;
     const named =
-      first !== undefined && Object.hasOwn(ARGV_ONLY_OPTIONS, first)
-        ? ARGV_ONLY_OPTIONS[first]
-        : undefined;
+      first === undefined
+        ? undefined
+        : Object.hasOwn(ARGV_ONLY_OPTIONS, first)
+          ? { issue: "unsupported-option" as const, ...ARGV_ONLY_OPTIONS[first] }
+          : Object.hasOwn(PREVIEW_REFUSED_OPTIONS, first)
+            ? PREVIEW_REFUSED_OPTIONS[first]
+            : undefined;
     refuse(
       {
         issue:
-          named !== undefined
-            ? "unsupported-option"
-            : tail && first === undefined && parsed.positionals.length === 0
-              ? "unsupported-passthrough"
-              : "invalid-option-value",
+          named?.issue ??
+          (tail && first === undefined && parsed.positionals.length === 0
+            ? "unsupported-passthrough"
+            : "invalid-option-value"),
         ...named,
         message: `Unsupported persistent session preview options: ${unsupported.join(", ") || "positional or passthrough arguments"}`,
       },
