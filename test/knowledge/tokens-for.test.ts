@@ -24,17 +24,28 @@ describe("tokensFor", () => {
     expect(() => tokensFor({ kind: "flag-value", flag: "--effort" })).toThrow(/value/);
   });
 
-  test("config-kv quotes for TOML by default and passes prose verbatim on request", () => {
+  test("config-kv quotes for TOML by default and passes a bare literal verbatim on request", () => {
     expect(
       tokensFor({ kind: "config-kv", flag: "-c", key: "model_reasoning_effort" }, "high"),
     ).toEqual(["-c", 'model_reasoning_effort="high"']);
     expect(
-      tokensFor(
-        { kind: "config-kv", flag: "-c", key: "instructions" },
-        "/path/or literal",
-        "verbatim",
-      ),
-    ).toEqual(["-c", "instructions=/path/or literal"]);
+      tokensFor({ kind: "config-kv", flag: "-c", key: "model_context_window" }, "4096", "verbatim"),
+    ).toEqual(["-c", "model_context_window=4096"]);
+  });
+
+  // issue #583: codex reads an override value as TOML first, so text must
+  // ride as a TOML basic string or it can turn into another TOML value.
+  test("config-kv text is a TOML basic string codex reads back exactly", () => {
+    const render = { kind: "config-kv", flag: "-c", key: "instructions" } as const;
+    expect(tokensFor(render, "true")).toEqual(["-c", 'instructions="true"']);
+    expect(tokensFor(render, '"text"')).toEqual(["-c", 'instructions="\\"text\\""']);
+    expect(tokensFor(render, " a\\b ")).toEqual(["-c", 'instructions=" a\\\\b "']);
+    expect(tokensFor(render, "line\nnext\ttab")).toEqual([
+      "-c",
+      'instructions="line\\nnext\\ttab"',
+    ]);
+    // TOML forbids a raw DEL in a basic string, which JSON leaves alone.
+    expect(tokensFor(render, "a\u007fb")).toEqual(["-c", 'instructions="a\\u007fb"']);
   });
 
   test("flag-list renders its fixed flags and ignores any value", () => {

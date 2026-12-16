@@ -121,7 +121,8 @@ Options:
                             never ask, state assumption, none = inject
                             nothing
   --system-prompt <text>    Replace the built-in system prompt (claude, pi:
-                            flag; codex: -c instructions=<text-or-path>;
+                            flag; codex: -c instructions="<text-or-path>", a
+                            TOML string;
                             muse/cursor/antigravity/opencode refuse. claude pairs the
                             dynamic-section
                             exclusion automatically. Opt-in; no default)
@@ -517,14 +518,15 @@ Options:
                             interactive. Session previews need no prompt.
                             For sessions, --runtime requires --resume and
                             refuses native passthrough.
+                            Every session --argv accepts --timeout; hcn
+                            validates it but never forwards it.
                             Claude and Pi session --argv accept --system-prompt,
-                            --append-system-prompt, --no-skills, --no-extensions,
-                            --timeout and the session switches after --.
+                            --append-system-prompt, --no-skills, --no-extensions
+                            and the session switches after --.
                             Pi also accepts --no-instruction-files.
-                            Codex session --argv accepts --system-prompt,
-                            --timeout and --closed (argv preview only; the
-                            env line shows the closed HOME and CODEX_HOME).
-                            hcn validates the timeout but never forwards it.
+                            Codex session --argv accepts --system-prompt and
+                            --closed (argv preview only; the env line shows
+                            the closed HOME and CODEX_HOME).
   --prompt <text>           Prompt for argv preview
   --prompt-file <path|->    Read prompt from file
   --model <id>              Model

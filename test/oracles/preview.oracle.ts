@@ -54,7 +54,14 @@
  * #592: the closed preview's one `catalog:` line is a JSON object of the fields
  * the closed catalog copy overrides on every model entry, in a fixed key order
  * (docs/reference.md, the Codex closed paragraph), because the argv names only
- * the copy's path. And
+ * the copy's path. Widened by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16:
+ * the system prompt rides as a TOML basic string, so Codex, which reads an
+ * override value as TOML first, reads exactly the given text (`--system-prompt
+ * true` is not a Boolean; issue #583), and --closed in the --capabilities
+ * inspection or a turn's --runtime inspection refuses naming option closed
+ * (issue #585). The same day: for every harness with a session mode, a session
+ * preview with --timeout shows the argv it shows without it, as the launch arms
+ * the timeout for every harness and adds no native flag (issue #582). And
  * for every codex preview with --resume that the preview accepts (a plain one: a
  * closed preview refuses --resume), stderr carries the divergence line that
  * memory follows the thread's start; a fresh or --session-id preview and a claude
@@ -73,8 +80,13 @@
  * origins a closed preview accepts (fresh and --session-id) with no system
  * prompt, a one-line one and one whose second line reads `catalog: {}`, so a
  * diagnostic that splits on the prompt's line break shows as a second catalog
- * line; it names each refusal, a resume among them; the driver
+ * line, plus `true` and one with quotes, a backslash and control characters,
+ * which the check reads back the way Codex reads a TOML basic string; it names
+ * each refusal, a resume and the two other inspections among them; the driver
  * rewrites that temporary root to `<root>` so the model can name the paths.
+ * The timeout grid runs each session harness's preview with and without
+ * --timeout and compares the two argv. The memory observation reads a config
+ * override in each spelling Codex takes (-c, --config, attached or not).
  *
  * This tests plain argv previews with synthetic text and no user or project
  * configuration. It does not test native execution, store existence, runtime
@@ -204,6 +216,72 @@ oracleProperty({
           value: { status: 0, lines: [[...(argvOf(reply(trace)) ?? []), "--timeout", "5"]] },
         },
       ],
+    },
+  ],
+});
+
+// The session timeout belongs to hcn: the launch arms it for every harness
+// with a session mode and adds no native flag, so a preview with --timeout must
+// show the argv the same preview shows without it. The relation needs no table
+// of argv per harness: each history runs both previews and compares them.
+const timeoutHarnesses = ["claude", "codex", "pi", "cursor", "antigravity"] as const;
+const timeoutCases = timeoutHarnesses.flatMap((harness) =>
+  ["5", "0"].map((seconds) => ({ harness, seconds })),
+);
+
+oracleProperty({
+  id: "session-timeout",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
+  law: {
+    statement:
+      "For every harness with a session mode (claude, codex, pi, cursor, antigravity), a session preview with --timeout <s> (a positive value or 0) exits 0 with the argv of the same preview without it.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #582, widening the 2026-12-12 decision that the timeout belongs to hcn to every session harness: src/cli/session.ts arms --timeout for every harness, and a caller previews the command line it launches.",
+    limits:
+      "Fresh previews with no other options; no user configuration. Invalid timeout values are outside this law.",
+  },
+  histories: {
+    enumerated: timeoutCases,
+    states: [...timeoutHarnesses, "disabled timeout"],
+  },
+  label: ({ harness, seconds }) => `${harness} --timeout ${seconds}`,
+  reached: ({ harness, seconds }) => [harness, ...(seconds === "0" ? ["disabled timeout"] : [])],
+  model: () => ({ status: 0, sameArgv: true }),
+  driver: async ({ harness, seconds }, observe) => {
+    observe("exit", {
+      without: await preview({ harness, args: session }),
+      with: await preview({ harness, args: [...session, "--timeout", seconds] }),
+    });
+  },
+  check: (_, trace, expected) => {
+    const { without, with: timed } = (trace[0]?.value ?? {}) as { without: Reply; with: Reply };
+    const base = argvOf(without);
+    if (base === undefined) return violation("exit", "expected a valid preview", "timeout argv");
+    const argv = argvOf(timed);
+    return (
+      differs(
+        "exit",
+        "timeout argv",
+        { status: timed.status, sameArgv: JSON.stringify(argv) === JSON.stringify(base) },
+        expected,
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "a timeout that adds a native flag",
+      law: "timeout argv",
+      history: { enumerated: 0 },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        const argv = argvOf(value.with) ?? [];
+        return [
+          {
+            checkpoint: "exit",
+            value: { ...value, with: { ...value.with, lines: [[...argv, "--timeout", "5"]] } },
+          },
+        ];
+      },
     },
   ],
 });
@@ -395,7 +473,20 @@ function memoryRendering(result: Reply) {
     const next = argv[i + 1] ?? "";
     if ((token === "--disable" || token === "--enable") && next === "memories")
       return [[token, next]];
-    if (token === "-c" && /^(features\.)?memories\b/.test(next)) return [[token, next]];
+    // Codex takes a config override as -c or --config, the value as the
+    // next token or attached (-cKEY=V, -c=KEY=V, --config=KEY=V). It splits
+    // on the first '=' and trims the key, whitespace and newlines included,
+    // so the key must be memories itself (or a table under it), never a
+    // longer name such as memories-extra.
+    const attached = /^(?:(-c)=?|(--config)=)([\s\S]+)$/.exec(token);
+    const [flag, setting] =
+      token === "-c" || token === "--config"
+        ? [token, next]
+        : attached !== null
+          ? [(attached[1] ?? attached[2]) as string, attached[3] as string]
+          : [undefined, ""];
+    if (flag !== undefined && /^(features\.)?memories\s*[=.]/.test(setting.trimStart()))
+      return [[flag, setting]];
     return [];
   });
   const line = (result.stderr ?? "").split("\n").find((l) => l.startsWith("env: ")) ?? "";
@@ -459,6 +550,62 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), lines: [["codex", "app-server"]] },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through -c=",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "-c=features.memories=true"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through a key Codex trims",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "--config", " features.memories=true"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through -c= with a newline before the key",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "-c=\nfeatures.memories=true"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through the long --config spelling",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "--config", "features.memories=true"]],
+          },
         },
       ],
     },
@@ -583,11 +730,14 @@ const closedPrompts = {
   plain: "guide",
   multiline: "guide\ncatalog: {}",
   carriage: "guide\rcatalog: {}",
+  literal: "true",
+  escapes: ' say "hi" \\ \t\u0001\u007f ',
 } as const;
 type ClosedPrompt = keyof typeof closedPrompts;
 type ClosedCase =
   | { kind: "valid"; origin: (typeof closedOrigins)[number]; prompt: ClosedPrompt }
   | { kind: "beside"; flag: string[] }
+  | { kind: "view"; view: "--capabilities" | "--runtime" }
   | { kind: "home"; home: "unset" | "default" | string };
 const forbiddenFiles = ["AGENTS.md", "AGENTS.override.md", "config.toml", "hooks.json"];
 // The refusal issues docs/reference.md (Refusals) lists, transcribed rather
@@ -636,6 +786,7 @@ const closedCases: ClosedCase[] = [
     ["--", "--sandbox", "read-only"],
     ["--", "--yolo"],
   ].map((flag) => ({ kind: "beside" as const, flag })),
+  ...(["--capabilities", "--runtime"] as const).map((view) => ({ kind: "view" as const, view })),
   ...["unset", "default", ...forbiddenFiles].map((home) => ({ kind: "home" as const, home })),
 ];
 const promptLabels: Record<ClosedPrompt, string> = {
@@ -643,6 +794,8 @@ const promptLabels: Record<ClosedPrompt, string> = {
   plain: " prompt",
   multiline: " multiline prompt",
   carriage: " carriage-return prompt",
+  literal: " TOML-literal prompt",
+  escapes: " escaped prompt",
 };
 const closedLabel = (c: ClosedCase) =>
   c.kind === "valid"
@@ -651,7 +804,62 @@ const closedLabel = (c: ClosedCase) =>
       ? c.flag[0] === "--"
         ? `beside a native tail ${c.flag.slice(1).join(" ")}`
         : `beside ${c.flag[0]}${c.flag[0] === "--skills" ? ` ${c.flag[1]}` : ""}`
-      : `home ${c.home}`;
+      : c.kind === "view"
+        ? `in the ${c.view} inspection`
+        : `home ${c.home}`;
+
+// What Codex reads from `-c instructions=<value>`. It parses the value as TOML
+// first, so the law asks for a TOML basic string (TOML 1.0, Basic strings):
+// quotes around the text, with a backslash escape for a quote, a backslash and
+// every control character but tab. A value that is not one would be Codex's
+// guess (it trims the raw text and strips quotes), so it reads as a marker.
+const BASIC_ESCAPES: Record<string, string> = {
+  b: "\b",
+  t: "\t",
+  n: "\n",
+  f: "\f",
+  r: "\r",
+  '"': '"',
+  "\\": "\\",
+};
+function readTomlBasicString(value: string): string | undefined {
+  if (value.length < 2 || !value.startsWith('"') || !value.endsWith('"')) return undefined;
+  const body = value.slice(1, -1);
+  let text = "";
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i] as string;
+    const code = char.charCodeAt(0);
+    if (char === '"' || (code < 0x20 && char !== "\t") || code === 0x7f) return undefined;
+    if (char !== "\\") {
+      text += char;
+      continue;
+    }
+    i += 1;
+    const marker = body[i] ?? "";
+    if (marker === "u" || marker === "U") {
+      const hex = body.slice(i + 1, i + 1 + (marker === "u" ? 4 : 8));
+      const point = Number.parseInt(hex, 16);
+      const scalar = point <= 0x10ffff && (point < 0xd800 || point > 0xdfff);
+      if (!/^[0-9A-Fa-f]+$/.test(hex) || hex.length !== (marker === "u" ? 4 : 8) || !scalar)
+        return undefined;
+      text += String.fromCodePoint(point);
+      i += hex.length;
+      continue;
+    }
+    const simple = BASIC_ESCAPES[marker];
+    if (simple === undefined) return undefined;
+    text += simple;
+  }
+  return text;
+}
+// A value Codex would not read as a basic string becomes an object, which no
+// string in the model's argv can equal.
+const asCodexReadsIt = (token: string): string | { notTomlBasicString: string } => {
+  if (!token.startsWith("instructions=")) return token;
+  const value = token.slice("instructions=".length);
+  const text = readTomlBasicString(value);
+  return text === undefined ? { notTomlBasicString: value } : `instructions=${text}`;
+};
 
 // Run one closed preview under a synthetic operator home, dedicated home and
 // state directory, then put the environment back and remove them.
@@ -675,8 +883,10 @@ async function closedPreview(c: ClosedCase): Promise<Reply> {
     if (c.kind === "home" && forbiddenFiles.includes(c.home)) {
       writeFileSync(join(root, "dedicated", c.home), "");
     }
+    // The capabilities view takes the session mode; the runtime view is
+    // asked of a turn, so neither reaches the session preview's own checks.
     const args = [
-      ...session,
+      ...(c.kind === "view" && c.view === "--runtime" ? [] : session),
       "--closed",
       ...(c.kind === "valid" && c.prompt !== "none"
         ? ["--system-prompt", closedPrompts[c.prompt]]
@@ -684,7 +894,10 @@ async function closedPreview(c: ClosedCase): Promise<Reply> {
       ...(c.kind === "valid" && c.origin !== "fresh" ? [c.origin, id] : []),
       ...(c.kind === "beside" ? c.flag : []),
     ];
-    const result = await preview({ harness: "codex", args }, { stderr: true });
+    const result = await preview(
+      { harness: "codex", args, ...(c.kind === "view" ? { view: c.view } : {}) },
+      { stderr: true },
+    );
     const rooted = (text: string) => text.replaceAll(real, "<root>").replaceAll(root, "<root>");
     return {
       ...result,
@@ -705,11 +918,11 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime", "src/cli/inspect.ts#inspect"],
   law: {
     statement:
-      "For every codex closed session preview (fresh, --session-id; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME, and the one catalog: line is the JSON object of the fields the closed copy overrides on every model entry: tool_mode direct, multi_agent_version disabled, experimental_supported_tools [], apply_patch_tool_type null, supports_search_tool false, in that order. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals, --resume, --resume-last or a native tail exits 2 with a refusal naming option closed, and so does an unset, default or forbidden-file CODEX_HOME.",
+      "For every codex closed session preview (fresh, --session-id; with and without --system-prompt), argv is codex app-server, the memory-off pair, the documented closed switches, the catalog override under the state directory, then the system prompt as a TOML basic string, which Codex reads as exactly the given text; the cwd: line names the state's empty working directory and the env: line its empty home and the dedicated CODEX_HOME, and the one catalog: line is the JSON object of the fields the closed copy overrides on every model entry: tool_mode direct, multi_agent_version disabled, experimental_supported_tools [], apply_patch_tool_type null, supports_search_tool false, in that order. --closed beside --cwd, --skills (any value), --memory, --runtime, --native-approvals, --resume, --resume-last or a native tail exits 2 with a refusal naming option closed, and so does --closed in the --capabilities inspection or a turn's --runtime inspection, and an unset, default or forbidden-file CODEX_HOME.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, changed the same day to refuse closed resume (--resume, --resume-last), and widened the same day to the catalog: line (issue #592). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, changed the same day to refuse closed resume (--resume, --resume-last), and widened the same day to the catalog: line (issue #592); widened 2026-12-16 to a TOML-encoded system prompt (issue #583; Codex 0.177.3 codex-rs/utils/cli/src/config_override.rs reads an override value as TOML first, then trims it and strips its quotes) and to --closed outside the session argv preview (issue #585). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
-      "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
+      "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration. Prompts are well-formed Unicode: a lone surrogate, which has no TOML spelling, is refused before rendering (test/knowledge, test/interpretation), outside this grammar.",
   },
   histories: {
     enumerated: closedCases,
@@ -721,6 +934,9 @@ oracleProperty({
       "prompt",
       "multiline prompt",
       "carriage-return prompt",
+      "TOML-literal prompt",
+      "escaped prompt",
+      "view",
     ],
   },
   label: closedLabel,
@@ -732,6 +948,8 @@ oracleProperty({
           ...(c.prompt === "none" ? [] : ["prompt"]),
           ...(c.prompt === "multiline" ? ["multiline prompt"] : []),
           ...(c.prompt === "carriage" ? ["carriage-return prompt"] : []),
+          ...(c.prompt === "literal" ? ["TOML-literal prompt"] : []),
+          ...(c.prompt === "escapes" ? ["escaped prompt"] : []),
         ]
       : []),
   ],
@@ -745,7 +963,8 @@ oracleProperty({
             ...closedSwitches,
             "-c",
             'model_catalog_json="<root>/state/closed-session/codex/catalog.json"',
-            // The argv carries the prompt verbatim, line break included.
+            // Codex reads the prompt exactly, line break, quotes and all;
+            // the check reads the value the way Codex does.
             ...(c.prompt === "none" ? [] : ["-c", `instructions=${closedPrompts[c.prompt]}`]),
           ],
           cwd: "cwd: <root>/state/closed-session/codex/work",
@@ -803,7 +1022,7 @@ oracleProperty({
     // A reader may take a lone carriage return as a line break too.
     const lines = (result.stderr ?? "").split(/\r\n|\r|\n/);
     const observed = {
-      argv: argvOf(result) ?? result,
+      argv: argvOf(result)?.map(asCodexReadsIt) ?? result,
       cwd: lines.find((line) => line.startsWith("cwd: ")),
       env: lines.find((line) => line.startsWith("env: ")),
       // Every line that could be read as a catalog line, with or without the
@@ -835,6 +1054,27 @@ oracleProperty({
           value: {
             ...reply(trace),
             stderr: (reply(trace).stderr ?? "").replace(',"supports_search_tool":false', ""),
+          },
+        },
+      ],
+    },
+    {
+      // The pre-#583 rendering: Codex reads `true` as a Boolean.
+      name: "a closed preview that passes the system prompt unencoded",
+      law: "closed launch",
+      history: {
+        enumerated: closedCases.findIndex((c) => c.kind === "valid" && c.prompt === "literal"),
+      },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [
+              (argvOf(reply(trace)) ?? []).map((token) =>
+                token.startsWith("instructions=") ? "instructions=true" : token,
+              ),
+            ],
           },
         },
       ],

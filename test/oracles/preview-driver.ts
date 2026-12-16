@@ -11,7 +11,13 @@ export const harnesses = [
   "opencode",
 ] as const;
 type Harness = (typeof harnesses)[number];
-export type Request = { harness: Harness; args: string[] };
+// The inspection the request asks for: the argv preview unless it names
+// another (a closed preview's refusals cover --capabilities and --runtime).
+export type Request = {
+  harness: Harness;
+  args: string[];
+  view?: "--argv" | "--capabilities" | "--runtime";
+};
 export type Reply = { status: number; lines: unknown[]; error?: string; stderr?: string };
 
 // Drive the source dispatcher so the gap check can change the code under test.
@@ -19,7 +25,7 @@ export type Reply = { status: number; lines: unknown[]; error?: string; stderr?:
 // Stderr carries the preview's `env:` diagnostic; it is kept only on request,
 // so the laws that compare whole replies see the same shape as before.
 export async function preview(
-  { harness, args }: Request,
+  { harness, args, view = "--argv" }: Request,
   capture: { readonly stderr?: boolean } = {},
 ): Promise<Reply> {
   const { stdout, stderr, exitCode } = process;
@@ -37,7 +43,7 @@ export async function preview(
       diagnostics += String(chunk);
       return true;
     };
-    await dispatch(["inspect", harness, "--argv", "--json", ...args]);
+    await dispatch(["inspect", harness, view, "--json", ...args]);
     const lines =
       text.trimEnd() === ""
         ? []

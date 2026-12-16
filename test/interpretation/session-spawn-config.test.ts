@@ -45,6 +45,22 @@ describe("buildSessionArgv run spawn configuration (claude)", () => {
     expect(err.supported).toEqual(["non-empty prompt text"]);
   });
 
+  // issue #583: a lone surrogate has no UTF-8 or TOML spelling, so codex
+  // would read the escape's backslash text instead of the prompt.
+  test("a system prompt holding a lone surrogate refuses before rendering", () => {
+    for (const h of [codexCli, claudeCode]) {
+      for (const text of ["a\ud800b", "a\udc00b", "\ud800"]) {
+        const err = refuse(() => buildSessionArgv(h, { sessionId: sid, systemPrompt: text }));
+        expect(err.issue).toBe("invalid-option-value");
+        expect(err.option).toBe("systemPrompt");
+        expect(err.supported).toEqual(["well-formed Unicode text"]);
+      }
+    }
+    // A surrogate pair is one well-formed character and renders.
+    const argv = buildSessionArgv(codexCli, { sessionId: sid, systemPrompt: "a\ud83d\ude00b" });
+    expect(argv).toContain('instructions="a\ud83d\ude00b"');
+  });
+
   test("the extensions and skills facets render the run spellings", () => {
     const argv = buildSessionArgv(claudeCode, {
       sessionId: sid,
@@ -183,8 +199,8 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
 
   test("codex takes the system prompt but refuses a facet it declares nothing for", () => {
     const argv = buildSessionArgv(codexCli, { sessionId: sid, systemPrompt: "be brief" });
-    const at = argv.indexOf("instructions=be brief");
-    expect(argv.slice(at - 1, at + 1)).toEqual(["-c", "instructions=be brief"]);
+    const at = argv.indexOf('instructions="be brief"');
+    expect(argv.slice(at - 1, at + 1)).toEqual(["-c", 'instructions="be brief"']);
     const err = refuse(() =>
       buildSessionArgv(codexCli, { sessionId: sid, discovery: { skills: false } }),
     );

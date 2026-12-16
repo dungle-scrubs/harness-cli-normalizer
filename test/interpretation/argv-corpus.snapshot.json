@@ -936,7 +936,7 @@
           "--sandbox",
           "workspace-write",
           "-c",
-          "instructions=you are terse",
+          "instructions=\"you are terse\"",
           "hi"
         ]
       },
@@ -5268,7 +5268,7 @@
           "--json",
           "--skip-git-repo-check",
           "-c",
-          "instructions=you are terse",
+          "instructions=\"you are terse\"",
           "hi"
         ]
       },

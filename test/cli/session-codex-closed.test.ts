@@ -227,7 +227,7 @@ for (const runtime of runtimes) {
         "-c",
         'model_catalog_json="<state>/closed-session/codex/catalog.json"',
         "-c",
-        "instructions=Be brief.",
+        'instructions="Be brief."',
       ]);
       expect(preview.stderr).toMatch(
         /env: HOME=.+\/state\/closed-session\/codex\/home CODEX_HOME=.+\/dedicated/,

@@ -1013,7 +1013,7 @@ and native passthrough after `--`, appended verbatim to the session argv
 (wrong-harness flags there fail in the harness itself and surface as
 native errors, never as hcn refusals). Pi sessions accept the prompt and discovery flags
 plus a limited native tail (see [Session permission controls](#session-permission-controls)).
-Codex sessions accept `--system-prompt` (`-c instructions=`, the run rendering, live-verified 0.177.3) and refuse the rest. Cursor and antigravity refuse these options before spawn with exit 2. A
+Codex sessions accept `--system-prompt` (`-c instructions=`, the run rendering, live-verified 0.177.3) and refuse the rest. The prompt rides as a TOML basic string (`-c instructions="..."`, quotes, backslashes and control characters escaped), because Codex reads an override value as TOML first: unquoted, `true` would be a Boolean and `"text"` would lose its quotes. Cursor and antigravity refuse these options before spawn with exit 2. A
 host moving a `hcn run claude` research command to a session keeps the
 whole flag line and changes only how the prompt arrives:
 
@@ -1574,10 +1574,16 @@ controls below where supported. The question mode renders nothing in argv. Curso
 report the difference on stderr.
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,
-`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. The preview
-validates `--timeout` in whole seconds (0 disables it). hcn owns the timer,
-so the timeout never appears in the native argv. These extra options apply
-only to plain `--argv`. Session `--runtime` requires an explicit `--resume <id>`.
+`--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. These extra options apply
+only to plain `--argv`. Every session preview accepts `--timeout`, as every
+session launch does, and validates it in whole seconds (0 disables it). hcn
+owns the timer, so the timeout never appears in the native argv. `--closed`
+belongs to the session argv preview alone: the `--capabilities`, `--context`
+and `--models` inspections, a turn preview and a turn's `--runtime` refuse it
+with exit 2 and option `closed`. `--native-settings` and `hcn transcript` also
+exit 2 on `--closed`, but in their own response shapes, which carry no `option`
+field: native settings answers `invalid-request`, transcript a refused result.
+Session `--runtime` requires an explicit `--resume <id>`.
 Neither session preview accepts `--env`.
 
 ### Session permission controls

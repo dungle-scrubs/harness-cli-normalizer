@@ -52,6 +52,9 @@ export interface RenderedTurnOptions extends ArgvParts {
   readonly env: Record<string, string>;
 }
 
+/** A UTF-16 surrogate half without its partner. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
 export const renderTurnOptions = (
   h: HarnessDescriptor,
   opts: TurnOptions,
@@ -318,10 +321,9 @@ export const renderTurnOptions = (
       });
     }
     // Reject config-kv for open vocabularies. Exception (issue #48):
-    // prompt-text rides config-kv VERBATIM on codex - both a literal and
-    // a path are accepted (live-verified 0.146.1); no quoting, because
-    // codex's k=v split takes the rest of the token raw and both probed
-    // forms passed unquoted.
+    // prompt-text rides config-kv on codex as a TOML basic string (issue
+    // #583): codex parses the value as TOML first, so an unquoted prompt
+    // such as `true` or `"text"` would not reach it as the given text.
     if (
       spec.render.kind === "config-kv" &&
       spec.kind !== "enum" &&
@@ -399,9 +401,10 @@ export const renderTurnOptions = (
       }
       case "prompt-text": {
         // issue #48: free-form prompt prose (systemPrompt / appendSystemPrompt).
-        // No closed vocabulary - validate non-empty string, render verbatim.
-        // Values may be multi-line and may contain shell-hostile characters;
-        // they cross as single argv tokens, never through a shell.
+        // No closed vocabulary - validate a non-empty string. A flag renders
+        // it as is; config-kv as a TOML basic string (issue #583). Values may
+        // be multi-line and may contain shell-hostile characters; they cross
+        // as single argv tokens, never through a shell.
         if (typeof raw !== "string" || raw.trim() === "") {
           throw new ArgvRefusalError({
             issue: "invalid-option-value",
@@ -411,7 +414,19 @@ export const renderTurnOptions = (
             detail: typeof raw === "string" ? "(empty)" : String(raw),
           });
         }
-        emit(render, raw, "verbatim");
+        // A lone UTF-16 surrogate (reachable from a config file, never from
+        // argv) has no UTF-8 spelling and no TOML escape, so no harness can
+        // read it back as the given text (issue #583).
+        if (LONE_SURROGATE.test(raw)) {
+          throw new ArgvRefusalError({
+            issue: "invalid-option-value",
+            harness: h.name,
+            option: key,
+            supported: ["well-formed Unicode text"],
+            detail: "a lone UTF-16 surrogate",
+          });
+        }
+        emit(render, raw);
         break;
       }
       case "path-list": {
