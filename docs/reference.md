@@ -1580,7 +1580,10 @@ session launch does, and validates it in whole seconds (0 disables it). hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`
 and `--models` inspections, a turn preview and a turn's `--runtime` refuse it
-with exit 2 and option `closed`. Session `--runtime` requires an explicit `--resume <id>`.
+with exit 2 and option `closed`. `--native-settings` and `hcn transcript` also
+exit 2 on `--closed`, but in their own response shapes, which carry no `option`
+field: native settings answers `invalid-request`, transcript a refused result.
+Session `--runtime` requires an explicit `--resume <id>`.
 Neither session preview accepts `--env`.
 
 ### Session permission controls

@@ -52,6 +52,9 @@ export interface RenderedTurnOptions extends ArgvParts {
   readonly env: Record<string, string>;
 }
 
+/** A UTF-16 surrogate half without its partner. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
 export const renderTurnOptions = (
   h: HarnessDescriptor,
   opts: TurnOptions,
@@ -409,6 +412,18 @@ export const renderTurnOptions = (
             option: key,
             supported: ["non-empty prompt text"],
             detail: typeof raw === "string" ? "(empty)" : String(raw),
+          });
+        }
+        // A lone UTF-16 surrogate (reachable from a config file, never from
+        // argv) has no UTF-8 spelling and no TOML escape, so no harness can
+        // read it back as the given text (issue #583).
+        if (LONE_SURROGATE.test(raw)) {
+          throw new ArgvRefusalError({
+            issue: "invalid-option-value",
+            harness: h.name,
+            option: key,
+            supported: ["well-formed Unicode text"],
+            detail: "a lone UTF-16 surrogate",
           });
         }
         emit(render, raw);

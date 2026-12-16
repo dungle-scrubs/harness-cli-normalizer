@@ -473,16 +473,18 @@ function memoryRendering(result: Reply) {
     const next = argv[i + 1] ?? "";
     if ((token === "--disable" || token === "--enable") && next === "memories")
       return [[token, next]];
-    // Codex takes a config override as -c or --config, each spelled with the
-    // value as the next token or attached (-cKEY=V, --config=KEY=V).
-    const attached = /^(-c|--config=)(.+)$/.exec(token);
+    // Codex takes a config override as -c or --config, the value as the
+    // next token or attached (-cKEY=V, -c=KEY=V, --config=KEY=V), and it
+    // trims the key, so a key with leading space still names memories.
+    const attached = /^(?:(-c)=?|(--config)=)(.+)$/.exec(token);
     const [flag, setting] =
       token === "-c" || token === "--config"
         ? [token, next]
         : attached !== null
-          ? [attached[1] as string, attached[2] as string]
+          ? [(attached[1] ?? attached[2]) as string, attached[3] as string]
           : [undefined, ""];
-    if (flag !== undefined && /^(features\.)?memories\b/.test(setting)) return [[flag, setting]];
+    if (flag !== undefined && /^(features\.)?memories\b/.test(setting.trimStart()))
+      return [[flag, setting]];
     return [];
   });
   const line = (result.stderr ?? "").split("\n").find((l) => l.startsWith("env: ")) ?? "";
@@ -546,6 +548,34 @@ oracleProperty({
         {
           checkpoint: "exit",
           value: { ...reply(trace), lines: [["codex", "app-server"]] },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through -c=",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "-c=features.memories=true"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through a key Codex trims",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "--config", " features.memories=true"]],
+          },
         },
       ],
     },
@@ -806,10 +836,13 @@ function readTomlBasicString(value: string): string | undefined {
   }
   return text;
 }
-const asCodexReadsIt = (token: string): string => {
+// A value Codex would not read as a basic string becomes an object, which no
+// string in the model's argv can equal.
+const asCodexReadsIt = (token: string): string | { notTomlBasicString: string } => {
   if (!token.startsWith("instructions=")) return token;
   const value = token.slice("instructions=".length);
-  return `instructions=${readTomlBasicString(value) ?? `<not a TOML basic string: ${value}>`}`;
+  const text = readTomlBasicString(value);
+  return text === undefined ? { notTomlBasicString: value } : `instructions=${text}`;
 };
 
 // Run one closed preview under a synthetic operator home, dedicated home and
@@ -873,7 +906,7 @@ oracleProperty({
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-15, amended the same day to name option closed on each refusal, widened the same day to a native tail and --native-approvals, changed the same day to refuse closed resume (--resume, --resume-last), and widened the same day to the catalog: line (issue #592); widened 2026-12-16 to a TOML-encoded system prompt (issue #583; Codex 0.177.3 codex-rs/utils/cli/src/config_override.rs reads an override value as TOML first, then trims it and strips its quotes) and to --closed outside the session argv preview (issue #585). docs/reference.md, the Codex closed paragraph; .evidence/codex-closed-session/verification.md, The verified closed argv.",
     limits:
-      "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration.",
+      "The preview writes no catalog; no native execution. Synthetic directories with no symlinks below the temporary root. No user configuration. Prompts are well-formed Unicode: a lone surrogate, which has no TOML spelling, is refused before rendering (test/knowledge, test/interpretation), outside this grammar.",
   },
   histories: {
     enumerated: closedCases,

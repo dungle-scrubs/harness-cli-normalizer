@@ -709,7 +709,8 @@ exit 2. Preview with
 the fields the closed catalog copy overrides on every model, which a caller
 can pin beside the argv. Only that session argv preview takes `--closed`;
 `--capabilities`, `--context`, `--models`, a turn preview and a turn's
-`--runtime` refuse it (exit 2, option `closed`). Codex's `--system-prompt`
+`--runtime` refuse it (exit 2, option `closed`); `--native-settings` and
+`hcn transcript` also exit 2, in their own shapes without `option`. Codex's `--system-prompt`
 rides as a TOML basic string, `-c instructions="..."`, so Codex reads the
 exact text. Every session preview accepts `--timeout`, as the launch does.
 
