@@ -718,14 +718,15 @@ session runtime inspection refuses it. For the system prompts, `--no-skills`,
 preview refuses with the launch's `issue`, `option` and `facet`. The runtime
 inspection refuses `--timeout` and those five options as `unsupported-option`
 with the option's name, and a native tail as `unsupported-passthrough` with no
-`option`. Every other refused preview option names itself: `--sandbox`,
-`--skills`, `--write`/`--no-write`, `--shell`/`--no-shell`, `--isolation`,
+`option`. Sixteen more options name themselves: `--sandbox`,
+`--write`/`--no-write`, `--shell`/`--no-shell`, `--isolation`,
 `--resume-last`, `--env` and `--native-settings-fingerprint` as
-`invalid-option-value`, as the launch refuses them, and `--agent`,
+`invalid-option-value`, as the launch refuses them, and `--skills`, `--agent`,
 `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
 `--prompt-file` as `unsupported-option`, each with the option's name
 (`resumeLast`, `nativeSettingsFingerprint`, `nativeApprovals`, `maxSteps`,
-`extensions`, `promptFile` for the compound ones).
+`extensions`, `promptFile` for the compound ones). With several of the first
+nine at once, the preview names the one the launch checks first.
 
 Preview the effective session spawn without a model call:
 

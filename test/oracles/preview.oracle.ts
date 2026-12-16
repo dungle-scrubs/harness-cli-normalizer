@@ -547,13 +547,14 @@ const refusalFields: Record<Extra | "timeout", RefusalFields> = {
 };
 
 // Issue #607: every other option the session preview refuses, one spelling and
-// one synthetic value each. The first ten refuse at launch on every session
-// harness with invalid-option-value and the option's name, and the preview owes
-// the same; the last six are options some launch takes and no preview renders,
-// refused as unsupported-option with the name.
+// one synthetic value each. Nine refuse at launch on every session harness with
+// invalid-option-value and the option's name, and the preview owes the same; the
+// other seven are options some launch takes and no preview renders, refused as
+// unsupported-option with the name. --skills is one of the seven: a launch takes
+// a registered selection and an empty one (PR #611 review).
 const generic = {
   "--sandbox": [["--sandbox", "read-only"], { issue: "invalid-option-value", option: "sandbox" }],
-  "--skills": [["--skills", "none"], { issue: "invalid-option-value", option: "skills" }],
+  "--skills": [["--skills", "none"], { issue: "unsupported-option", option: "skills" }],
   "--write": [["--write"], { issue: "invalid-option-value", option: "write" }],
   "--no-write": [["--no-write"], { issue: "invalid-option-value", option: "write" }],
   "--shell": [["--shell"], { issue: "invalid-option-value", option: "shell" }],
@@ -641,9 +642,9 @@ oracleProperty({
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --skills, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; each refusal exits 2 with a failure then done.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. The PR #611 review found that a launch takes --skills (a registered or empty selection), so by the same decision it is refused as unsupported-option.",
     limits:
       "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Options with their own refusal (--closed, --setting-sources) are outside this grid, and so are several refused options at once and a bad value of an option the preview takes. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },

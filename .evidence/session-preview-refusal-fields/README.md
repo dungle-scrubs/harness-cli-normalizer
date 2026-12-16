@@ -162,19 +162,21 @@ are outside this law.
 Decision by Kevin Frilot, 2026-12-16, issue #607 ("All 14, add 3 names"):
 every other option the session preview refuses names itself. Where every
 session launch refuses the option, the preview uses the launch's issue and
-option: `--sandbox`, `--skills`, `--write`, `--no-write`, `--shell`,
-`--no-shell`, `--isolation`, `--resume-last`, `--env` and
-`--native-settings-fingerprint`, all `invalid-option-value`. Where some launch
-takes it but no preview renders it, `unsupported-option` and the name:
-`--agent`, `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
-`--prompt-file`. `RefusalOption` gains `env`, `stall` and `promptFile`, an
+option: `--sandbox`, `--write`, `--no-write`, `--shell`, `--no-shell`,
+`--isolation`, `--resume-last`, `--env` and `--native-settings-fingerprint`,
+all `invalid-option-value`. Where some launch takes it but no preview renders
+it, `unsupported-option` and the name: `--skills`, `--agent`,
+`--native-approvals`, `--max-steps`, `--extension`, `--stall` and
+`--prompt-file`. The first version put `--skills` in the first group; the
+review round below moved it. `RefusalOption` gains `env`, `stall` and `promptFile`, an
 additive protocol change. At launch, `--env` gained option `env`, and
 `--native-settings-fingerprint`, which `hcn session` refused unnamed as an
 unknown flag, now refuses with option `nativeSettingsFingerprint`.
 
 Probe before the change (main cfe9e21): all sixteen spellings, both views,
 five session harnesses, refused with `invalid-option-value` and no option.
-The launch probe found the ten launch-refused spellings refuse with the
+The launch probe, which tried `--skills` only with the unregistered name
+`none`, found the ten spellings then taken as launch-refused refuse with the
 option on every harness except `--env` and `--native-settings-fingerprint`,
 both `invalid-option-value` with no option.
 

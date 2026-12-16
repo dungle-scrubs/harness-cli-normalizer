@@ -2,7 +2,8 @@
  * Issue #607: the options every session launch refuses by name refuse in the
  * session argv preview with the launch's own issue and option, and the launch
  * refuses them before anything spawns. --env and --native-settings-fingerprint
- * gained their names at launch in the same change.
+ * gained their names at launch in the same change. With several of them at
+ * once, the preview names the one the launch names (PR #611 review).
  *
  * Claude, Codex, Pi and Antigravity run fake binaries that record a spawn;
  * Cursor runs the real worker over the scripted fake SDK and refuses before
@@ -12,25 +13,28 @@ import { describe, expect, test } from "vitest";
 import { runCliWithFakeSdk } from "./cursor-sdk-fixture.js";
 import { runCliFixture, runtimes } from "./session-fixture.js";
 
+/** In the order the launch checks them (src/cli/session.ts). */
 const refusedAtLaunch = {
-  "--sandbox": [["--sandbox", "read-only"], "sandbox"],
-  "--skills": [["--skills", "none"], "skills"],
+  "--resume-last": [["--resume-last"], "resumeLast"],
   "--write": [["--write"], "write"],
   "--no-write": [["--no-write"], "write"],
   "--shell": [["--shell"], "shell"],
   "--no-shell": [["--no-shell"], "shell"],
-  "--isolation": [["--isolation", "worktree"], "isolation"],
-  "--resume-last": [["--resume-last"], "resumeLast"],
+  "--sandbox": [["--sandbox", "read-only"], "sandbox"],
   "--env": [["--env", "A=1"], "env"],
   "--native-settings-fingerprint": [
     ["--native-settings-fingerprint", "abc"],
     "nativeSettingsFingerprint",
   ],
+  "--isolation": [["--isolation", "worktree"], "isolation"],
 } as const;
 type Spelling = keyof typeof refusedAtLaunch;
 const spellings = Object.keys(refusedAtLaunch) as Spelling[];
 
 const fake = { claude: "claude", codex: "codex", pi: "pi", antigravity: "agy" } as const;
+/** Harnesses whose session declares no permission channel: their launch
+ * refuses --native-approvals before every option above. */
+const noApprovalChannel = new Set(["codex", "antigravity"]);
 
 const recordsOf = (stdout: string): Record<string, unknown>[] =>
   stdout
@@ -79,6 +83,66 @@ for (const runtime of runtimes) {
       }
     }
 
+    // Several refused options at once: the launch names the first in its own
+    // order, wherever it sits on the command line, and so does the preview.
+    for (const [harness, bin] of Object.entries(fake)) {
+      test(`${harness}: with several refused options the preview names the one the launch names`, () => {
+        const order: [readonly string[], string, string][] = [
+          ...(noApprovalChannel.has(harness)
+            ? [[["--native-approvals"], "nativeApprovals", "unsupported-option"] as const]
+            : []),
+          ...spellings.map(
+            (spelling) =>
+              [
+                refusedAtLaunch[spelling][0],
+                refusedAtLaunch[spelling][1],
+                "invalid-option-value",
+              ] as const,
+          ),
+        ].map(([flags, option, issue]) => [flags, option, issue]);
+        for (let first = 0; first < order.length - 1; first++) {
+          const flags = order
+            .slice(first)
+            .reverse()
+            .flatMap(([f]) => f);
+          const [, option, issue] = order[first] as [readonly string[], string, string];
+          const owed = { kind: "failure", issue, option };
+          const launched = runCliFixture(runtime, ["session", harness, "--json", ...flags], {
+            binaries: [bin],
+          });
+          expect(launched.spawned).toBe(false);
+          expect(fieldsOf(launched.stdout), flags.join(" ")).toEqual(owed);
+          const shown = runCliFixture(runtime, previewArgs(harness, flags), { binaries: [bin] });
+          expect(fieldsOf(shown.stdout), flags.join(" ")).toEqual(owed);
+        }
+      });
+    }
+
+    // --skills: a launch takes a registered or an empty selection, which no
+    // preview renders, so both views refuse it as unsupported (PR #611 review).
+    test("--skills: a launch takes an empty selection, both previews refuse it as unsupported", () => {
+      const launched = runCliFixture(runtime, ["session", "claude", "--json", "--skills="], {
+        binaries: ["claude"],
+      });
+      expect(launched.spawned, launched.stderr).toBe(true);
+      const views = [["--argv"], ["--runtime", "--resume", "11111111-1111-4111-8111-111111111111"]];
+      for (const view of views) {
+        for (const skills of [["--skills", "none"], ["--skills="]]) {
+          const shown = runCliFixture(
+            runtime,
+            ["inspect", "claude", "--json", "--mode", "headless-session", ...view, ...skills],
+            { binaries: ["claude"] },
+          );
+          expect(shown.status, shown.stderr).toBe(2);
+          expect(fieldsOf(shown.stdout)).toEqual({
+            kind: "failure",
+            issue: "unsupported-option",
+            option: "skills",
+          });
+        }
+      }
+    });
+
     // --native-approvals parses for the session previews only; every other
     // inspection keeps the turn plan's refusal, with its approval evidence.
     test("--native-approvals: the session previews name it, other inspections keep the turn plan's refusal", () => {
@@ -107,7 +171,16 @@ for (const runtime of runtimes) {
           option: "nativeApprovals",
         });
       }
-      for (const mode of [["--argv"], ["--capabilities"], ["--models"]]) {
+      // A session view beside --capabilities, --models or --context is a mode
+      // conflict, not a session preview: it keeps the turn plan's refusal too.
+      for (const mode of [
+        ["--argv"],
+        ["--capabilities"],
+        ["--models"],
+        ["--mode", "headless-session", "--argv", "--capabilities"],
+        ["--mode", "headless-session", "--argv", "--models"],
+        ["--mode", "headless-session", "--argv", "--context"],
+      ]) {
         const shown = runCliFixture(
           runtime,
           ["inspect", "claude", "--json", ...mode, "--native-approvals"],

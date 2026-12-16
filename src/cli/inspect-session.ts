@@ -95,15 +95,15 @@ const ARGV_ONLY_OPTIONS: Readonly<
 };
 
 // Issue #607: every other option the session preview refuses names itself.
-// The first ten refuse at every session launch with invalid-option-value and
-// the option's name (src/cli/session.ts), and the preview gives the same
-// fields; the rest are options some launch takes but no preview renders,
-// refused as unsupported-option with the name.
+// Nine refuse at every session launch with invalid-option-value and the
+// option's name (src/cli/session.ts), and the preview gives the same fields;
+// the rest are options some launch takes but no preview renders, refused as
+// unsupported-option with the name. A launch takes a registered or an empty
+// --skills selection, so --skills is one of the rest (PR #611 review).
 const PREVIEW_REFUSED_OPTIONS: Readonly<
   Record<string, { readonly issue: RefusalIssue; readonly option: RefusalOption }>
 > = {
   sandbox: { issue: "invalid-option-value", option: "sandbox" },
-  skills: { issue: "invalid-option-value", option: "skills" },
   write: { issue: "invalid-option-value", option: "write" },
   "no-write": { issue: "invalid-option-value", option: "write" },
   shell: { issue: "invalid-option-value", option: "shell" },
@@ -115,6 +115,7 @@ const PREVIEW_REFUSED_OPTIONS: Readonly<
     issue: "invalid-option-value",
     option: "nativeSettingsFingerprint",
   },
+  skills: { issue: "unsupported-option", option: "skills" },
   agent: { issue: "unsupported-option", option: "agent" },
   "native-approvals": { issue: "unsupported-option", option: "nativeApprovals" },
   "max-steps": { issue: "unsupported-option", option: "maxSteps" },
@@ -122,6 +123,24 @@ const PREVIEW_REFUSED_OPTIONS: Readonly<
   stall: { issue: "unsupported-option", option: "stall" },
   "prompt-file": { issue: "unsupported-option", option: "promptFile" },
 };
+
+/** The order a session launch checks the options it refuses on every harness
+ * (src/cli/session.ts), so that with several refused options the preview names
+ * the one the launch names. --native-approvals leads where the launch refuses
+ * it: on a harness whose session declares no permission channel. Other refused
+ * options follow in command-line order. */
+const launchRefusalOrder = (harness: HarnessDescriptor): readonly string[] => [
+  ...(harness.sessionMode?.controls.approvals == null ? ["native-approvals"] : []),
+  "resume-last",
+  "write",
+  "no-write",
+  "shell",
+  "no-shell",
+  "sandbox",
+  "env",
+  "native-settings-fingerprint",
+  "isolation",
+];
 
 /** A session preview's stderr diagnostics are one line each. A line break
  * inside a value (a system prompt, a path) prints as `\n` or `\r`, so no
@@ -196,7 +215,12 @@ export async function inspectSessionRuntime(
   // the runtime inspection takes none.
   const tail = wantRuntime && passthrough.length > 0;
   if (unsupported.length || parsed.positionals.length || tail) {
-    const [first] = unsupported;
+    const order = launchRefusalOrder(harness);
+    const rank = (key: string) => {
+      const at = order.indexOf(key);
+      return at === -1 ? order.length : at;
+    };
+    const [first] = [...unsupported].sort((a, b) => rank(a) - rank(b));
     const named =
       first === undefined
         ? undefined

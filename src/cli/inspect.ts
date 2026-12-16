@@ -54,6 +54,9 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
     const sessionPreview =
       v.mode === "headless-session" &&
       (v.argv === true || v.runtime === true) &&
+      v.capabilities !== true &&
+      v.context !== true &&
+      v.models !== true &&
       v["native-settings"] !== true &&
       v.help !== true;
     if (v["native-approvals"] === true && v.closed !== true && !sessionPreview) {
