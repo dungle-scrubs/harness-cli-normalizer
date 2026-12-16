@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { effectiveGuardEnv, resolveStoreRoot, resumeStore } from "../../src/cli/resume-guard.js";
 import { storePath } from "../../src/interpretation/store.js";
+import { codexCli } from "../../src/knowledge/codex.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 import { museCode } from "../../src/knowledge/muse.js";
 import { piCli } from "../../src/knowledge/pi.js";
+import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
 
 const id = "01a02409-89f6-73fc-9781-78aac1bcfa60";
 
@@ -272,5 +274,57 @@ describe("M1: the guard checks the root the child will file under", () => {
     const check = resumeStore(cursorCli, { home, cwd, sessionId: id, env: childEnv });
     expect(check.exists).toBe(false);
     expect(check.path?.startsWith(`${join(home, ".cursor")}/chats/`)).toBe(true);
+  });
+});
+
+describe("issue #588: a path named for the id is not a codex session", () => {
+  const sid = "11111111-1111-4111-8111-111111111111";
+  const other = "22222222-2222-4222-8222-222222222222";
+
+  const codexHome = (): string => mkdtempSync(join(cliFixtureTmpdir(), "hcn-588-"));
+
+  const storeOf = (home: string, sessionId: string) => {
+    const check = resumeStore(codexCli, {
+      home,
+      cwd: "/any",
+      sessionId,
+      env: { CODEX_HOME: home },
+    });
+    expect(check.path).toBe(join(home, "sessions"));
+    return check.exists;
+  };
+
+  test("an empty sessions directory named for the id is not a session", () => {
+    const home = codexHome();
+    try {
+      mkdirSync(join(home, "sessions", sid), { recursive: true });
+      expect(storeOf(home, sid)).toBe(false);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("a rollout file for the id is a session", () => {
+    const home = codexHome();
+    try {
+      const directory = join(home, "sessions", "2026", "12", "15");
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, `rollout-2026-12-15T10-00-00-${sid}.jsonl`), "{}\n");
+      expect(storeOf(home, sid)).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("a rollout for a different uuid is not this session", () => {
+    const home = codexHome();
+    try {
+      const directory = join(home, "sessions", "2026", "12", "15");
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, `rollout-2026-12-15T10-00-00-${other}.jsonl`), "{}\n");
+      expect(storeOf(home, sid)).toBe(false);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });

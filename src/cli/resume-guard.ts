@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { mergeEnvironment } from "../execution/environment.js";
 import { resolveStoreRoot } from "../execution/store-root.js";
 import { storePath } from "../interpretation/store.js";
+import { CODEX_ROLLOUT } from "../interpretation/transcript/listings.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 
 export { resolveStoreRoot };
@@ -67,7 +68,7 @@ export const resumeStore = (
   } catch {
     path = null;
   }
-  return { path, exists: path !== null && sessionExistsAt(path, opts.sessionId) };
+  return { path, exists: path !== null && sessionExistsAt(h, path, opts.sessionId) };
 };
 
 /** A store template that resolves to a FILE names the session directly and
@@ -85,7 +86,23 @@ export const resumeStore = (
  * turn a pre-spawn check into a crawl. */
 const MAX_STORE_DEPTH = 4;
 
-const sessionExistsAt = (path: string, sessionId: string): boolean => {
+/** Issue #588: codex files one rollout FILE per thread, named by
+ * CODEX_ROLLOUT (the transcript listing's own pattern), so only a regular
+ * file shaped that way and carrying the id names a session - an empty
+ * directory named for the id is not a thread. Every other directory-shaped
+ * store is satisfied by an entry whose name carries the id (pi's
+ * timestamped files, muse's per-session directories). */
+const entryNamesSession = (
+  h: HarnessDescriptor,
+  name: string,
+  isFile: boolean,
+  sessionId: string,
+): boolean => {
+  if (h.name === "codex") return isFile && CODEX_ROLLOUT.exec(name)?.[1] === sessionId;
+  return name.includes(sessionId);
+};
+
+const sessionExistsAt = (h: HarnessDescriptor, path: string, sessionId: string): boolean => {
   if (!existsSync(path)) return false;
   let isDir = false;
   try {
@@ -94,10 +111,15 @@ const sessionExistsAt = (path: string, sessionId: string): boolean => {
     return false;
   }
   if (!isDir) return true;
-  return containsSessionId(path, sessionId, 0);
+  return containsSessionId(h, path, sessionId, 0);
 };
 
-const containsSessionId = (dir: string, sessionId: string, depth: number): boolean => {
+const containsSessionId = (
+  h: HarnessDescriptor,
+  dir: string,
+  sessionId: string,
+  depth: number,
+): boolean => {
   if (depth > MAX_STORE_DEPTH) return false;
   let entries: string[];
   try {
@@ -106,7 +128,14 @@ const containsSessionId = (dir: string, sessionId: string, depth: number): boole
     return false;
   }
   for (const name of entries) {
-    if (name.includes(sessionId)) return true;
+    const child = join(dir, name);
+    let isFile = false;
+    try {
+      isFile = statSync(child).isFile();
+    } catch {
+      continue;
+    }
+    if (entryNamesSession(h, name, isFile, sessionId)) return true;
   }
   for (const name of entries) {
     const child = join(dir, name);
@@ -116,7 +145,7 @@ const containsSessionId = (dir: string, sessionId: string, depth: number): boole
     } catch {
       continue;
     }
-    if (childIsDir && containsSessionId(child, sessionId, depth + 1)) return true;
+    if (childIsDir && containsSessionId(h, child, sessionId, depth + 1)) return true;
   }
   return false;
 };

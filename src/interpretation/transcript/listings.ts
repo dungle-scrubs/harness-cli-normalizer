@@ -219,7 +219,11 @@ function claudeMode(entrypoint: string | null): SessionMode {
   return entrypoint?.startsWith("sdk") ? "headless" : "unknown";
 }
 
-const CODEX_ROLLOUT = /^rollout-.*-([0-9a-f-]{36})\.jsonl(\.zst)?$/i;
+/** The name a codex rollout file carries: `rollout-<anything>-<uuid>.jsonl`
+ * (`.jsonl.zst` when compressed), the uuid as its own trailing group.
+ * Exported for the resume guard, which reads the same store layout to
+ * decide whether a thread for an id exists (issue #588). */
+export const CODEX_ROLLOUT = /^rollout-.*-([0-9a-f-]{36})\.jsonl(\.zst)?$/i;
 
 /**
  * Codex files one rollout per thread under a dated directory. Its first record
