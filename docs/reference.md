@@ -1603,8 +1603,13 @@ session previews (issue #607). `--sandbox`, `--write`, `--no-write`, `--shell`,
 `--agent`, `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
 `--prompt-file`, which a launch may take but no preview renders, refuse with
 `unsupported-option` and option `skills`, `agent`, `nativeApprovals`,
-`maxSteps`, `extensions`, `stall` or `promptFile`. With several of the first
-nine at once, a preview names the one its launch checks first. Options with their own
+`maxSteps`, `extensions`, `stall` or `promptFile`. When flags overlap, the first
+nine take priority in launch order. On Codex, Cursor and Antigravity,
+`--native-approvals` takes priority over all nine because the session has no
+approval channel. Otherwise, if none of the nine applies, the first unsupported
+flag in argument order wins. Combining `--native-approvals` and a session view
+with `--capabilities`, `--models` or `--context` preserves the unnamed
+`invalid-option-value` refusal with `nativeApproval` preflight evidence. Options with their own
 refusal, such as `--closed` or `--setting-sources`, keep its fields. hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`

@@ -140,10 +140,10 @@ A native tail now reaches the launch's argv builder on every harness the
 session argv preview runs for. On muse and opencode, which have no session
 mode, `inspect <h> --argv --mode headless-session -- --native` now refuses with
 `no-session-mode`, as `hcn session <h>` does, where it refused with
-`invalid-option-value` before. Several refused options at once keep each view's
-precedence: the argv preview matched its launch in the review's combined probes,
-and the runtime inspection names the first unsupported option, so `--env K=V
---timeout 5` gave the unnamed refusal; since issue #607 it names `env`.
+`invalid-option-value` before. At 508ecca, both views select the first launch refusal
+among the #607 options in launch order. For example, both orders of
+`--env K=V` and `--timeout 5` name `env` on Claude. When no option has
+launch priority, the first unsupported option in argument order wins.
 
 ## Limits
 
@@ -153,7 +153,7 @@ configuration. Before #607, options outside the session preview's list with no
 refusal of their own (`--isolation`, `--agent`, `--env` and the rest) refused
 with `invalid-option-value` and no option; the revision below names them.
 Options with their own refusal (`--closed`, `--setting-sources`) keep its fields and are
-outside this grid, and so are several refused options at once. The check
+outside this grid. The combined cases below extend the original grid. The check
 reads issue, option and facet; `supportedBy`, `hint` and the message wording
 are outside this law.
 
@@ -209,3 +209,42 @@ re-parse condition forced false, survived) and M42 (the re-parse, unreached).
 They change only inspections other than the session preview, which no law
 covers; the ordinary test above pins that behavior, and a law for it is a
 question for the maintainer.
+
+## Review of the option classifications
+
+The first table classified `--skills` by an unknown skill name. A launch
+accepts an empty selection and registered names. With the corrected oracle
+against 0e0aa3c, 10 of 602 preview tests failed, one for each combination
+of five session harnesses and two views. The failing Claude argv case used
+`--skills none`. The production fix preceded this replay in a separate
+checkout. The replay shows the oracle detects the old behavior.
+
+At 508ecca, `pnpm test:oracles` passed all 602 preview tests and 1,270 tests
+overall with zero nondeterministic results. It reported 2,161 gaps. Five
+mutations in the comparator went unreached and one in the approval-channel
+check survived. The single-option histories never compare two options.
+The CLI tests separately exercise argument order and conflicting inspection
+views. At that commit, the oracle did not prove either behavior.
+
+## Combined flags and conflicting views
+
+On 2026-12-16 the maintainer extended the refusal fields law to launch
+priority and conflicting views. The model uses the launch priority list
+and the harness's approval support. It checks both orders of 15 pairs on
+both views of five harnesses (300 cases). Another 30 cases check the full
+preflight evidence on conflicts. Two calibrations substitute argument order
+for launch order or remove the approval evidence.
+
+With this extension on 0e0aa3c, 152 of 934 preview tests failed. On the
+corrected production code, 934 passed. The targeted gap check rejected
+all five comparator mutations. Replacing optional access to the session
+mode with direct access still survived because all five harnesses support
+sessions. Adding Muse and OpenCode to the existing mode check with
+`--native-approvals --env A=1` made that mutation fail too (936 tests).
+The mode check requires exit 2 and leaves the specific refusal open.
+
+The full gap check passed 1,604 tests twice with no nondeterministic
+results. Of 2,934 mutations, 2,152 remained gaps. Comparing keys with
+508ecca, no prior kill was lost. Nine more mutations failed the oracle,
+including all six above, the two in the inspection gate and one in
+`refuse.ts`. This check covers the selected pairs, not every combination.

@@ -9,6 +9,8 @@
  * Cursor runs the real worker over the scripted fake SDK and refuses before
  * the worker opens. No harness or model runs.
  */
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { runCliWithFakeSdk } from "./cursor-sdk-fixture.js";
 import { runCliFixture, runtimes } from "./session-fixture.js";
@@ -87,7 +89,7 @@ for (const runtime of runtimes) {
     // order, wherever it sits on the command line, and so does the preview.
     for (const [harness, bin] of Object.entries(fake)) {
       test(`${harness}: with several refused options the preview names the one the launch names`, () => {
-        const order: [readonly string[], string, string][] = [
+        const order: (readonly [readonly string[], string, string])[] = [
           ...(noApprovalChannel.has(harness)
             ? [[["--native-approvals"], "nativeApprovals", "unsupported-option"] as const]
             : []),
@@ -99,7 +101,7 @@ for (const runtime of runtimes) {
                 "invalid-option-value",
               ] as const,
           ),
-        ].map(([flags, option, issue]) => [flags, option, issue]);
+        ];
         for (let first = 0; first < order.length - 1; first++) {
           const flags = order
             .slice(first)
@@ -111,12 +113,58 @@ for (const runtime of runtimes) {
             binaries: [bin],
           });
           expect(launched.spawned).toBe(false);
-          expect(fieldsOf(launched.stdout), flags.join(" ")).toEqual(owed);
+          expect(launched.events[0], flags.join(" ")).toMatchObject(owed);
           const shown = runCliFixture(runtime, previewArgs(harness, flags), { binaries: [bin] });
-          expect(fieldsOf(shown.stdout), flags.join(" ")).toEqual(owed);
+          expect(shown.events[0], flags.join(" ")).toMatchObject(owed);
         }
       });
     }
+
+    test("Claude accepts native approvals, so env takes precedence in both views", () => {
+      for (const view of ["--argv", "--runtime"]) {
+        const shown = runCliFixture(runtime, [
+          "inspect",
+          "claude",
+          "--json",
+          "--mode",
+          "headless-session",
+          view,
+          "--native-approvals",
+          "--env",
+          "A=1",
+        ]);
+        expect(shown.status, shown.stderr).toBe(2);
+        expect(shown.events[0]).toMatchObject({
+          kind: "failure",
+          issue: "invalid-option-value",
+          option: "env",
+        });
+      }
+    });
+
+    test("Claude launches with a registered skill that neither preview renders", () => {
+      const registry = {
+        binaries: ["claude"],
+        setup: (root: string) => mkdirSync(join(root, "registry", "sample"), { recursive: true }),
+        env: { HCN_SKILLS_ROOT: "./registry" },
+      };
+      const flags = ["--json", "--skills", "sample"];
+      const launched = runCliFixture(runtime, ["session", "claude", ...flags], registry);
+      expect(launched.spawned, launched.stderr).toBe(true);
+      for (const view of ["--argv", "--runtime"]) {
+        const shown = runCliFixture(
+          runtime,
+          ["inspect", "claude", "--mode", "headless-session", view, ...flags],
+          registry,
+        );
+        expect(shown.status, shown.stderr).toBe(2);
+        expect(shown.events[0]).toMatchObject({
+          kind: "failure",
+          issue: "unsupported-option",
+          option: "skills",
+        });
+      }
+    });
 
     // --skills: a launch takes a registered or an empty selection, which no
     // preview renders, so both views refuse it as unsupported (PR #611 review).
