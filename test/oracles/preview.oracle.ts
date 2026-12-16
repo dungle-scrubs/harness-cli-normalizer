@@ -89,7 +89,8 @@
  * canonical name. If every launch refuses it, the issue is invalid-option-value,
  * as for --env. If a launch accepts it, the issue is unsupported-option.
  * For example, a launch accepts --skills= and registered skill names even
- * though it rejects an unknown skill.
+ * though it rejects an unknown skill. In plain previews a selected
+ * --max-steps with a nonfinite value instead reports invalid-option-value.
  * Plain Codex and Cursor previews honor all static checks before agent,
  * including session identity, native tails, permissions, prompts, discovery
  * and turn options. Explicit tool lists precede tool discovery, then
@@ -660,7 +661,12 @@ function expectedFields({
 }: FieldCase): RefusalFields {
   if (staticAgent) return agentRefusal(harness, added);
   if (conflict) return { issue: "invalid-option-value" };
-  if (!second || base.includes("--closed")) return fieldsOf(option);
+  if (base.includes("--closed")) return fieldsOf(option);
+  const first: RefusalFields =
+    option === "--max-steps" && ["bad", "Infinity", "1e999"].includes(added[1] ?? "")
+      ? { issue: "invalid-option-value", option: "maxSteps" }
+      : fieldsOf(option);
+  if (!second) return first;
   if (!isGeneric(option)) {
     return option === "timeout" || accepted[harness].includes(option as Extra)
       ? fieldsOf("--agent")
@@ -676,7 +682,7 @@ function expectedFields({
     if (harness === "cursor" && includes("--skills")) return fieldsOf("--skills");
     return fieldsOf("--agent");
   }
-  return fieldsOf(option);
+  return first;
 }
 
 function agentPairs(): FieldCase[] {
@@ -732,13 +738,17 @@ function agentPairs(): FieldCase[] {
 function agentRefusal(harness: string, flags: readonly string[]): RefusalFields {
   const has = (key: string) => flags.includes(key);
   const value = (key: string) => {
-    const index = flags.indexOf(key);
-    return index < 0 ? undefined : flags[index + 1];
+    const index = flags.findLastIndex((flag) => flag === key || flag.startsWith(`${key}=`));
+    if (index < 0) return undefined;
+    return flags[index] === key ? flags[index + 1] : flags[index]?.slice(key.length + 1);
   };
   const unsupported = (option: string): RefusalFields => ({ issue: "unsupported-option", option });
   if (has("--native-approvals")) return fieldsOf("--native-approvals");
   const shared = launchPriority.find(has);
   if (shared) return fieldsOf(shared);
+  if (has("--resume") && has("--session-id")) return { issue: "mutually-exclusive-options" };
+  if (value("--resume") === "bad" || value("--session-id") === "bad")
+    return { issue: "invalid-option-value" };
   for (const [flag, option] of [
     ["--questions", "questions"],
     ["--timeout", "timeout"],
@@ -758,13 +768,7 @@ function agentRefusal(harness: string, flags: readonly string[]): RefusalFields 
   for (const facet of ["no-instruction-files", "no-extensions", "no-skills"] as const) {
     if (has(`--${facet}`)) return refusalFields[facet];
   }
-  if (
-    harness === "cursor" &&
-    value("--skills")
-      ?.split(",")
-      .some((name) => name.trim())
-  )
-    return fieldsOf("--skills");
+  if (harness === "cursor" && /[^,\s]/.test(value("--skills") ?? "")) return fieldsOf("--skills");
   if (value("--model") === "unknown") return { issue: "unknown-model" };
   if (value("--effort") === "invalid") return { issue: "unknown-effort", option: "effort" };
   if (has("--provider")) return unsupported("provider");
@@ -802,6 +806,10 @@ function staticAgentCases(): FieldCase[] {
       ["--access", "read"],
       ["--skills", "sample"],
       ["--skills="],
+      ["--skills=sample"],
+      ["--skills= , "],
+      ["--skills=sample", "--skills="],
+      ["--skills=", "--skills=sample"],
       ["--skills", " , , "],
       ["--skills", " , sample, "],
       ["--skills", "sample", "--no-skills"],
@@ -830,18 +838,31 @@ function staticAgentCases(): FieldCase[] {
       ["--timeout", "bad", "--max-steps", "bad"],
       ["--max-steps", "bad", "--questions", "bad", "--timeout", "bad"],
     ];
-    if (harness === "cursor") {
-      for (const view of ["--argv", "--runtime"] as const) {
-        for (const flag of ["--session-id", "--resume"]) {
-          cases.push({
-            harness,
-            view,
-            base: session,
-            option: "--agent",
-            added: [...agent, flag, id, "--", "--native-flag"],
-            staticAgent: true,
-          });
-        }
+    for (const view of ["--argv", "--runtime"] as const) {
+      const valid = harness === "cursor" ? `agent-${id}` : id;
+      const identities = [
+        ["--resume", valid, "--session-id", valid],
+        ["--session-id", valid, "--resume", valid],
+        ...["--session-id", "--resume"].flatMap((flag) => [
+          [flag, valid],
+          [flag, "bad"],
+          [flag, "bad", "--timeout", "bad"],
+          ...(harness === "cursor"
+            ? [
+                [flag, id],
+                [flag, id, "--", "--native-flag"],
+                [flag, id, "--timeout", "bad"],
+                [flag, id, "--questions", "bad"],
+                [flag, id, "--max-steps", "bad"],
+              ]
+            : []),
+        ]),
+      ];
+      for (const flags of identities) {
+        const orders = [[...agent, ...flags]];
+        if (!flags.includes("--")) orders.push([...flags, ...agent]);
+        for (const added of orders)
+          cases.push({ harness, view, base: session, option: "--agent", added, staticAgent: true });
       }
     }
     for (const flags of inputs) {
@@ -863,6 +884,57 @@ function staticAgentCases(): FieldCase[] {
         }
       }
     }
+  }
+  return cases;
+}
+
+function maxStepCases(): FieldCase[] {
+  const cases: FieldCase[] = [];
+  for (const harness of timeoutHarnesses) {
+    const resume = ["--resume", harness === "cursor" ? `agent-${id}` : id];
+    const option = "--max-steps";
+    for (const view of ["--argv", "--runtime"] as const) {
+      for (const suffix of [[], resume]) {
+        const base = [...session, ...suffix];
+        for (const value of ["bad", "Infinity", "1e999", "1", "10000"]) {
+          cases.push({ harness, view, base, option, added: [option, value] });
+        }
+        cases.push({
+          harness,
+          view,
+          base,
+          option,
+          second: "--env",
+          added: [option, "bad", ...generic["--env"][0]],
+        });
+        cases.push(
+          {
+            harness,
+            view,
+            base,
+            option,
+            second: "--stall",
+            added: [option, "bad", ...generic["--stall"][0]],
+          },
+          {
+            harness,
+            view,
+            base,
+            option: "--stall",
+            second: option,
+            added: [...generic["--stall"][0], option, "bad"],
+          },
+        );
+      }
+    }
+    if (harness === "codex" || harness === "cursor")
+      cases.push({
+        harness,
+        view: "--argv",
+        base: [...session, "--closed"],
+        option,
+        added: [option, "bad"],
+      });
   }
   return cases;
 }
@@ -893,6 +965,7 @@ const fieldCases: FieldCase[] = [
   ...refusalCombinations,
   ...agentPairs(),
   ...staticAgentCases(),
+  ...maxStepCases(),
 ];
 const fieldIndex = (view: RefusalCase["view"], harness: string, option: string) =>
   fieldCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
@@ -927,11 +1000,11 @@ oracleProperty({
   owns: ["src/cli/inspect.ts#inspect", "src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; plain Codex and Cursor previews with --agent honor all static launch refusals before agent, including native tails, permissions, prompts, discovery and turn options. The tested plain pairs follow static launch checks (native approvals first only without an approval channel, unsupported session prompts and discovery facets before agent on Codex and Cursor, agent before a valid timeout and accepted prompts). Closed argv keeps argument order for agent and max steps. With agent, Cursor refuses any nonempty skill selection before agent, after discovery and before provider. Empty selections and Codex leave agent first. Previews never resolve names, so launch can reject an unknown name separately. Without a static refusal the preview uses argument order. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, valid --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; when plain previews select --max-steps they report invalid-option-value and maxSteps for a nonfinite value, leaving earlier refusals and closed behavior intact. Plain Codex and Cursor previews with --agent honor all static launch refusals before agent, including native tails, permissions, prompts, discovery and turn options. The tested plain pairs follow static launch checks (native approvals first only without an approval channel, unsupported session prompts and discovery facets before agent on Codex and Cursor, agent before a valid timeout and accepted prompts). Closed argv keeps argument order for agent and max steps. With agent, Cursor refuses any nonempty skill selection before agent, after discovery and before provider. Empty selections and Codex leave agent first. Previews never resolve names, so launch can reject an unknown name separately. Without a static refusal the preview uses argument order. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including all static refusals before named agents on plain Codex and Cursor previews, and preserving closed behavior. The maintainer also approved checking nonempty Cursor skill selections before agent without consulting the registry, including unknown names.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including all static refusals before named agents on plain Codex and Cursor previews, and preserving closed behavior. The maintainer also approved checking nonempty Cursor skill selections before agent without consulting the registry, including unknown names. The maintainer approved matching launch for malformed max steps when selected on both plain views of all five session harnesses.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Only the agent and max steps argv pair covers closed mode. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Skill inputs include empty, comma-separated and named selections. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Closed controls cover the agent and max steps argv pair and malformed max steps on Codex and Cursor. Plain max steps cases cover bad, Infinity, overflow, 1 and 10000 and priority against env and stall. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Skill inputs include empty, comma-separated, joined and repeated selections. Identity cases distinguish conflicting aliases and malformed IDs before controls from bare Cursor UUIDs after controls. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,

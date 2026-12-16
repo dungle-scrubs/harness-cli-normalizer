@@ -562,3 +562,41 @@ A synthetic parent registry containing a directory called `none` broke
 nine of eleven selected CLI tests. Both fixtures now use the temporary
 home's registry unless a test supplies its own. All eleven passed with
 the same parent registry. No change to launch was needed.
+
+## Malformed max steps in plain previews
+
+At 2847a7a, the CLI fixture ran `session <h> --json --max-steps bad` and
+both `inspect <h> --mode headless-session` views with the same flags for
+each of the five harnesses. Launch returned `invalid-option-value` and
+both previews returned `unsupported-option`. All reported `maxSteps` and
+exited 2 without spawning. After the fix all 15 returned the launch issue.
+
+The approved rule applies when the preview selects max steps. The launch
+parser rejects nonfinite numbers. The grid checks `bad`, `Infinity` and
+`1e999` against finite controls `1` and `10000`. It also checks that
+`--env` retains priority and that the first flag wins against `--stall`
+in either order. Both views run fresh and with valid resume IDs.
+Closed Codex and Cursor argv previews keep their previous classification.
+
+The first run placed new inputs ahead of an existing calibration and
+failed that calibration along with 60 product cases. Appending the
+inputs preserves the original calibration. With both stall orders added,
+80 of 2,251 checks failed on unchanged production and all passed after
+the fix. The 162 new histories bring the total to 1,863. Codex covers 706
+and Cursor 711. Combined flags cover 1,512 and generic options 1,708.
+
+### Identity and selection controls
+
+With a named agent, conflicting ID aliases and IDs outside the harness
+grammar precede control validation. A bare Cursor UUID passes that grammar,
+so malformed questions, timeout or max steps win before the SDK rejects
+the ID. The fixture also confirmed that the final skill selection wins
+when repeated. Cursor treats `--skills=sample` like `--skills sample`.
+
+The added histories exposed 64 errors in the earlier model across 2,411
+checks. It missed 16 conflicting aliases, 32 malformed IDs and 16 joined
+selections. The model now checks for a character outside commas and
+whitespace in the last selection, independently of the renderer's list
+parser. The 160 additional histories bring the total to 2,023, including
+770 on Codex and 807 on Cursor. Combined and generic counts are 1,672
+and 1,868. The product code stayed unchanged for these controls.

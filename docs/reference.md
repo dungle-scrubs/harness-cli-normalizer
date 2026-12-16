@@ -1608,6 +1608,12 @@ first nine spellings take priority in launch order. On Codex, Cursor and
 Antigravity, `--native-approvals` precedes all nine because the session has
 no approval channel.
 
+When either plain preview selects `--max-steps` for refusal, it applies
+the launch parser's numeric check. A value that does not parse as a finite
+number (for example, `bad` or `Infinity`) gives `invalid-option-value` for
+`maxSteps`. A finite value gives `unsupported-option`. This check leaves
+earlier refusals and closed sessions unchanged.
+
 On Codex and Cursor, both plain previews send `--agent` through the session
 builder after the shared checks. Any earlier static launch refusal wins,
 even when `--agent` comes first. This includes unsupported setting sources,

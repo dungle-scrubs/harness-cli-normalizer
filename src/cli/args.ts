@@ -131,6 +131,11 @@ export const resolvePromptAsync = async (args: {
  * resolves against the registry before they become a turn option. */
 export type ParsedTurnOptions = TurnOptions & { readonly skillNames?: readonly string[] };
 
+export const finiteMaxSteps = (raw: unknown): number | undefined => {
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : undefined;
+};
+
 /**
  * Build TurnOptions from parsed flag values. Shared between run and inspect --argv.
  */
@@ -187,8 +192,8 @@ export const parseTurnOptions = (values: Record<string, unknown>): ParsedTurnOpt
     opts.extensions = (values.extension as readonly unknown[]).map(String);
 
   if (values["max-steps"] !== undefined) {
-    const n = Number(values["max-steps"]);
-    if (!Number.isFinite(n)) {
+    const n = finiteMaxSteps(values["max-steps"]);
+    if (n === undefined) {
       throw new ArgvRefusalError({
         issue: "invalid-option-value",
         option: "maxSteps",

@@ -21,6 +21,7 @@ import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
 import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.js";
 import {
+  finiteMaxSteps,
   memoryFlagOf,
   parseCommonFlags,
   parseSessionControls,
@@ -231,7 +232,7 @@ export async function inspectSessionRuntime(
       : undefined;
   if (rejectedAgent === undefined && (unsupported.length || parsed.positionals.length || tail)) {
     const first = shared ?? unsupported[0];
-    const named =
+    let named =
       first === undefined
         ? undefined
         : Object.hasOwn(ARGV_ONLY_OPTIONS, first)
@@ -239,6 +240,10 @@ export async function inspectSessionRuntime(
           : Object.hasOwn(PREVIEW_REFUSED_OPTIONS, first)
             ? PREVIEW_REFUSED_OPTIONS[first]
             : undefined;
+    // Value validation must not displace an earlier refusal or change closed previews.
+    if (first === "max-steps" && !values.closed && finiteMaxSteps(values[first]) === undefined) {
+      named = { issue: "invalid-option-value", option: "maxSteps" };
+    }
     refuse(
       {
         issue:
