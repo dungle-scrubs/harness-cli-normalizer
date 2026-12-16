@@ -416,7 +416,7 @@ const OTHER_REFUSALS: ReadonlyArray<{
     // clock (ADR 0016); the runtime report keeps its narrower rule.
     name: "--runtime session preview with an unsupported option",
     args: ["inspect", "claude", "--runtime", "--mode", "headless-session", "--timeout", "5"],
-    issue: "invalid-option-value",
+    issue: "unsupported-option",
     stderr: "Unsupported persistent session preview options: timeout\n",
   },
   {

@@ -11,10 +11,10 @@ import {
   closedCatalogOverrides,
   closedSessionEnv,
 } from "../interpretation/closed-session.js";
-import { ArgvRefusalError } from "../interpretation/refusal.js";
+import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
-import type { HarnessDescriptor } from "../knowledge/descriptor.js";
+import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.js";
 import {
   memoryFlagOf,
   parseCommonFlags,
@@ -72,19 +72,23 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   "closed",
 ]);
 
+// Options only the argv preview takes, each with the name a runtime
+// inspection's refusal gives it, in the launch's vocabulary (issue #602).
 // The whole-session wall clock belongs to hcn: every session launch arms it
-// and adds no native flag, so every argv preview accepts it (issue #582).
-// The runtime inspection reports a resume, which has no deadline.
-const ARGV_PREVIEW_OPTIONS = new Set(["timeout"]);
-
-// ADR 0016 launch options apply only to plain previews of run-style sessions.
-const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
-  "system-prompt",
-  "append-system-prompt",
-  "no-skills",
-  "no-extensions",
-  "no-instruction-files",
-]);
+// and adds no native flag, so every argv preview accepts it (issue #582); the
+// runtime inspection reports a resume, which has no deadline. The ADR 0016
+// launch options go to the launch's own argv builder, so a session that
+// cannot express one refuses in the preview exactly as its launch does.
+const ARGV_ONLY_OPTIONS: Readonly<
+  Record<string, { readonly option: RefusalOption; readonly facet?: DiscoveryFacet }>
+> = {
+  timeout: { option: "timeout" },
+  "system-prompt": { option: "systemPrompt" },
+  "append-system-prompt": { option: "appendSystemPrompt" },
+  "no-skills": { option: "discovery", facet: "skills" },
+  "no-extensions": { option: "discovery", facet: "extensions" },
+  "no-instruction-files": { option: "discovery", facet: "instructionFiles" },
+};
 
 /** A session preview's stderr diagnostics are one line each. A line break
  * inside a value (a system prompt, a path) prints as `\n` or `\r`, so no
@@ -127,8 +131,6 @@ export async function inspectSessionRuntime(
   const wantRuntime = values.runtime === true;
   const wantArgv = values.argv === true;
   if (!wantRuntime && !wantArgv) return false;
-  const allowSpawn = !wantRuntime && harness.sessionMode?.turnOptions === "run";
-  const allowTail = !wantRuntime && harness.sessionMode?.passthrough === "after-argv";
   const { passthrough } = splitPassthrough(args);
   // The closed launch's own refusals come first, so each names --closed: it
   // decides the working directory and skills itself. inspect has already
@@ -155,14 +157,26 @@ export async function inspectSessionRuntime(
   }
   const unsupported = Object.keys(values).filter(
     (key) =>
-      !SESSION_PREVIEW_OPTIONS.has(key) &&
-      !(!wantRuntime && ARGV_PREVIEW_OPTIONS.has(key)) &&
-      !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
+      !SESSION_PREVIEW_OPTIONS.has(key) && !(!wantRuntime && Object.hasOwn(ARGV_ONLY_OPTIONS, key)),
   );
-  if (unsupported.length || parsed.positionals.length || (passthrough.length > 0 && !allowTail)) {
+  // The argv preview hands a native tail to the launch's argv builder too;
+  // the runtime inspection takes none.
+  const tail = wantRuntime && passthrough.length > 0;
+  if (unsupported.length || parsed.positionals.length || tail) {
+    const [first] = unsupported;
+    const named =
+      first !== undefined && Object.hasOwn(ARGV_ONLY_OPTIONS, first)
+        ? ARGV_ONLY_OPTIONS[first]
+        : undefined;
     refuse(
       {
-        issue: "invalid-option-value",
+        issue:
+          named !== undefined
+            ? "unsupported-option"
+            : tail && first === undefined && parsed.positionals.length === 0
+              ? "unsupported-passthrough"
+              : "invalid-option-value",
+        ...named,
         message: `Unsupported persistent session preview options: ${unsupported.join(", ") || "positional or passthrough arguments"}`,
       },
       wantJson,

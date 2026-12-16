@@ -376,6 +376,7 @@ for (const runtime of runtimes) {
       "--native",
     ]);
     expect(result.status, result.stderr).toBe(2);
-    expect(result.stderr).toContain("Unsupported persistent session preview options");
+    // The launch's own refusal (issue #602).
+    expect(result.stderr).toContain("codex joins tokens after the -- separator");
   });
 }
