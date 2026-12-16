@@ -474,16 +474,18 @@ function memoryRendering(result: Reply) {
     if ((token === "--disable" || token === "--enable") && next === "memories")
       return [[token, next]];
     // Codex takes a config override as -c or --config, the value as the
-    // next token or attached (-cKEY=V, -c=KEY=V, --config=KEY=V), and it
-    // trims the key, so a key with leading space still names memories.
-    const attached = /^(?:(-c)=?|(--config)=)(.+)$/.exec(token);
+    // next token or attached (-cKEY=V, -c=KEY=V, --config=KEY=V). It splits
+    // on the first '=' and trims the key, whitespace and newlines included,
+    // so the key must be memories itself (or a table under it), never a
+    // longer name such as memories-extra.
+    const attached = /^(?:(-c)=?|(--config)=)([\s\S]+)$/.exec(token);
     const [flag, setting] =
       token === "-c" || token === "--config"
         ? [token, next]
         : attached !== null
           ? [(attached[1] ?? attached[2]) as string, attached[3] as string]
           : [undefined, ""];
-    if (flag !== undefined && /^(features\.)?memories\b/.test(setting.trimStart()))
+    if (flag !== undefined && /^(features\.)?memories\s*[=.]/.test(setting.trimStart()))
       return [[flag, setting]];
     return [];
   });
@@ -575,6 +577,20 @@ oracleProperty({
           value: {
             ...reply(trace),
             lines: [[...(argvOf(reply(trace)) ?? []), "--config", " features.memories=true"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "codex memory off, then enabled again through -c= with a newline before the key",
+      law: "memory rendering",
+      history: { enumerated: memoryCases.findIndex((c) => c.harness === "codex") },
+      corrupt: (trace) => [
+        {
+          checkpoint: "exit",
+          value: {
+            ...reply(trace),
+            lines: [[...(argvOf(reply(trace)) ?? []), "-c=\nfeatures.memories=true"]],
           },
         },
       ],
