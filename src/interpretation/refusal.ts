@@ -109,7 +109,8 @@ export const buildRefusalMessage = (
       return `${name} cannot be expressed on resume${forHarness}${detailSuffix}; ${supportedStr} - re-launch instead of resuming or drop the option`;
     }
     case "invalid-option-value":
-      return `invalid value for${optionPart}${onHarness}${detailSuffix}; ${supportedStr} - use a supported value instead`;
+      // A refusal with no option field still reads as a sentence (issue #609).
+      return `invalid value${optionPart === "" ? "" : ` for${optionPart}`}${onHarness}${detailSuffix}; ${supportedStr} - use a supported value instead`;
     case "unknown-effort":
       return `unknown effort${forHarness}${detail ? ` ${JSON.stringify(detail)}` : ""}; ${supportedStr} - use one of the ladder values`;
     case "unknown-model":

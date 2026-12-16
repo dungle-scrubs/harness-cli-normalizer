@@ -9,6 +9,7 @@ import {
   assertNothingBesideClosed,
   buildSessionArgv,
   buildTurnEnv,
+  sdkResumeIdRefusal,
   sessionResumeMemoryNote,
 } from "../interpretation/argv.js";
 import {
@@ -509,18 +510,9 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // session and refuses with the incompatibility, never a silent fresh
   // conversation.
   if (resumeId !== undefined && h.sdk != null) {
-    const backend = h.sdk;
-    if (!backend.resumeIdShape.test(resumeId)) {
-      const { refuse: sdkRefuse } = await import("./refuse.js");
-      sdkRefuse(
-        {
-          message: `${h.name} session ${resumeId} is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them`,
-          issue: "invalid-option-value",
-          supported: [`an SDK conversation id matching ${String(backend.resumeIdShape)}`],
-        },
-        jsonMode,
-        "closed",
-      );
+    if (!h.sdk.resumeIdShape.test(resumeId)) {
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(sdkResumeIdRefusal(h, resumeId)), jsonMode, "closed");
       return;
     }
     isResume = true;

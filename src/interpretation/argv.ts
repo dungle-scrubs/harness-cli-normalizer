@@ -430,14 +430,7 @@ const resumeArgv = (
     // and must be refused explicitly rather than handed to Agent.resume,
     // which would answer a foreign (missing) id. The CLI transcript
     // reader still accepts bare UUIDs against the historical chats store.
-    if (!h.sdk.resumeIdShape.test(opts.sessionId)) {
-      throw new ArgvRefusalError({
-        issue: "invalid-option-value",
-        harness: h.name,
-        supported: [`an SDK conversation id matching ${String(h.sdk.resumeIdShape)}`],
-        detail: `${h.name} session ${opts.sessionId} is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them`,
-      });
-    }
+    if (!h.sdk.resumeIdShape.test(opts.sessionId)) throw sdkResumeIdRefusal(h, opts.sessionId);
     return sdkWorkerArgv(h.sdk, h, opts, "resume");
   }
   // A Pi settings fingerprint refuses passthrough, so Pi's own `--` is free:
@@ -1003,6 +996,19 @@ const renderSessionSpawnConfig = (
   return { tokens: rendered.tokens, settings: rendered.settings };
 };
 
+/** Issue #440: an SDK-backed harness resumes only its own conversation ids
+ * (agent-<uuid>). A bare UUID names a CLI-chat session in another store, so
+ * it refuses rather than reaching Agent.resume. One constructor serves the
+ * run argv, the session argv and the session launch, so every surface gives
+ * the same refusal (issue #609). */
+export const sdkResumeIdRefusal = (h: HarnessDescriptor, sessionId: string): ArgvRefusalError =>
+  new ArgvRefusalError({
+    issue: "invalid-option-value",
+    harness: h.name,
+    supported: [`an SDK conversation id matching ${String(h.sdk?.resumeIdShape)}`],
+    detail: `${h.name} session ${sessionId} is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them`,
+  });
+
 export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
   if (!h.sessionMode) {
     const supported = Object.values(defaultDescriptors())
@@ -1076,12 +1082,7 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   // the SDK mints the real agent id.
   if (h.sdk != null) {
     if (opts.isResume === true && !h.sdk.resumeIdShape.test(opts.sessionId)) {
-      throw new ArgvRefusalError({
-        issue: "invalid-option-value",
-        harness: h.name,
-        supported: [`an SDK conversation id matching ${String(h.sdk.resumeIdShape)}`],
-        detail: `${h.name} session ${opts.sessionId} is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them`,
-      });
+      throw sdkResumeIdRefusal(h, opts.sessionId);
     }
     if (opts.model !== undefined) {
       const validated = validateModel(h, opts.model);

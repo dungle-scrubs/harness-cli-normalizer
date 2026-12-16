@@ -28,9 +28,6 @@ interface Case {
   readonly flags: readonly string[];
   readonly config?: { readonly tier: "user" | "project"; readonly memory: boolean };
   readonly owed: { readonly issue: string; readonly option?: string };
-  /** The preview words this refusal differently (issue #609): compare every
-   * field but the message. */
-  readonly messageDiffers?: true;
 }
 
 const MEMORY = { issue: "unsupported-option", option: "memory" } as const;
@@ -84,21 +81,12 @@ const recordsOf = (stdout: string): Record<string, unknown>[] =>
 
 /** The launch owes the preview's whole failure record, then `closed`
  * carrying the same refusal; the preview ends with `done`. */
-const withoutMessage = (record: Record<string, unknown> | undefined) => {
-  const { message: _message, ...rest } = record ?? {};
-  return rest;
-};
-const expectSameRefusal = (previewOut: string, launchOut: string, c: Case): void => {
-  const { owed } = c;
+const expectSameRefusal = (previewOut: string, launchOut: string, owed: Case["owed"]): void => {
   const shown = recordsOf(previewOut);
   const launched = recordsOf(launchOut);
   expect(shown.map((record) => record.kind)).toEqual(["failure", "done"]);
   expect(launched.map((record) => record.kind)).toEqual(["failure", "closed"]);
-  if (c.messageDiffers === true) {
-    expect(withoutMessage(launched[0])).toEqual(withoutMessage(shown[0]));
-  } else {
-    expect(launched[0]).toEqual(shown[0]);
-  }
+  expect(launched[0]).toEqual(shown[0]);
   expect(launched[0]).toMatchObject(owed);
   if (owed.option === undefined) expect(launched[0]).not.toHaveProperty("option");
   expect(launched[1]?.failure).toMatchObject({ issue: owed.issue });
@@ -129,7 +117,7 @@ for (const runtime of runtimes) {
         const launched = run(["session", "antigravity", "--json", ...c.flags], c.config);
         expect(launched.status, launched.stderr).toBe(2);
         expect(launched.spawned).toBe(false);
-        expectSameRefusal(shown.stdout, launched.stdout, c);
+        expectSameRefusal(shown.stdout, launched.stdout, c.owed);
         expect(launched.stderr).not.toContain(DIVERGENCE);
       });
     }
@@ -152,7 +140,6 @@ describe("cursor session memory (fake SDK worker)", () => {
       label: "a bare resume UUID beside --no-memory",
       flags: ["--resume", BARE_UUID, "--no-memory"],
       owed: { issue: "invalid-option-value" },
-      messageDiffers: true,
     },
   ];
 
@@ -183,7 +170,7 @@ describe("cursor session memory (fake SDK worker)", () => {
           expect(shown.status, shown.stderr).toBe(2);
           expect(launched.status, launched.stderr).toBe(2);
           expect(launched.calls).toEqual([]);
-          expectSameRefusal(shown.stdout, launched.stdout, c);
+          expectSameRefusal(shown.stdout, launched.stdout, c.owed);
           expect(launched.stderr).not.toContain(DIVERGENCE);
         } finally {
           shown.cleanup();
