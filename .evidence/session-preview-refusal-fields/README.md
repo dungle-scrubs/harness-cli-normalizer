@@ -633,3 +633,19 @@ options from invalid values on the fixture inputs. All 3,088 focused
 checks passed without a production change. The 432 new histories bring
 the total to 2,699, including 1,054 on Codex and 1,091 on Cursor.
 Combined and generic counts are 2,168 and 2,544.
+
+### Context, provider and setting sources
+
+With an unsupported agent, Codex and Cursor both refuse a bad context
+window before the provider. Codex reports an invalid value and Cursor
+reports an unsupported option. Cursor rejects duplicate setting sources,
+including duplicates after trimming. The CLI fixture checked both
+previews and launch with synthetic values.
+
+The additional grid covers all six pairs of model, effort, context and
+provider refusals in both orders, context boundaries, setting sources and
+prompt conflicts. The prior model failed 56 of 3,472 checks, including
+32 context and provider overlaps and 24 duplicate selections. The 384
+new histories bring the total to 3,083, including 1,246 on Codex and
+1,283 on Cursor. Combined and generic counts are 2,552 and 2,928.
+The 10001 calibration now selects only a standalone max steps history.
