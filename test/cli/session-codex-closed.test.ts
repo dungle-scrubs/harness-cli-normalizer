@@ -11,7 +11,7 @@
  * hcn hands codex, not what codex loads (verified live in
  * .evidence/codex-closed-session/).
  */
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import {
@@ -68,10 +68,22 @@ interface Setup {
   readonly leftover?: "home" | "work" | "work-file";
   /** The dedicated home's session store is a link into ~/.codex. */
   readonly linkedStore?: boolean;
+  /** hcn's closed-session directory is a link out of the state directory. */
+  readonly linkedClosedRoot?: string;
   /** hcn's user config file. */
   readonly userConfig?: Record<string, unknown>;
   readonly env?: Record<string, string>;
+  /** Runs while the fixture root still exists, after the CLI child exited
+   * (see CliFixtureOptions.teardown). */
+  readonly teardown?: (root: string) => void;
 }
+
+/** The command ledger's lines under the fixture's state directory. */
+const ledgerLines = (root: string): Array<Record<string, unknown>> =>
+  readFileSync(join(root, "state", "commands.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
 
 const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFixtureRun =>
   runCliFixture(runtime, args, {
@@ -80,6 +92,7 @@ const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFi
       ...(setup.codexHome === null ? {} : { CODEX_HOME: setup.codexHome ?? DEDICATED }),
       ...setup.env,
     },
+    teardown: setup.teardown,
     setup: (root) => {
       writeFileSync(join(root, "bin", "codex"), FAKE_CODEX, { mode: 0o755 });
       mkdirSync(join(root, DEDICATED), { recursive: true });
@@ -96,6 +109,12 @@ const run = (runtime: string, args: readonly string[], setup: Setup = {}): CliFi
       if (setup.linkedStore === true) {
         mkdirSync(join(root, ".codex", "sessions"), { recursive: true });
         symlinkSync(join(root, ".codex", "sessions"), join(root, DEDICATED, "sessions"));
+      }
+      if (setup.linkedClosedRoot !== undefined) {
+        const state = join(root, setup.linkedClosedRoot);
+        mkdirSync(state, { recursive: true });
+        mkdirSync(join(root, "elsewhere"), { recursive: true });
+        symlinkSync(join(root, "elsewhere"), join(state, "closed-session"));
       }
       if (setup.userConfig !== undefined) {
         mkdirSync(join(root, "hcn"), { recursive: true });
@@ -406,5 +425,88 @@ for (const runtime of runtimes) {
     ]);
     expect(result.status).toBe(2);
     expect(result.events[0]).toMatchObject({ kind: "failure", option: "closed" });
+  });
+
+  test(`${runtime}: a closed overlap refusal writes no ledger line into the dedicated home (issue #581)`, () => {
+    let stateExists = true;
+    const result = run(runtime, ["session", "codex", "--json", "--closed"], {
+      env: { HCN_STATE_DIR: `${DEDICATED}/state` },
+      teardown: (root) => {
+        stateExists = existsSync(join(root, DEDICATED, "state"));
+      },
+    });
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.spawned).toBe(false);
+    expect(result.stderr).toContain("overlap");
+    expect(stateExists).toBe(false);
+  });
+
+  test(`${runtime}: a state directory in the home refuses though its closed root links out (issue #581)`, () => {
+    let ledger = true;
+    const result = run(runtime, ["session", "codex", "--json", "--closed"], {
+      env: { HCN_STATE_DIR: `${DEDICATED}/state`, FAKE_CATALOG_FAIL: "1" },
+      linkedClosedRoot: `${DEDICATED}/state`,
+      teardown: (root) => {
+        ledger = existsSync(join(root, DEDICATED, "state", "commands.jsonl"));
+      },
+    });
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.spawned).toBe(false);
+    expect(result.stderr).toContain("state directory");
+    expect(result.events[0]).toMatchObject({ kind: "failure", option: "closed" });
+    expect(ledger).toBe(false);
+  });
+
+  test(`${runtime}: a prompt whose text is --closed is a plain session with both ledger lines`, () => {
+    let lines: Array<Record<string, unknown>> = [];
+    const result = run(runtime, ["session", "codex", "--json", "--prompt", "--closed"], {
+      teardown: (root) => {
+        lines = ledgerLines(root);
+      },
+    });
+    expect(result.spawned, result.stderr).toBe(true);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ event: "start", command: "session" });
+  });
+
+  test(`${runtime}: a closed launch that refuses after its checks still writes both ledger lines`, () => {
+    let lines: Array<Record<string, unknown>> = [];
+    const result = run(runtime, ["session", "codex", "--json", "--closed"], {
+      env: { FAKE_CATALOG_FAIL: "1" },
+      teardown: (root) => {
+        lines = ledgerLines(root);
+      },
+    });
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain("exited 3");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ event: "start", command: "session" });
+    expect(lines[1]).toMatchObject({ event: "end", exit: 2, ok: false });
+  });
+
+  test(`${runtime}: a plain session still writes both ledger lines`, () => {
+    let lines: Array<Record<string, unknown>> = [];
+    const result = run(runtime, ["session", "codex", "--json"], {
+      teardown: (root) => {
+        lines = ledgerLines(root);
+      },
+    });
+    expect(result.spawned, result.stderr).toBe(true);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ event: "start", command: "session" });
+    expect(lines[1]).toMatchObject({ event: "end", exit: result.status, ok: result.status === 0 });
+  });
+
+  test(`${runtime}: another command still writes both ledger lines`, () => {
+    let lines: Array<Record<string, unknown>> = [];
+    const result = run(runtime, ["inspect", "codex", "--argv", "--mode", "headless-session"], {
+      teardown: (root) => {
+        lines = ledgerLines(root);
+      },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ event: "start", command: "inspect" });
+    expect(lines[1]).toMatchObject({ event: "end", exit: 0, ok: true });
   });
 }

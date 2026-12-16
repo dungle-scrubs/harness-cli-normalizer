@@ -337,6 +337,14 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       refuse(refusalOf(err), jsonMode, "closed");
       return;
     }
+    // Issue #581: run() deferred this invocation's ledger start line
+    // because the state directory may lie inside the dedicated home the
+    // checks above just ruled out; they passed, so the launch's own state
+    // writes may begin, ledger included. A closed launch that refuses
+    // before this point writes no ledger line at all. Programmatic
+    // dispatch deferred nothing, so this writes nothing there.
+    const { beginDeferredCommandRecord } = await import("./ledger.js");
+    beginDeferredCommandRecord();
   }
   const cwd = closed?.work ?? (values.cwd as string | undefined);
   const provider = values.provider as string | undefined;

@@ -116,6 +116,13 @@ const within = (inner: string, outer: string): boolean => {
   return a === b || a.startsWith(`${b}/`);
 };
 
+/** Filesystem identity of a directory, as stat reports it: two paths with
+ * one identity are one directory on disk, whatever their spellings say. */
+export interface DirectoryIdentity {
+  readonly dev: number;
+  readonly ino: number;
+}
+
 /** The dedicated-home rule, over facts the CLI read: the variable's value
  * and its resolved path, the default directory's resolved path, and which
  * forbidden entries exist. Refuses unless the harness will run in a
@@ -129,9 +136,26 @@ export const assertDedicatedHome = (
     readonly present: readonly string[];
     /** The resolved directory holding hcn's closed-session files. */
     readonly closedRoot: string;
+    /** hcn's resolved state directory, which holds the command ledger.
+     * The closed root sits under it, but a link can carry the closed root
+     * out of a state directory that lies in the home (issue #581). */
+    readonly stateDir: string;
     /** The dedicated home's resume store, resolved through links, when
      * it exists. */
     readonly storeResolved?: string;
+    /** Filesystem identities (issue #584): of the closed root and of the
+     * dedicated home when each exists, and of every existing directory on
+     * each one's path, itself included. The home found on the closed
+     * root's path, or the closed root on the home's, is an overlap through
+     * a case-alias or link spelling, which comparing the resolved strings
+     * misses when the platform's realpath keeps the given case. */
+    readonly identities?: {
+      readonly closedRoot?: DirectoryIdentity;
+      readonly closedRootChain: readonly DirectoryIdentity[];
+      readonly home?: DirectoryIdentity;
+      readonly homeChain: readonly DirectoryIdentity[];
+      readonly stateDirChain?: readonly DirectoryIdentity[];
+    };
   },
 ): void => {
   const { env, defaultDir, forbidden } = closedModeOf(h).dedicatedHome;
@@ -158,9 +182,22 @@ export const assertDedicatedHome = (
     refuse(`${env} holds ${found.join(", ")}, which load with no switch to exclude them`);
   }
   const resolved = facts.resolved ?? "";
-  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot)) {
+  const ids = facts.identities;
+  const onPath = (
+    one: DirectoryIdentity | undefined,
+    chain: readonly DirectoryIdentity[] | undefined,
+  ): boolean =>
+    one !== undefined && (chain ?? []).some((id) => id.dev === one.dev && id.ino === one.ino);
+  const sameTree =
+    onPath(ids?.home, ids?.closedRootChain) || onPath(ids?.closedRoot, ids?.homeChain);
+  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot) || sameTree) {
     refuse(
       `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
+    );
+  }
+  if (within(facts.stateDir, resolved) || onPath(ids?.home, ids?.stateDirChain)) {
+    refuse(
+      `${env} holds hcn's state directory ${facts.stateDir}, where hcn keeps its command ledger; hcn writes nothing into the dedicated home`,
     );
   }
   const store = facts.storeResolved;

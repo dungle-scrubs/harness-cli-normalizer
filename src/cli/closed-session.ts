@@ -32,6 +32,7 @@ import {
   closedModeOf,
   closedSessionEnv,
   closeModelCatalog,
+  type DirectoryIdentity,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
@@ -54,6 +55,37 @@ const resolvedPath = (path: string): string => {
   if (real !== undefined) return real;
   const parent = resolve(absolute, "..");
   return parent === absolute ? absolute : join(resolvedPath(parent), basename(absolute));
+};
+
+/** Filesystem identities of every existing directory on a path, the path
+ * itself first when it exists, then each ancestor up to the root (issue
+ * #584): on a case-insensitive filesystem Node's `realpathSync` keeps the
+ * given case, so two spellings of one directory resolve to different
+ * strings, while their identities match. The stat calls stay here; the
+ * interpretation layer compares the facts. */
+const identityChain = (path: string): DirectoryIdentity[] => {
+  const chain: DirectoryIdentity[] = [];
+  let current = resolve(path);
+  for (;;) {
+    try {
+      const stats = statSync(current);
+      if (stats.isDirectory()) chain.push({ dev: stats.dev, ino: stats.ino });
+    } catch {
+      // Not there yet: its existing ancestors still place it.
+    }
+    const parent = resolve(current, "..");
+    if (parent === current) return chain;
+    current = parent;
+  }
+};
+
+const identityOf = (path: string): DirectoryIdentity | undefined => {
+  try {
+    const stats = statSync(path);
+    return stats.isDirectory() ? { dev: stats.dev, ino: stats.ino } : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** The login name managed preferences are kept under: the process's
@@ -109,7 +141,8 @@ export const closedSessionPaths = (
   const resolved = value === undefined || value === "" ? undefined : realDirectory(resolve(value));
   const operatorHome = env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir();
   const defaultPath = join(operatorHome, defaultDir);
-  const root = resolvedPath(join(stateDir(env), "closed-session", h.name));
+  const state = resolvedPath(stateDir(env));
+  const root = resolvedPath(join(state, "closed-session", h.name));
   // The dedicated home's session store, resolved as every store is: it must
   // not reach the operator's default home (a link into it would file closed
   // threads among the operator's own, and the --session-id check reads it).
@@ -124,6 +157,14 @@ export const closedSessionPaths = (
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
+    stateDir: state,
+    identities: {
+      closedRoot: identityOf(root),
+      closedRootChain: identityChain(root),
+      home: resolved === undefined ? undefined : identityOf(resolved),
+      homeChain: resolved === undefined ? [] : identityChain(resolved),
+      stateDirChain: identityChain(state),
+    },
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
   const prefs = closed.managedPreferences;

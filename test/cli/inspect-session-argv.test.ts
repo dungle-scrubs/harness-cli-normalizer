@@ -204,6 +204,48 @@ for (const runtime of runtimes) {
     expect(result.stderr).toContain("carries no permission dimension");
   });
 
+  test(`${runtime}: a permission refusal recommends only harnesses that render the option (issue #580)`, () => {
+    const result = runInspect(runtime, [
+      "codex",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--no-tools",
+      "--json",
+    ]);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain("carries no permission dimension");
+    // Claude's session takes the permission dimension but has no
+    // tools-discovery facet; only pi renders --no-tools, so only pi is
+    // recommended (message, hint and supported list all follow the option).
+    expect(result.stderr).toContain("supported: pi");
+    expect(result.stderr).toContain("hint: route this permission work to pi, or drop the option");
+    expect(result.stderr).not.toContain("claude");
+    const failure = JSON.parse(result.stdout.trim().split("\n")[0] ?? "{}") as {
+      kind?: string;
+      supported?: readonly string[];
+    };
+    expect(failure.kind).toBe("failure");
+    expect(failure.supported).toEqual(["pi"]);
+  });
+
+  test(`${runtime}: the permission refusal's supported list follows the refused option`, () => {
+    const result = runInspect(runtime, [
+      "codex",
+      "--argv",
+      "--mode",
+      "headless-session",
+      "--autonomy",
+    ]);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain("carries no permission dimension");
+    // pi has no unattended-run flag; claude renders one, so the refusal
+    // names claude alone for --autonomy where it named pi alone for
+    // --no-tools.
+    expect(result.stderr).toContain("supported: claude");
+    expect(result.stderr).not.toContain("supported: claude, pi");
+  });
+
   test(`${runtime}: an unsupported preview option refuses`, () => {
     const result = runInspect(runtime, [
       "claude",

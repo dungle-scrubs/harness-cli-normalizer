@@ -60,6 +60,9 @@ export interface CliFixtureOptions {
   readonly setup?: (root: string) => void;
   /** Additional env overrides, applied after the isolation defaults. */
   readonly env?: Readonly<Record<string, string>>;
+  /** Runs after the CLI child exited, while the fixture root still exists:
+   * inspect what the invocation left on disk before cleanup removes it. */
+  readonly teardown?: (root: string) => void;
 }
 
 export interface CliFixtureRun {
@@ -118,6 +121,7 @@ export const runCliFixture = (
     });
     expect(result.error).toBeUndefined();
     const spawned = existsSync(capture);
+    options.teardown?.(root);
     return {
       status: result.status,
       stderr: result.stderr,

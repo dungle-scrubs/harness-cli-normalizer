@@ -71,12 +71,14 @@ describe("cursor refusals", () => {
     // renderSessionPermissions; cursor's SDK session has no such dimension,
     // so each refuses with the same shape codex refuses with (issue, option,
     // supported harnesses, detail) - before the worker marker can render.
-    for (const [label, options] of [
-      ["access", { access: "read" }],
-      ["tools", { tools: ["read"] }],
-      ["excludeTools", { excludeTools: ["shell"] }],
-      ["autonomy", { autonomy: true }],
-      ["discovery.tools", { discovery: { tools: false } }],
+    // Issue #580: the supported list follows the refused option, so it
+    // names only the harnesses that render that option on a session.
+    for (const [label, options, supported] of [
+      ["access", { access: "read" }, ["claude", "pi"]],
+      ["tools", { tools: ["read"] }, ["claude", "pi"]],
+      ["excludeTools", { excludeTools: ["shell"] }, ["claude", "pi"]],
+      ["autonomy", { autonomy: true }, ["claude"]],
+      ["discovery.tools", { discovery: { tools: false } }, ["pi"]],
     ] as const) {
       const err = refusalOf(() =>
         buildSessionArgv(cursorCli, {
@@ -86,7 +88,7 @@ describe("cursor refusals", () => {
       );
       expect(err.issue, label).toBe("unsupported-option");
       expect(err.option, label).toBe(label);
-      expect(err.supported, label).toEqual(["claude", "pi"]);
+      expect(err.supported, label).toEqual([...supported]);
       expect(err.message, label).toContain("the session spawn carries no permission dimension");
     }
   });

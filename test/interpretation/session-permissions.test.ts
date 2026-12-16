@@ -11,6 +11,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { buildSessionArgv } from "../../src/interpretation/argv.js";
+import { ArgvRefusalError } from "../../src/interpretation/refusal.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { piCli } from "../../src/knowledge/pi.js";
@@ -158,5 +159,42 @@ describe("session permission dimensions (issue #443)", () => {
     });
     expect(flagValue(argv, "--resume")).toBe(sid);
     expect(flagValue(argv, "--allowedTools")).toBe("Read");
+  });
+});
+
+describe("permission refusal support lists (issue #580)", () => {
+  const refusal = (work: () => unknown): ArgvRefusalError => {
+    try {
+      work();
+    } catch (err) {
+      if (err instanceof ArgvRefusalError) return err;
+      throw err;
+    }
+    throw new Error("expected an ArgvRefusalError");
+  };
+
+  test("the tools discovery facet refusal names only pi, which renders it", () => {
+    const err = refusal(() =>
+      buildSessionArgv(codexCli, { sessionId: sid, discovery: { tools: false } }),
+    );
+    expect(err.issue).toBe("unsupported-option");
+    expect(err.option).toBe("discovery.tools");
+    expect(err.supported).toEqual(["pi"]);
+    expect(err.message).toContain("carries no permission dimension");
+    expect(err.message).toContain("supported: pi");
+    expect(err.hint).toBe("route this permission work to pi, or drop the option");
+  });
+
+  test("an autonomy grant refusal names only claude, which renders a flag", () => {
+    const err = refusal(() => buildSessionArgv(codexCli, { sessionId: sid, autonomy: true }));
+    expect(err.option).toBe("autonomy");
+    expect(err.supported).toEqual(["claude"]);
+    expect(err.hint).toBe("route this permission work to claude, or drop the option");
+  });
+
+  test("an access preset refusal keeps every harness that renders access", () => {
+    const err = refusal(() => buildSessionArgv(codexCli, { sessionId: sid, access: "read" }));
+    expect(err.option).toBe("access");
+    expect(err.supported).toEqual(["claude", "pi"]);
   });
 });

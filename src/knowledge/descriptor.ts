@@ -871,6 +871,11 @@ export interface HarnessDescriptor {
     /** Fallback root when no `rootEnv` entry is set, with `{home}` and
      * `{cwdSlug}` expanded. */
     readonly defaultRoot?: string;
+    /** The name of one session's file in a directory-shaped store, its
+     * first group the session id. With it, only a regular file of that
+     * shape names a session; without it, any entry whose name carries the
+     * id does. */
+    readonly sessionFile?: RegExp;
   };
   /** Disposable native context accounting; the exchange validates support.
    * Null is unknown support, never a model-window estimate. `forkFlag` has

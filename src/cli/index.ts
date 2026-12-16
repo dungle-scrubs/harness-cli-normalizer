@@ -5,10 +5,11 @@ import { pathToFileURL } from "node:url";
 import type { FailureSummary } from "../execution/failure.js";
 import type { RefusalIssue } from "../interpretation/refusal.js";
 import { HARNESS_NAMES } from "../knowledge/descriptor.js";
+import { hasHcnFlag } from "./args.js";
 import { installCrashHandlers, reportMainCrash } from "./crash.js";
 import { EXIT_REFUSAL } from "./exit-codes.js";
 import { TOP_LEVEL_HELP } from "./help.js";
-import { beginCommandRecord } from "./ledger.js";
+import { beginCommandRecord, deferCommandRecord } from "./ledger.js";
 import { handleOutputError } from "./output-errors.js";
 import { writeFailurePair } from "./refuse.js";
 import { getVersion } from "./version.js";
@@ -262,7 +263,9 @@ export const main = async (): Promise<void> => {
 // programmatic dispatch (tests) stays side-effect free.
 export const run = (): void => {
   installCrashHandlers();
-  beginCommandRecord(process.argv[2]);
+  const raw = process.argv.slice(2);
+  if (defersLedgerStart(raw)) deferCommandRecord("session");
+  else beginCommandRecord(raw[0]);
   // The ledger's end line is written by the process exit handler with the
   // final exit code, so a crash after the stream finished still records
   // the truthful code. Only the crash path needs a catch here.
@@ -270,6 +273,15 @@ export const run = (): void => {
     reportMainCrash("uncaught in main", err);
   });
 };
+
+/** Issue #581: a `session` invocation that names `--closed` defers its
+ * ledger start line until the closed launch's own checks pass, because
+ * the state directory may lie inside the dedicated home that launch
+ * refuses to write into. The switch is read with the parser's grammar
+ * (hasHcnFlag): a token after `--` belongs to the harness (D6), and a
+ * prompt whose text is `--closed` is not the switch. */
+const defersLedgerStart = (raw: readonly string[]): boolean =>
+  raw[0] === "session" && hasHcnFlag(raw, "--closed");
 
 // Run only when this module is the process main entry. process.argv[1] is
 // the path as invoked - a bin symlink such as npm's `hcn` keeps its link

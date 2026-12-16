@@ -67,7 +67,7 @@ export const resumeStore = (
   } catch {
     path = null;
   }
-  return { path, exists: path !== null && sessionExistsAt(path, opts.sessionId) };
+  return { path, exists: path !== null && sessionExistsAt(h, path, opts.sessionId) };
 };
 
 /** A store template that resolves to a FILE names the session directly and
@@ -85,7 +85,30 @@ export const resumeStore = (
  * turn a pre-spawn check into a crawl. */
 const MAX_STORE_DEPTH = 4;
 
-const sessionExistsAt = (path: string, sessionId: string): boolean => {
+/** Issue #588: a store that declares its session file (codex: one rollout
+ * file per thread) is satisfied only by a regular file of that shape for
+ * the id, so an empty directory named for the id is no thread, and a store
+ * path that is not a directory holds none. Every other store keeps the
+ * name lookup: an entry whose name carries the id (pi's timestamped files,
+ * muse's per-session directories), and a file-shaped template's own file
+ * (claude). */
+const entryNamesSession = (
+  h: HarnessDescriptor,
+  dir: string,
+  name: string,
+  sessionId: string,
+): boolean => {
+  const shape = h.store.sessionFile;
+  if (shape === undefined) return name.includes(sessionId);
+  if (shape.exec(name)?.[1] !== sessionId) return false;
+  try {
+    return statSync(join(dir, name)).isFile();
+  } catch {
+    return false;
+  }
+};
+
+const sessionExistsAt = (h: HarnessDescriptor, path: string, sessionId: string): boolean => {
   if (!existsSync(path)) return false;
   let isDir = false;
   try {
@@ -93,11 +116,16 @@ const sessionExistsAt = (path: string, sessionId: string): boolean => {
   } catch {
     return false;
   }
-  if (!isDir) return true;
-  return containsSessionId(path, sessionId, 0);
+  if (!isDir) return h.store.sessionFile === undefined;
+  return containsSessionId(h, path, sessionId, 0);
 };
 
-const containsSessionId = (dir: string, sessionId: string, depth: number): boolean => {
+const containsSessionId = (
+  h: HarnessDescriptor,
+  dir: string,
+  sessionId: string,
+  depth: number,
+): boolean => {
   if (depth > MAX_STORE_DEPTH) return false;
   let entries: string[];
   try {
@@ -106,7 +134,7 @@ const containsSessionId = (dir: string, sessionId: string, depth: number): boole
     return false;
   }
   for (const name of entries) {
-    if (name.includes(sessionId)) return true;
+    if (entryNamesSession(h, dir, name, sessionId)) return true;
   }
   for (const name of entries) {
     const child = join(dir, name);
@@ -116,7 +144,7 @@ const containsSessionId = (dir: string, sessionId: string, depth: number): boole
     } catch {
       continue;
     }
-    if (childIsDir && containsSessionId(child, sessionId, depth + 1)) return true;
+    if (childIsDir && containsSessionId(h, child, sessionId, depth + 1)) return true;
   }
   return false;
 };
