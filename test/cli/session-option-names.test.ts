@@ -30,6 +30,12 @@ const refusedAtLaunch = {
   ],
   "--isolation": [["--isolation", "worktree"], "isolation"],
 } as const;
+// An unknown skill fails at launch. The preview rejects the flag itself,
+// even for a registered skill, so this case has no fixed launch priority.
+const singleRefusals = {
+  ...refusedAtLaunch,
+  "--skills": [["--skills", "none"], "skills"],
+} as const;
 type Spelling = keyof typeof refusedAtLaunch;
 const spellings = Object.keys(refusedAtLaunch) as Spelling[];
 
@@ -64,8 +70,7 @@ const previewArgs = (harness: string, flags: readonly string[]): string[] => [
 for (const runtime of runtimes) {
   describe(`${runtime}: session options refused by name`, () => {
     for (const [harness, bin] of Object.entries(fake)) {
-      for (const spelling of spellings) {
-        const [flags, option] = refusedAtLaunch[spelling];
+      for (const [spelling, [flags, option]] of Object.entries(singleRefusals)) {
         test(`${harness} ${spelling}: launch and preview refuse with option ${option}`, () => {
           const launched = runCliFixture(runtime, ["session", harness, "--json", ...flags], {
             binaries: [bin],
@@ -80,7 +85,9 @@ for (const runtime of runtimes) {
           expect(fieldsOf(launched.stdout)).toEqual(owed);
           const shown = runCliFixture(runtime, previewArgs(harness, flags), { binaries: [bin] });
           expect(shown.status, shown.stderr).toBe(2);
-          expect(fieldsOf(shown.stdout)).toEqual(owed);
+          expect(fieldsOf(shown.stdout)).toEqual(
+            option === "skills" ? { ...owed, issue: "unsupported-option" } : owed,
+          );
         });
       }
     }
@@ -245,8 +252,7 @@ for (const runtime of runtimes) {
 }
 
 describe("cursor session options refused by name (fake SDK worker)", () => {
-  for (const spelling of spellings) {
-    const [flags, option] = refusedAtLaunch[spelling];
+  for (const [spelling, [flags, option]] of Object.entries(singleRefusals)) {
     test(`${spelling}: launch and preview refuse with option ${option} before the worker opens`, async () => {
       const launched = await runCliWithFakeSdk({
         script: {},
@@ -259,7 +265,9 @@ describe("cursor session options refused by name (fake SDK worker)", () => {
         expect(launched.calls).toEqual([]);
         expect(fieldsOf(launched.stdout)).toEqual(owed);
         expect(shown.status, shown.stderr).toBe(2);
-        expect(fieldsOf(shown.stdout)).toEqual(owed);
+        expect(fieldsOf(shown.stdout)).toEqual(
+          option === "skills" ? { ...owed, issue: "unsupported-option" } : owed,
+        );
       } finally {
         launched.cleanup();
         shown.cleanup();

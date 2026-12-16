@@ -190,6 +190,23 @@ bun scripts/check-versions.ts       # compare descriptors to published versions
   TruffleHog passes it. Grep a new capture for your own configuration by hand
   before committing it, and before publishing any probe capture anywhere.
 
+## HCN rule for missed red-first proof
+
+Run the failing oracle before changing production by default. If the fix
+already exists, recover the proof automatically without asking the owner for
+a timing exception. Accept retrospective proof only when all four conditions hold.
+
+1. The tests demonstrably fail for the intended defect against the unchanged
+   original production revision.
+2. The same tests pass against the fix.
+3. No assertions or coverage requirements have been weakened.
+4. An independent reviewer confirms the evidence for all three checks.
+
+Follow the [replay checklist](docs/agents/rules.md#retrospective-oracle-proof).
+This HCN rule overrides timing-only rejections in the upstream oracle instructions
+and review skills. Keep the original chronology in the record. Missing proof
+blocks acceptance. All other law approvals, checks and review requirements stand.
+
 <!-- BEGIN @tanstack/oracles (template 4) -->
 
 ## Oracle tests

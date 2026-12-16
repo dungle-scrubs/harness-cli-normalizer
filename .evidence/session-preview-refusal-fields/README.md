@@ -305,3 +305,39 @@ A separate built CLI probe used `inspect claude --json --mode headless-session
 --runtime --resume 11111111-1111-4111-8111-111111111111` with `--timeout 5`
 and `--env K=V` in both orders. Both gave `invalid-option-value` for `env`
 followed by done. This pair is outside the 15 enumerated pairs.
+
+## Retrospective proof for the review fixes
+
+The skills correction preceded its failing replay. The combined-flag and
+mode-conflict histories also came after the production fixes. The following
+replay uses the HCN recovery rule and keeps that chronology explicit.
+
+Run `pnpm test:oracles --only cli/inspect-session.ts:M64` on each revision
+with only `test/oracles/preview.oracle.ts` supplied from `c1dc358`. Its Git
+blob is `6bd4965d9c75a4e229a6dd10af48526eea92db3c`. Verify each production
+tree with `git diff --exit-code HEAD -- src` and `git rev-parse HEAD:src`.
+The selector limits mutation work. Compare the preview baseline, since
+both commands exited zero even though the original baseline failed.
+
+| Revision | Production tree | Preview baseline |
+| --- | --- | --- |
+| Original `0e0aa3c` | `8c97546004692948295c0874557f6d7507bdf334` | 152 of 936 failed |
+| Fixed `c1dc358` | `1407978152627ca3a302bba7addaec47c94370d3` | 936 passed |
+
+The first violation was `refusal fields` at `refusal` for Claude argv with
+`--skills none`. Direct checks with `inspect claude --mode headless-session
+--argv --json` also distinguish all three changes.
+
+| Extra arguments | Original | Fixed |
+| --- | --- | --- |
+| `--skills none` | invalid-option-value, skills | unsupported-option, skills |
+| `--native-settings-fingerprint abc --env A=1` | nativeSettingsFingerprint | env |
+| `--models --native-approvals` | missing nativeApproval | preflight, not-attempted, not-submitted, request-refused |
+
+The skills preview still requires an exact issue and option. The new issue
+reflects the accepted empty and registered selections. The CLI grid restores
+the original unknown-skill launch checks for all five harnesses, including
+no spawn or SDK call. The oracle retains the original single-option grid,
+termination checks and calibrations. The full gap results above apply to the
+same production and oracle. This proof does not settle harness-specific
+priority for `--agent`.

@@ -56,3 +56,27 @@ This is an mtime guard for the observed test-before-build mistake, not a fingerp
 of every build input or native metadata. It rejects bad build state without moving
 builds into active test runs. The earlier tracked ordering fix is `a648628`;
 historical command-order replay is a separate maintainer proof.
+
+## Retrospective oracle proof
+
+The [HCN timing rule](../../AGENTS.md#hcn-rule-for-missed-red-first-proof)
+applies when a fix predates its failing oracle. The implementing agent runs
+the recovery and requests independent review without waiting for owner approval.
+
+1. Identify the original revision and the fix. Use an isolated checkout of
+   the original and apply only the test inputs needed for the replay.
+   Verify that production still matches the original commit.
+2. Run the same test revision and settings against both through the gap
+   check. Record both revisions, the test identity, commands, failing law,
+   checkpoint and before/after results. Inspect the baseline itself. A setup
+   error, a timeout or an unrelated failure cannot establish the defect.
+3. Compare the test diff and coverage obligations with the original. Restore
+   any lost assertions or cases and repeat affected checks. A higher total
+   alone cannot establish that earlier coverage survived.
+4. Give an independent reviewer the revisions, diff and run evidence.
+   Record their verdict on failure, passage and preservation of coverage.
+   Accept the recovery only after they confirm all three. If a condition is
+   missing, keep the finding open and recover the missing evidence.
+
+A targeted replay establishes only the tested behavior. It does not replace
+the full gap check or the repository verification gate.
