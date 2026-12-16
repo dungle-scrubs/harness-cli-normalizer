@@ -600,3 +600,19 @@ whitespace in the last selection, independently of the renderer's list
 parser. The 160 additional histories bring the total to 2,023, including
 770 on Codex and 807 on Cursor. Combined and generic counts are 1,672
 and 1,868. The product code stayed unchanged for these controls.
+
+### Joined options and numeric boundaries
+
+The synthetic CLI checks confirmed that joined ID aliases conflict and
+that a native tail can contain text such as `--native-approvals` without
+requesting HCN approvals. Adding those histories and joined numeric
+values exposed 108 model errors in 2,655 checks. The previous model
+missed 16 alias conflicts and 60 malformed joined values, and interpreted
+32 native arguments as HCN flags.
+
+The model now stops at the separator and reads joined and detached
+values. Finite controls include zero, negative and fractional numbers,
+an empty value and 10001. A calibration rejects imposing a 10000 ceiling
+on the preview parser. All 2,656 focused checks passed on unchanged
+production. The 244 histories bring the total to 2,267, including 838 on
+Codex and 875 on Cursor. Combined and generic counts are 1,736 and 2,112.
