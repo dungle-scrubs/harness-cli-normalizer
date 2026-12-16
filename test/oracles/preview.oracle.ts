@@ -348,9 +348,10 @@ const refusalCases: RefusalCase[] = [
         added: [...extras[option]],
       })),
   ),
-  // A cursor or antigravity session runtime inspection refuses memory before
-  // it reads any option (issue #601), so only these three can show that the
-  // refusal is the timeout's.
+  // A cursor or antigravity session runtime inspection without --timeout
+  // refuses memory (issue #601), so it is no valid base: with --timeout both
+  // refuse the timeout first, but no history can show the refusal is the
+  // timeout's. Only these three have a base that passes.
   ...(["claude", "codex", "pi"] as const).flatMap((harness) =>
     ["5", "0"].map((seconds) => ({
       view: "--runtime" as const,
@@ -364,18 +365,40 @@ const refusalCases: RefusalCase[] = [
 const refusalIndex = (view: RefusalCase["view"], harness: string, option: string) =>
   refusalCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
 
-// The runtime inspection probes the native binary's version; with PATH empty
-// the probe finds nothing and spawns nothing, on every machine alike.
+// The runtime inspection probes the native binary's version. PATH names a
+// directory that never exists (inside a private temporary one this oracle
+// creates), so the probe finds nothing and spawns nothing on any machine.
 async function withoutSpawn(view: RefusalCase["view"], run: () => Promise<Reply>) {
   if (view !== "--runtime") return run();
   const path = process.env.PATH;
-  process.env.PATH = "/nonexistent-hcn-oracle-path";
+  const root = mkdtempSync(join(tmpdir(), "hcn-oracle-path-"));
+  process.env.PATH = join(root, "absent");
   try {
     return await run();
   } finally {
     if (path === undefined) delete process.env.PATH;
     else process.env.PATH = path;
+    rmSync(root, { recursive: true, force: true });
   }
+}
+
+// The base is a control: it shows the preview is valid without the extra, so
+// it must be the inspection's own record, not only exit 0. A dispatch that
+// threw, or wrote nothing, also leaves status 0 in the driver.
+function baseOf(view: RefusalCase["view"], result: Reply): string {
+  if (result.error !== undefined) return "crashed";
+  if (view === "--argv") return argvOf(result) === undefined ? "invalid" : "argv";
+  const [record] = result.lines as { v?: unknown; argvKind?: unknown; argv?: unknown }[];
+  const argv = record?.argv;
+  return result.status === 0 &&
+    result.lines.length === 1 &&
+    record?.v === 1 &&
+    record.argvKind === "redacted-preview" &&
+    Array.isArray(argv) &&
+    argv.length > 0 &&
+    argv.every((token) => typeof token === "string")
+    ? "runtime record"
+    : "invalid";
 }
 
 oracleProperty({
@@ -387,7 +410,7 @@ oracleProperty({
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16: docs/reference.md, the session preview paragraph (Claude and Pi accept the system prompts, --no-skills, --no-extensions and their supported native arguments after --, Pi also --no-instruction-files, Codex --system-prompt; these extras apply only to plain --argv).",
     limits:
-      "Fresh argv previews and a resumed runtime inspection, synthetic values, no user configuration. The runtime half covers claude, codex and pi: a cursor or antigravity session runtime inspection refuses memory before any option (issue #601). The check compares the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
+      "The grid is the documented support matrix (docs/reference.md, the session preview paragraph, taken as the launch's policy) for single extras: one spelling and one synthetic value per extra, one unknown switch as the native tail, fresh argv previews and one resumed runtime inspection, no user configuration. Other inputs the launch refuses (an empty --system-prompt, --setting-sources on codex, several extras at once) are outside this grid, and an accepted extra, such as a supported pi native switch, is excluded from it. The runtime half covers claude, codex and pi: a cursor or antigravity session runtime inspection without --timeout refuses memory (issue #601), so no valid base shows the refusal is the timeout's. The check compares the base, the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
   },
   histories: {
     enumerated: refusalCases,
@@ -399,23 +422,29 @@ oracleProperty({
     ...(view === "--runtime" ? ["runtime timeout"] : []),
     ...(option === "native tail" ? ["native tail"] : []),
   ],
-  model: () => ({ base: 0, status: 2, pair: ["failure", "done"] }),
+  model: ({ view }) => ({
+    base: view === "--argv" ? "argv" : "runtime record",
+    status: 2,
+    pair: ["failure", "done"],
+    crashed: false,
+  }),
   driver: async ({ view, harness, base, added }, observe) => {
     observe("exit", {
       without: await withoutSpawn(view, () => preview({ harness, args: base, view })),
       with: await withoutSpawn(view, () => preview({ harness, args: [...base, ...added], view })),
     });
   },
-  check: (_, trace, expected) => {
+  check: ({ view }, trace, expected) => {
     const { without, with: refused } = (trace[0]?.value ?? {}) as { without: Reply; with: Reply };
     return (
       differs(
         "exit",
         "preview refusal",
         {
-          base: without.status,
+          base: baseOf(view, without),
           status: refused.status,
           pair: refused.lines.map((line) => (line as { kind?: unknown }).kind),
+          crashed: refused.error !== undefined,
         },
         expected,
       ) ?? pass
@@ -443,6 +472,29 @@ oracleProperty({
       corrupt: (trace) => {
         const value = trace[0]?.value as { without: Reply; with: Reply };
         return [{ checkpoint: "exit", value: { ...value, with: value.without } }];
+      },
+    },
+    {
+      name: "a runtime base inspection that writes nothing",
+      law: "preview refusal",
+      history: { enumerated: refusalIndex("--runtime", "codex", "timeout") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        return [{ checkpoint: "exit", value: { ...value, without: { status: 0, lines: [] } } }];
+      },
+    },
+    {
+      name: "an argv base preview that crashed",
+      law: "preview refusal",
+      history: { enumerated: refusalIndex("--argv", "cursor", "no-skills") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        return [
+          {
+            checkpoint: "exit",
+            value: { ...value, without: { status: 0, lines: [], error: "TypeError: synthetic" } },
+          },
+        ];
       },
     },
     {
