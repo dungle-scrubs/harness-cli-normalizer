@@ -20,7 +20,7 @@ import {
   closedSessionEnv,
   refuseClosedExistingThread,
 } from "../interpretation/closed-session.js";
-import { isQuestionMode, QUESTION_MODES, type QuestionMode } from "../interpretation/question.js";
+import type { QuestionMode } from "../interpretation/question.js";
 import { ArgvRefusalError, type RefusalOption } from "../interpretation/refusal.js";
 import type { BehaviorTier } from "../interpretation/resolve-options.js";
 import type { SkillsSelection } from "../interpretation/skills-selection.js";
@@ -29,9 +29,9 @@ import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import { defaultDescriptors } from "../knowledge/overrides.js";
 import {
   hasHcnFlag,
+  parseSessionControls,
   parseSessionSpawnOptions,
   parseSettingSourcesValue,
-  parseTimeoutSeconds,
   type SessionSpawnOptions,
   splitPassthrough,
 } from "./args.js";
@@ -379,24 +379,13 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   const contextWindow =
     values["context-window"] !== undefined ? Number(values["context-window"]) : undefined;
 
-  // question mode: the arg is validated through the one predicate, then
-  // precedence resolves through the one owner (RFC-02 change 6).
-  const rawArgMode = values.questions !== undefined ? String(values.questions) : undefined;
-  if (rawArgMode !== undefined && !isQuestionMode(rawArgMode)) {
-    const { refuse, refusalOf } = await import("./refuse.js");
-    refuse(
-      refusalOf(
-        new ArgvRefusalError({
-          issue: "invalid-option-value",
-          harness: h.name,
-          option: "questions",
-          supported: [...QUESTION_MODES],
-          detail: rawArgMode,
-        }),
-      ),
-      jsonMode,
-      "closed",
-    );
+  let controls: ReturnType<typeof parseSessionControls>;
+  try {
+    controls = parseSessionControls(values, h.name);
+  } catch (err) {
+    if (!(err instanceof ArgvRefusalError)) throw err;
+    const { refusalOf, refuse } = await import("./refuse.js");
+    refuse(refusalOf(err), jsonMode, "closed");
     return;
   }
   let questionMode: QuestionMode;
@@ -404,32 +393,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   let timeoutSeconds: number | undefined;
   let userCfg: import("../interpretation/resolve-options.js").ConfigTier | undefined;
   let projectCfg: import("../interpretation/resolve-options.js").ConfigTier | undefined;
-  // The wall-clock budget parses through the one owner a run parses it
-  // through (whole seconds, 0 disables), then resolves through the one
-  // behaviour owner (arg > project > user; no default) so the config
-  // tiers reach a session exactly as they reach a run.
-  if (values.timeout !== undefined) {
-    try {
-      timeoutSeconds = parseTimeoutSeconds(values.timeout);
-    } catch (err) {
-      if (!(err instanceof ArgvRefusalError)) throw err;
-      const { refusalOf, refuse } = await import("./refuse.js");
-      refuse(refusalOf(err), jsonMode, "closed");
-      return;
-    }
-  }
   try {
     const { loadUserConfig, loadProjectConfig } = await import("./config.js");
     const { resolveBehavior } = await import("../interpretation/resolve-options.js");
     userCfg = loadUserConfig()?.config;
     projectCfg = loadProjectConfig()?.config;
-    const behavior = resolveBehavior(
-      {
-        questions: rawArgMode !== undefined && isQuestionMode(rawArgMode) ? rawArgMode : undefined,
-        timeoutSeconds,
-      },
-      { user: userCfg, project: projectCfg },
-    );
+    const behavior = resolveBehavior(controls, { user: userCfg, project: projectCfg });
     questionMode = behavior.questions.value;
     questionTier = behavior.questions.tier;
     timeoutSeconds = behavior.timeoutSeconds.value;

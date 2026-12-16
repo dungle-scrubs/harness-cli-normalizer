@@ -1615,8 +1615,10 @@ native tails, permissions, prompt or discovery options, and invalid model
 or effort selections. A refused native tail gives `unsupported-passthrough`
 without an option name. The same rules apply with a valid resume ID.
 
-With valid `--max-steps` or `--timeout`, both previews name `agent` in
-either order. Prompt and discovery flags can change that result.
+When paired with valid `--max-steps` or `--timeout`, `--agent` wins in
+either order. For malformed values, the session checks `--questions`
+before `--timeout` and `--timeout` before `--max-steps`. Prompt and
+discovery flags can also change the result.
 
 - Both harnesses refuse `--append-system-prompt`, `--no-skills`,
   `--no-extensions` and `--no-instruction-files` before `--agent`.

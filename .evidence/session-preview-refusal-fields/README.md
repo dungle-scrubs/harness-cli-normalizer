@@ -468,3 +468,38 @@ mutations and reported 2,139 gaps, down from 2,152. Of the new keys, 66
 were killed. The remaining key removes the unchanged optional tool map
 from the builder call. This configuration-free grid does not reach it
 (previously M262 at line 343, now M266 at line 345 in inspect-session.ts).
+
+## Competing invalid values
+
+A probe of b09d74c showed that Codex and Cursor launch named `timeout`
+for `--agent helper --max-steps bad --timeout bad` in either order of the
+two malformed options. Both previews named `maxSteps`. With an invalid
+question mode as well, launch named `questions`. The session and agent
+preview now share question and timeout parsing before spawn options.
+Launch and preview agree on the synthetic cases without a spawn or SDK call.
+
+### ORC-012 update for validation order
+
+Before editing production, the expanded oracle failed 32 of 1,633 checks
+on 5483db1, which has the same production and test trees as b09d74c.
+All 1,633 passed after the fix. The 64 extra histories cover an invalid
+max step count alone, both orders with an invalid timeout, and a competing
+invalid question mode. Each runs with the agent at either end, both views,
+two resume states and both harnesses. The model derives answers from
+the input flags. The 484 preceding histories retain their inputs and no
+longer carry expected fields. A model that prefers the first malformed
+argument misses the reverse-order checks.
+
+The 1,245 histories now include 445 on Codex and 450 on Cursor. Combined
+and generic counts are 996 and 1,090. All other state counts, exact field
+checks, calibrations and limits are unchanged.
+
+The full gap run passed 2,301 tests and killed all 13 new keys. Overall,
+821 of 2,961 mutations were killed. Of the 2,140 gaps, one changed outcome
+outside this work. The unchanged Claude selection oracle did not detect
+removing the model from an unknown-effort diagnostic in vocabulary.ts
+(M189). A focused run confirmed the gap. Four earlier runs recorded a
+kill for "no progress". This record makes no claim of coverage for that
+diagnostic. After clarifying the valid timeout wording in the law, the
+focused M215 run passed all 1,633 preview checks and killed the mutation
+that removes the shared control check.

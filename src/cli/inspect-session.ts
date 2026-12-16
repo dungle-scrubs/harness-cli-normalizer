@@ -23,6 +23,7 @@ import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.
 import {
   memoryFlagOf,
   parseCommonFlags,
+  parseSessionControls,
   parseSessionSpawnOptions,
   parseSettingSourcesValue,
   parseTimeoutSeconds,
@@ -300,9 +301,11 @@ export async function inspectSessionRuntime(
   }
   const cwd = typeof values.cwd === "string" ? values.cwd : undefined;
   try {
+    if (rejectedAgent !== undefined) parseSessionControls(values, harness.name);
     const spawn = parseSessionSpawnOptions(values, passthrough);
     // hcn enforces the deadline. Validate it without adding a native flag.
-    if (values.timeout !== undefined) parseTimeoutSeconds(values.timeout);
+    if (rejectedAgent === undefined && values.timeout !== undefined)
+      parseTimeoutSeconds(values.timeout);
     const settingSources = parseSettingSourcesValue(values["setting-sources"]);
     if (
       rejectedAgent !== undefined &&
@@ -312,8 +315,10 @@ export async function inspectSessionRuntime(
     ) {
       throw sdkResumeIdRefusal(harness, resumeId);
     }
-    const userConfig = loadUserConfig()?.config;
-    const projectConfig = loadProjectConfig()?.config;
+    // An unsupported agent cannot reach launch. Its static checks need
+    // neither project discovery nor a configured tool map.
+    const userConfig = rejectedAgent === undefined ? loadUserConfig()?.config : undefined;
+    const projectConfig = rejectedAgent === undefined ? loadProjectConfig()?.config : undefined;
     const mergedToolMap = mergeToolMaps({
       user: userConfig?.toolMap,
       project: projectConfig?.toolMap,
