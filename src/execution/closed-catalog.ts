@@ -21,6 +21,13 @@ export type CatalogCapture =
 
 const CATALOG_TIMEOUT_MS = 30_000;
 const CATALOG_MAX_BYTES = 64 * 1024 * 1024;
+/** Issue #586: how much of the catalog source's stderr is kept for the
+ * exit detail. Collection once stopped at the detail's own 200-character
+ * bound, so a credential-shaped token split across chunks at that bound
+ * stayed partial - too short for the redactor to match. The bound is now
+ * far above the detail's cut, so `redactBounded` sees whole tokens before
+ * the 200 characters reach the refusal. */
+const CATALOG_STDERR_CHARS = 8192;
 
 export const captureClosedCatalog = async (
   h: HarnessDescriptor,
@@ -75,7 +82,7 @@ export const captureClosedCatalog = async (
   const drainErr = (async () => {
     try {
       for await (const chunk of child.stderr) {
-        if (errorHead.length < 200) errorHead += String(chunk);
+        if (errorHead.length < CATALOG_STDERR_CHARS) errorHead += String(chunk);
       }
     } catch {
       // stderr only feeds the exit detail; stdout decides the capture.

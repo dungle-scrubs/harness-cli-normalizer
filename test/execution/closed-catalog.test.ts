@@ -71,6 +71,17 @@ describe("captureClosedCatalog", () => {
     expect(signal.sent.map((s) => s.sig)).toEqual(["SIGTERM"]);
   });
 
+  test("one byte past the size cap stops the child and fails as too-large (issue #589)", async () => {
+    const { proc, signal, deps } = setup();
+    const pending = captureClosedCatalog(codexCli, SOURCE, { ...OPTS, maxBytes: 8 }, deps);
+    proc.emitChunk("012345678");
+    await settle();
+    const captured = await pending;
+    expect(captured).toMatchObject({ ok: false, reason: "too-large" });
+    expect(captured.ok ? "" : captured.detail).toContain("printed over 8 bytes");
+    expect(signal.sent.map((s) => s.sig)).toEqual(["SIGTERM"]);
+  });
+
   test("a child that ignores SIGTERM past the bound is killed, then fails as timeout", async () => {
     const { clock, signal, deps } = setup({ autoExit: false });
     const pending = captureClosedCatalog(codexCli, SOURCE, { ...OPTS, timeoutMs: 100 }, deps);
@@ -129,6 +140,37 @@ describe("captureClosedCatalog", () => {
     const detail = captured.ok ? "" : captured.detail;
     expect(detail).toContain("[redacted]");
     expect(detail).not.toContain("abcdef0123456789");
+  });
+
+  test("a secret-shaped token split across stderr chunks is redacted whole (issue #586)", async () => {
+    const { proc, deps } = setup();
+    // About 190 characters, then a token straddling the point where the
+    // old 200-character collection stopped: its retained first half is
+    // too short for SECRETISH to match, so the fragment rode the detail.
+    const token = "sk-fixtureredactiontoken";
+    proc.stderr.push("x".repeat(190));
+    proc.stderr.push(token.slice(0, 10));
+    proc.stderr.push(token.slice(10));
+    proc.exit(1);
+    const captured = await captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    const detail = captured.ok ? "" : captured.detail;
+    expect(detail).toContain("exited 1");
+    expect(detail).toContain("[redacted]");
+    expect(detail).not.toContain(token);
+    expect(detail).not.toContain(token.slice(0, 10));
+    expect(detail).not.toContain(token.slice(10));
+  });
+
+  test("the same token in one stderr chunk is redacted whole", async () => {
+    const { proc, deps } = setup();
+    const token = "sk-fixtureredactiontoken";
+    proc.stderr.push("x".repeat(190));
+    proc.stderr.push(token);
+    proc.exit(1);
+    const captured = await captureClosedCatalog(codexCli, SOURCE, OPTS, deps);
+    const detail = captured.ok ? "" : captured.detail;
+    expect(detail).toContain("[redacted]");
+    expect(detail).not.toContain(token);
   });
 
   test("a prompt exit leaves no timer armed", async () => {
