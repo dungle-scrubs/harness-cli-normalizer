@@ -9,7 +9,7 @@
  * Cursor runs the real worker over the scripted fake SDK and refuses before
  * the worker opens. No harness or model runs.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { runCliWithFakeSdk } from "./cursor-sdk-fixture.js";
@@ -336,5 +336,32 @@ for (const runtime of runtimes) {
         });
       });
     }
+  }
+}
+
+for (const scope of ["user", "project"]) {
+  for (const harness of ["codex", "cursor"]) {
+    test(`${harness} refuses an unsupported agent before reading ${scope} configuration`, () => {
+      const fixture = {
+        binaries: [],
+        setup(root: string) {
+          const dir = join(root, scope === "user" ? "hcn" : ".hcn");
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "config.json"), '{"version":1,"unknownKey":true}');
+        },
+      };
+      const runtime = process.execPath;
+      const control = runCliFixture(runtime, previewArgs(harness, []), fixture);
+      expect(control.events[0]).toMatchObject({ issue: "config-invalid", configScope: scope });
+      for (const view of ["--argv", "--runtime"]) {
+        const result = runCliFixture(
+          runtime,
+          previewArgs(harness, ["--agent", "helper"], view),
+          fixture,
+        );
+        expect(result.status, result.stderr).toBe(2);
+        expect(result.events[0]).toMatchObject(agentFailure);
+      }
+    });
   }
 }

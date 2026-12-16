@@ -503,3 +503,22 @@ kill for "no progress". This record makes no claim of coverage for that
 diagnostic. After clarifying the valid timeout wording in the law, the
 focused M215 run passed all 1,633 preview checks and killed the mutation
 that removes the shared control check.
+
+## Overlapping permissions and configuration controls
+
+For each harness, 20 synthetic launches and their argv previews agreed on
+the ten permission pairs in both orders. Explicit tool lists precede tool
+discovery. Adding those pairs to the agent grid revealed a model defect.
+It preferred tool discovery over both include and exclude lists, causing
+64 failures in 1,953 preview checks. The corrected model passed all 1,953
+checks without a production change. Both agent positions, views and resume
+states add 320 histories. The 1,565 refusal histories now include 605 on
+Codex and 610 on Cursor. Combined and generic counts rise to 1,316 and
+1,410. Other counts and the exact comparison are unchanged.
+
+The CLI tests also distinguish the earlier configuration reads. A fixture
+with an unknown key in either the user or project file returns
+`config-invalid` in the control preview. With an unsupported named agent
+the preview must refuse the agent before reading either file. The same
+four tests failed at b09d74c and passed at 8e668d3. These are ordinary CLI
+regressions outside the configuration-free oracle.
