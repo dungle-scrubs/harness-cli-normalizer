@@ -70,22 +70,24 @@ extra in the same vocabulary on every session harness without it, and the
 runtime inspection uses the launch's names. The table rows for the extras are
 the launch's refusals as probed above, which the law names as the authority.
 The driver records the exit status, each record's kind, whether the run
-crashed, and the failure line's `issue`, `option` and `facet`, where a field the
-line leaves out reads as `absent`, so a stray null or number cannot pass for a
-missing field. The check compares all of them: on the 30 runtime-extra rows,
+crashed, and the failure line's `issue`, `option` and `facet`, each as
+`["present", value]` or `["absent"]`, so a missing field differs from every value
+the line could carry, null, a number or the string "absent" included. The check compares all of them: on the 30 runtime-extra rows,
 which `preview refusal` does not run, this law is the one that checks the exit
 status and the failure-then-done pair. The base control stays with `preview
 refusal`.
 
 Calibrations, each rejected under `refusal fields`: a cursor refusal that names
 no option; a discovery refusal with the wrong facet; a runtime timeout refusal
-with the bad-value issue; a native tail refusal whose option is the number 42; a
-runtime native tail refusal with a null facet; a runtime refusal with the right
-fields that exits 0 and has no done record; an accepted extra (no failure line).
-The first version of the check read only the first line's four fields; the
-review showed a refusal with the right first line, status 0 and no done would
-pass it, and the last two field calibrations and the exit-0 one were added for
-that (#606 review).
+with the bad-value issue; a native tail refusal whose option is the number 42;
+a native tail refusal whose option is the string "absent"; a runtime native tail
+refusal with a null facet; a runtime refusal with the right fields that exits 0
+and has no done record; an accepted extra (no failure line). The first version
+of the check read only the first line's four fields; the review showed a
+refusal with the right first line, status 0 and no done would pass it, and the
+fix check showed a present "absent" string would pass the second version, which
+read a missing field as that string. The presence pair and the calibrations
+after the first three answer both (#606 review).
 
 ## RED and GREEN
 
@@ -103,7 +105,11 @@ tests), 0 nondeterministic. Gap check: 2155 gaps (2170 at main a876c7a). After
 the review strengthened the check (status, record kinds, field presence, two
 more calibrations), the gap check ran again on the same production: preview
 438 tests pass, 0 nondeterministic, 2155 gaps, and no mutant changed outcome
-between the two runs.
+between the two runs. A second review round made the check record each field's
+presence apart from its value and added the calibration for a present string
+`"absent"`; the third gap run on the same production passes preview's 439
+tests, 0 nondeterministic, 2155 gaps, and its 2844 mutant results match the
+second run's key for key with no outcome changed.
 
 ## Mutants
 
@@ -142,9 +148,10 @@ and the runtime inspection names the first unsupported option, so `--env K=V
 ## Limits
 
 The single-extra grid of `preview refusal` plus the six extras on the runtime
-inspection, no user configuration. Other refused options (`--isolation`,
-`--agent`, `--env` and the rest) still refuse with `invalid-option-value` and no
-option (issue #607), and several refused options at once are outside the
-grid. The check
+inspection, no user configuration. Options outside the session preview's list
+with no refusal of their own (`--isolation`, `--agent`, `--env` and the rest)
+still refuse with `invalid-option-value` and no option (issue #607). Options
+with their own refusal (`--closed`, `--setting-sources`) keep its fields and are
+outside this grid, and so are several refused options at once. The check
 reads issue, option and facet; `supportedBy`, `hint` and the message wording
 are outside this law.
