@@ -373,3 +373,57 @@ nondeterminism. Of 2,931 mutations, 779 were killed. All nine new keys in
 `inspect-session.ts` were killed. Twelve old keys disappeared with the
 ranking code. All shared keys kept their outcomes, including the 2,152 gaps
 and the existing timeout in `session-json.ts` at M347.
+
+## Plain agent pairs and closed controls after e27ca16
+
+The earlier rule missed launch checks for prompts and discovery. With
+`--agent helper` on a plain session, launch and both previews must name the
+same unsupported option in either order for these pairs.
+
+| Other flag | Codex | Cursor |
+| --- | --- | --- |
+| `--no-skills` | discovery, skills | discovery, skills |
+| `--no-extensions` | discovery, extensions | discovery, extensions |
+| `--no-instruction-files` | discovery, instructionFiles | discovery, instructionFiles |
+| `--append-system-prompt test` | appendSystemPrompt | appendSystemPrompt |
+| `--system-prompt test` | agent | systemPrompt |
+| `--timeout 5` | agent | agent |
+| `--max-steps 3` | agent | agent |
+
+The first six rows produced 96 fixture observations. Each harness ran
+both orders at launch, in the argv preview and in the runtime preview
+with and without a valid resume ID. All exited 2 without starting Codex
+or calling the Cursor SDK. Each group agreed after the fix. The max steps
+row retains its separate regression. These comparisons cover static flag
+support. With `--skills none` the previews name `agent` on both harnesses.
+In the empty fixture registry launch instead reports `invalid-option-value`
+for `skills` in both orders. The oracle tests only preview behavior there.
+
+Closed sessions keep the behavior of 555e6b6. With max steps and agent,
+the argv preview names the first one supplied. Runtime refuses closed mode
+itself. The same eight CLI cases passed on 555e6b6, failed four times at
+e27ca16 (max steps first on both harnesses and runtimes), then passed with
+the fix.
+
+### ORC-012 update for prompt and discovery pairs
+
+Before changing production the extended oracle failed 74 of 1,085 tests
+at e27ca16. The nine earlier refusals each distinguish two orders, two
+views and two resume states. Two more cases catch the closed argv regression.
+All 1,085 passed after the fix. The model uses the independent acceptance
+table for prompt and discovery support. The existing wrong-agent
+calibration and all previous cases remain. Always preferring prompt flags fails the
+Codex replacement prompt control. Always preferring agent fails the nine
+earlier refusals.
+
+The 108 added histories comprise 96 cases for the first six rows, eight
+resumed max steps cases and four closed argv cases. The 697 histories now
+include 173 on Codex and 174 on Cursor. Other harness counts are unchanged.
+Overlapping states include 448 combined flags, 542 generic options, 70
+runtime extras and 18 runtime timeouts. The mode conflict and native tail
+counts stay unchanged. The existing driver, exact observations and state
+checks still apply. The oracle covers selected pairs only.
+
+The full run passed 1,753 checks with no nondeterminism. Of 2,949
+mutations, 797 were killed, including all 42 new keys. The 2,152 gaps
+include the existing M347 timeout in session-json.ts.

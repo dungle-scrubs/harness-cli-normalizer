@@ -57,10 +57,10 @@ const fieldsOf = (stdout: string) => {
   return { kind: failure?.kind, issue: failure?.issue, option: failure?.option };
 };
 
-const previewArgs = (harness: string, flags: readonly string[]): string[] => [
+const previewArgs = (harness: string, flags: readonly string[], view = "--argv"): string[] => [
   "inspect",
   harness,
-  "--argv",
+  view,
   "--json",
   "--mode",
   "headless-session",
@@ -284,15 +284,8 @@ const agentCases = [
 function agentCommands(harness: string) {
   return agentCases.flatMap((flags) => [
     ["session", harness, "--json", ...flags],
-    ...["--argv", "--runtime"].map((view) => [
-      "inspect",
-      harness,
-      "--json",
-      "--mode",
-      "headless-session",
-      view,
-      ...flags,
-    ]),
+    previewArgs(harness, flags),
+    previewArgs(harness, flags, "--runtime"),
   ]);
 }
 
@@ -321,3 +314,27 @@ test("Cursor refuses agent before max steps at launch and in both previews", asy
     }
   }
 });
+
+for (const runtime of runtimes) {
+  for (const harness of ["codex", "cursor"]) {
+    for (const flags of agentCases) {
+      test(`${runtime}: closed ${harness} previews preserve ${flags[0]} first`, () => {
+        const closed = ["--closed", ...flags];
+        const argv = runCliFixture(runtime, previewArgs(harness, closed));
+        expect(argv.status, argv.stderr).toBe(2);
+        expect(fieldsOf(argv.stdout)).toEqual({
+          kind: "failure",
+          issue: "unsupported-option",
+          option: flags[0] === "--max-steps" ? "maxSteps" : "agent",
+        });
+        const shown = runCliFixture(runtime, previewArgs(harness, closed, "--runtime"));
+        expect(shown.status, shown.stderr).toBe(2);
+        expect(fieldsOf(shown.stdout)).toEqual({
+          kind: "failure",
+          issue: "mutually-exclusive-options",
+          option: "closed",
+        });
+      });
+    }
+  }
+}

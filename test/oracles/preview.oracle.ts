@@ -638,9 +638,14 @@ const refusalCombinations: FieldCase[] = timeoutHarnesses.flatMap((harness) =>
     ];
   }),
 );
-function expectedFields({ harness, option, second, conflict }: FieldCase): RefusalFields {
+function expectedFields({ harness, option, second, conflict, base }: FieldCase): RefusalFields {
   if (conflict) return { issue: "invalid-option-value" };
-  if (!second) return fieldsOf(option);
+  if (!second || base.includes("--closed")) return fieldsOf(option);
+  if (!isGeneric(option)) {
+    return option === "timeout" || accepted[harness].includes(option as Extra)
+      ? fieldsOf("--agent")
+      : fieldsOf(option);
+  }
   const includes = (flag: string) => flag === option || flag === second;
   if (includes("--native-approvals") && harness !== "claude" && harness !== "pi") {
     return fieldsOf("--native-approvals");
@@ -651,6 +656,54 @@ function expectedFields({ harness, option, second, conflict }: FieldCase): Refus
     return fieldsOf("--agent");
   }
   return fieldsOf(option);
+}
+
+function agentPairs(): FieldCase[] {
+  const cases: FieldCase[] = [];
+  const options = {
+    ...extras,
+    timeout: ["--timeout", "5"],
+    "--max-steps": generic["--max-steps"][0],
+  };
+  for (const harness of ["codex", "cursor"] as const) {
+    const resume = ["--resume", harness === "cursor" ? `agent-${id}` : id];
+    for (const [option, flags] of Object.entries(options)) {
+      if (option === "native tail") continue;
+      for (const view of ["--argv", "--runtime"] as const) {
+        for (const suffix of [[], resume]) {
+          if (option === "--max-steps" && !suffix.length) continue; // already in pairs
+          const agent = generic["--agent"][0];
+          for (const added of [
+            [...flags, ...agent],
+            [...agent, ...flags],
+          ]) {
+            cases.push({
+              harness,
+              view,
+              base: [...session, ...suffix],
+              option,
+              second: "--agent",
+              added,
+            });
+          }
+        }
+      }
+    }
+    for (const [option, second] of [
+      ["--max-steps", "--agent"],
+      ["--agent", "--max-steps"],
+    ] as const) {
+      cases.push({
+        harness,
+        view: "--argv",
+        base: [...session, "--closed"],
+        option,
+        second,
+        added: [...generic[option][0], ...generic[second][0]],
+      });
+    }
+  }
+  return cases;
 }
 
 const fieldCases: FieldCase[] = [
@@ -677,6 +730,7 @@ const fieldCases: FieldCase[] = [
     ]),
   ),
   ...refusalCombinations,
+  ...agentPairs(),
 ];
 const fieldIndex = (view: RefusalCase["view"], harness: string, option: string) =>
   fieldCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
@@ -711,11 +765,11 @@ oracleProperty({
   owns: ["src/cli/inspect.ts#inspect", "src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; combined flags follow launch refusal order (native approvals first only without an approval channel, agent after shared checks on Codex and Cursor), falling back to argument order when no launch refusal applies. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; the tested plain pairs follow static launch checks (native approvals first only without an approval channel, unsupported session prompts and discovery facets before agent on Codex and Cursor, agent before timeout and accepted prompts). Closed argv keeps argument order for agent and max steps. The skills none pair checks preview flag support only, since launch rejects unknown names separately. Without a static refusal the preview uses argument order. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including priority for unsupported named agents on Codex and Cursor. A launch takes --skills (a registered or empty selection), so by the same decision it is refused as unsupported-option.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including named agents paired with prompts, discovery switches and timeout on Codex and Cursor, and preserving closed behavior. A launch takes --skills (a registered or empty selection), so by the same decision it is refused as unsupported-option.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Options with their own refusal (--closed, --setting-sources) are outside this grid, as are bad values of supported options. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Only the agent and max steps argv pair covers closed mode. Setting sources and launch validation of values are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,
@@ -729,7 +783,7 @@ oracleProperty({
       "mode conflict",
     ],
   },
-  label: ({ view, harness, added }) => `${harness} ${view} ${added.join(" ")}`,
+  label: ({ view, harness, added, base }) => `${harness} ${view} ${[...base, ...added].join(" ")}`,
   reached: ({ view, harness, option, second, conflict }) => [
     ...(second ? ["combined flags"] : []),
     ...(conflict ? ["mode conflict"] : []),

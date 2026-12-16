@@ -3,7 +3,9 @@ import {
   assertNothingBesideClosed,
   buildSessionArgv,
   buildTurnEnv,
+  type SpawnSelection,
   sessionResumeMemoryNote,
+  sessionTakesSpawnOption,
 } from "../interpretation/argv.js";
 import {
   assertClosedFlagsAlone,
@@ -18,7 +20,7 @@ import {
 } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
-import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.js";
+import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 import {
   memoryFlagOf,
   parseCommonFlags,
@@ -83,15 +85,17 @@ const SESSION_PREVIEW_OPTIONS = new Set([
 // runtime inspection reports a resume, which has no deadline. The ADR 0016
 // launch options go to the launch's own argv builder, so a session that
 // cannot express one refuses in the preview exactly as its launch does.
-const ARGV_ONLY_OPTIONS: Readonly<
-  Record<string, { readonly option: RefusalOption; readonly facet?: DiscoveryFacet }>
-> = {
-  timeout: { option: "timeout" },
+// In session spawn order (renderSessionSpawnConfig).
+const SPAWN_OPTIONS: Readonly<Record<string, SpawnSelection>> = {
   "system-prompt": { option: "systemPrompt" },
   "append-system-prompt": { option: "appendSystemPrompt" },
-  "no-skills": { option: "discovery", facet: "skills" },
-  "no-extensions": { option: "discovery", facet: "extensions" },
   "no-instruction-files": { option: "discovery", facet: "instructionFiles" },
+  "no-extensions": { option: "discovery", facet: "extensions" },
+  "no-skills": { option: "discovery", facet: "skills" },
+};
+const ARGV_ONLY_OPTIONS: Readonly<Record<string, SpawnSelection | { option: "timeout" }>> = {
+  ...SPAWN_OPTIONS,
+  timeout: { option: "timeout" },
 };
 
 // Issue #607: every other option the session preview refuses names itself.
@@ -141,7 +145,6 @@ const launchRefusalOrder = (harness: HarnessDescriptor): readonly string[] => [
   "env",
   "native-settings-fingerprint",
   "isolation",
-  ...(harness.turnOptions.agent === undefined ? ["agent"] : []),
 ];
 
 /** A session preview's stderr diagnostics are one line each. A line break
@@ -217,8 +220,23 @@ export async function inspectSessionRuntime(
   // the runtime inspection takes none.
   const tail = wantRuntime && passthrough.length > 0;
   if (unsupported.length || parsed.positionals.length || tail) {
-    const first =
-      launchRefusalOrder(harness).find((key) => unsupported.includes(key)) ?? unsupported[0];
+    let first = launchRefusalOrder(harness).find((key) => unsupported.includes(key));
+    if (
+      !first &&
+      !values.closed &&
+      harness.turnOptions.agent === undefined &&
+      unsupported.includes("agent")
+    ) {
+      // An argv preview normally forwards these flags to the builder. Its
+      // spawn checks precede agent validation even when we refuse early.
+      first =
+        Object.entries(SPAWN_OPTIONS).find(
+          ([key, selection]) =>
+            Object.hasOwn(values, key) && !sessionTakesSpawnOption(harness, selection),
+        )?.[0] ?? "agent";
+      if (!unsupported.includes(first)) unsupported.unshift(first);
+    }
+    first ??= unsupported[0];
     const named =
       first === undefined
         ? undefined

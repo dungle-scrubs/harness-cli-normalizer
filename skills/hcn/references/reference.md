@@ -725,13 +725,27 @@ with the option's name, and a native tail as `unsupported-passthrough` with no
 `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
 `--prompt-file` as `unsupported-option`, each with the option's name
 (`resumeLast`, `nativeSettingsFingerprint`, `nativeApprovals`, `maxSteps`,
-`extensions`, `promptFile` for the compound ones). When flags overlap, the first
-nine spellings take priority in launch order. On Codex, Cursor and Antigravity,
-`--native-approvals` takes priority over all nine because the session has no
-approval channel. On Codex and Cursor, `--agent` follows those nine and precedes
-the remaining flags. Otherwise the first unsupported flag in argument order
-wins. This order covers flag support. Launch can also reject values such as
-an unknown skill. In a plain session preview without `--closed`,
+`extensions`, `promptFile` for the compound ones). In plain session previews, the
+first nine spellings take priority in launch order. On Codex, Cursor and
+Antigravity, `--native-approvals` precedes all nine because the session has
+no approval channel.
+
+On Codex and Cursor, `--agent` follows those checks and precedes
+`--max-steps` and `--timeout`. If paired with `--agent`, these flags take
+priority in both views and either argument order.
+
+- Both harnesses refuse `--append-system-prompt`, `--no-skills`,
+  `--no-extensions` and `--no-instruction-files` before `--agent`.
+- Cursor also refuses `--system-prompt` first. Codex accepts that flag at
+  launch, so both previews name `agent`.
+
+Other unsupported flags follow argument order when no static check applies.
+For `--skills none` with `--agent` on Codex and Cursor, the previews name
+`agent` without consulting a registry. Launch can reject an unknown skill
+first. With `--closed`, the argv preview keeps argument order for `--agent`
+and `--max-steps`. The runtime preview rejects `--closed` itself.
+
+In a plain session preview without `--closed`,
 combining `--native-approvals` and either view with one of `--capabilities`,
 `--models` or `--context` preserves the unnamed `invalid-option-value` refusal
 with `nativeApproval` preflight evidence.
