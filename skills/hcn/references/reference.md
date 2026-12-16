@@ -712,7 +712,8 @@ can pin beside the argv. Only that session argv preview takes `--closed`;
 `--runtime` refuse it (exit 2, option `closed`); `--native-settings` and
 `hcn transcript` also exit 2, in their own shapes without `option`. Codex's `--system-prompt`
 rides as a TOML basic string, `-c instructions="..."`, so Codex reads the
-exact text. Every session preview accepts `--timeout`, as the launch does.
+exact text. Every session argv preview accepts `--timeout`, as the launch does;
+session runtime inspection refuses it.
 
 Preview the effective session spawn without a model call:
 
@@ -725,7 +726,11 @@ hcn inspect claude --argv --mode headless-session --no-skills --timeout 60 -- --
 Plain Claude and Pi session previews accept both system prompt flags, `--no-skills`,
 `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. hcn validates `--timeout`
 in whole seconds (0 disables it) and omits it from the native argv.
-Cursor and Antigravity previews report on stderr that native memory defaults apply.
+With no memory option and no config `memory` value, Cursor and Antigravity
+session previews (argv and runtime) report on stderr that native memory
+defaults apply. An explicit memory flag or a config value makes them refuse
+with option `memory`, though the launch starts with the same divergence note
+(issue #604).
 
 A preview without an id uses a fixed placeholder UUID. `--session-id` previews
 a fresh spawn; `--resume` previews native resume. No store existence or recall

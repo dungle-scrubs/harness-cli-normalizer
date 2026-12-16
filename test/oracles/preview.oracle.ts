@@ -348,16 +348,15 @@ const refusalCases: RefusalCase[] = [
         added: [...extras[option]],
       })),
   ),
-  // A cursor or antigravity session runtime inspection without --timeout
-  // refuses memory (issue #601), so it is no valid base: with --timeout both
-  // refuse the timeout first, but no history can show the refusal is the
-  // timeout's. Only these three have a base that passes.
-  ...(["claude", "codex", "pi"] as const).flatMap((harness) =>
+  // Every session harness has a runtime base: cursor and antigravity resolve
+  // memory to their native defaults there as the argv preview does (issue
+  // #601). Cursor resumes an SDK conversation id, the others a UUID.
+  ...timeoutHarnesses.flatMap((harness) =>
     ["5", "0"].map((seconds) => ({
       view: "--runtime" as const,
       harness,
       option: "timeout",
-      base: [...session, "--resume", id],
+      base: [...session, "--resume", harness === "cursor" ? `agent-${id}` : id],
       added: ["--timeout", seconds],
     })),
   ),
@@ -410,7 +409,7 @@ oracleProperty({
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16: docs/reference.md, the session preview paragraph (Claude and Pi accept the system prompts, --no-skills, --no-extensions and their supported native arguments after --, Pi also --no-instruction-files, Codex --system-prompt; these extras apply only to plain --argv).",
     limits:
-      "The grid is the documented support matrix (docs/reference.md, the session preview paragraph, taken as the launch's policy) for single extras: one spelling and one synthetic value per extra, one unknown switch as the native tail, fresh argv previews and one resumed runtime inspection, no user configuration. Other inputs the launch refuses (an empty --system-prompt, --setting-sources on codex, several extras at once) are outside this grid, and an accepted extra, such as a supported pi native switch, is excluded from it. The runtime half covers claude, codex and pi: a cursor or antigravity session runtime inspection without --timeout refuses memory (issue #601), so no valid base shows the refusal is the timeout's. The check compares the base, the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
+      "The grid is the documented support matrix (docs/reference.md, the session preview paragraph, taken as the launch's policy) for single extras: one spelling and one synthetic value per extra, one unknown switch as the native tail, fresh argv previews and one resumed runtime inspection, no user configuration. Other inputs the launch refuses (an empty --system-prompt, --setting-sources on codex, several extras at once) are outside this grid, and an accepted extra, such as a supported pi native switch, is excluded from it. The check compares the base, the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
   },
   histories: {
     enumerated: refusalCases,

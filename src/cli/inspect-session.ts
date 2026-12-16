@@ -253,8 +253,7 @@ export async function inspectSessionRuntime(
       ...(toolMap === undefined ? {} : { toolMap }),
     });
     // Only the profile default may fall back to native memory settings.
-    const useNativeMemory =
-      !wantRuntime && resolved.tier === "profile" && harness.turnOptions.memory === undefined;
+    const useNativeMemory = resolved.tier === "profile" && harness.turnOptions.memory === undefined;
     const turnEnv = {
       ...(useNativeMemory ? {} : buildTurnEnv(harness, { memory: resolved.memory }, "launch")),
       ...(closed !== undefined ? closedSessionEnv(harness, closed) : {}),

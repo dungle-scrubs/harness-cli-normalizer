@@ -1570,13 +1570,19 @@ prompt. Use `--resume <id>` to preview a resume or `--session-id <id>` to
 preview a fresh session. The preview uses a fixed placeholder UUID if you
 omit both. It does not check the session store. The preview accepts model,
 effort, provider, cwd, the question mode and the session permission
-controls below where supported. The question mode renders nothing in argv. Cursor and Antigravity use their native memory defaults and
-report the difference on stderr.
+controls below where supported. The question mode renders nothing in argv. With no
+memory option and no `memory` key in either config file, both session previews,
+`--argv` and `--runtime`, leave Cursor and Antigravity on their native memory
+defaults and report the difference on stderr. An explicit `--memory` or
+`--no-memory`, or a config `memory` value, makes both previews refuse with option
+`memory`, while the session launch reports the same divergence and starts (issue
+#604).
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,
 `--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. These extra options apply
-only to plain `--argv`. Every session preview accepts `--timeout`, as every
-session launch does, and validates it in whole seconds (0 disables it). hcn
+only to plain `--argv`. Every session argv preview accepts `--timeout`, as every
+session launch does, and validates it in whole seconds (0 disables it); the
+session runtime inspection refuses it. hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`
 and `--models` inspections, a turn preview and a turn's `--runtime` refuse it

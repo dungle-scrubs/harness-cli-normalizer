@@ -138,6 +138,57 @@ one synthetic value per extra, one unknown switch as the native tail, fresh
 argv previews and one resumed runtime inspection, no user configuration. Other
 inputs the launch refuses (an empty `--system-prompt`, `--setting-sources` on
 codex, several extras at once) are outside it; an accepted extra, such as a
-supported pi native switch, is excluded. The runtime half leaves out cursor and
-antigravity (issue #601). The check does not compare which option a refusal
-names (issue #602).
+supported pi native switch, is excluded. The check does not compare which
+option a refusal names (issue #602). Until PR #605 the runtime half left out
+cursor and antigravity (issue #601); the section below records that change.
+
+## Revision for issue #601 (PR #605)
+
+A strengthening of the adopted law inside its stated domain ("every session
+harness"): the law sentence, authority, model, check and calibrations are
+unchanged. The runtime grid now covers all five session harnesses, so the
+limit that excluded cursor and antigravity is removed. Production change:
+`useNativeMemory` in `src/cli/inspect-session.ts` no longer excludes
+`--runtime`, so a cursor or antigravity runtime inspection with no memory
+option resolves memory to the native default, as the argv preview and the
+launch do. Base: main 1ad83ea.
+
+Histories: 29 (the 19 refused argv cells and `--timeout 5` and `0` on the
+runtime inspection of all five harnesses; cursor resumes `agent-<uuid>`).
+
+Reach as the GREEN run's enumerated reach line reported it:
+
+| State | Histories |
+|---|---:|
+| claude | 3 |
+| codex | 7 |
+| pi | 3 |
+| cursor | 8 |
+| antigravity | 8 |
+| runtime timeout | 10 |
+| native tail | 4 |
+
+RED on unchanged production (1ad83ea plus the widened grid): the gap check's
+baseline failed 4 of 370 preview tests, exactly `cursor --runtime --timeout 5`
+and `0` and `antigravity --runtime --timeout 5` and `0`. The replay it printed
+fails under `preview refusal` at checkpoint `exit`: the base without
+`--timeout` refused memory, so it was not a runtime record. The run was then
+stopped by its recorded PID, so it establishes the baseline failure only, no
+mutant results.
+
+GREEN after the change: all three oracle files pass at baseline (preview 370
+tests), 0 nondeterministic. Gap check: 2170 gaps (2173 in the base-control run
+above).
+
+Mutants, as the gap check recorded them (first law to reject, as above): the
+three on the changed condition, M180 to M182 (`&&` to `||` and both `===` to
+`!==`), are recorded killed under the framework's built-in `no progress` law. The memory lines after it, M183 to M211, are all killed.
+The original defect, `!wantRuntime &&` restored, is the RED run.
+
+Design grammar (trigger: three or more gaps in `inspectSessionRuntime`): the
+function keeps 38 gaps, 30 unreached and 8 survived, on the same lines as the
+list above (113-120, 123, 129, 151, 182, 188-196, 203-212, 250, 253, 300-304).
+None is on the changed condition or the memory lines after it. The parts and
+witnesses above are unchanged: the four new histories reuse the base kind,
+status and pair fields. Those 38 belong to the law questions listed above, and
+this change adds none.
