@@ -143,15 +143,67 @@ mode, `inspect <h> --argv --mode headless-session -- --native` now refuses with
 `invalid-option-value` before. Several refused options at once keep each view's
 precedence: the argv preview matched its launch in the review's combined probes,
 and the runtime inspection names the first unsupported option, so `--env K=V
---timeout 5` gives the unnamed refusal (issue #607).
+--timeout 5` gave the unnamed refusal; since issue #607 it names `env`.
 
 ## Limits
 
 The single-extra grid of `preview refusal` plus the six extras on the runtime
-inspection, no user configuration. Options outside the session preview's list
-with no refusal of their own (`--isolation`, `--agent`, `--env` and the rest)
-still refuse with `invalid-option-value` and no option (issue #607). Options
-with their own refusal (`--closed`, `--setting-sources`) keep its fields and are
+inspection, plus the sixteen spellings of issue #607 on both views, no user
+configuration. Before #607, options outside the session preview's list with no
+refusal of their own (`--isolation`, `--agent`, `--env` and the rest) refused
+with `invalid-option-value` and no option; the revision below names them.
+Options with their own refusal (`--closed`, `--setting-sources`) keep its fields and are
 outside this grid, and so are several refused options at once. The check
 reads issue, option and facet; `supportedBy`, `hint` and the message wording
 are outside this law.
+
+## Revision for issue #607
+
+Decision by Kevin Frilot, 2026-12-16, issue #607 ("All 14, add 3 names"):
+every other option the session preview refuses names itself. Where every
+session launch refuses the option, the preview uses the launch's issue and
+option: `--sandbox`, `--skills`, `--write`, `--no-write`, `--shell`,
+`--no-shell`, `--isolation`, `--resume-last`, `--env` and
+`--native-settings-fingerprint`, all `invalid-option-value`. Where some launch
+takes it but no preview renders it, `unsupported-option` and the name:
+`--agent`, `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
+`--prompt-file`. `RefusalOption` gains `env`, `stall` and `promptFile`, an
+additive protocol change. At launch, `--env` gained option `env`, and
+`--native-settings-fingerprint`, which `hcn session` refused unnamed as an
+unknown flag, now refuses with option `nativeSettingsFingerprint`.
+
+Probe before the change (main cfe9e21): all sixteen spellings, both views,
+five session harnesses, refused with `invalid-option-value` and no option.
+The launch probe found the ten launch-refused spellings refuse with the
+option on every harness except `--env` and `--native-settings-fingerprint`,
+both `invalid-option-value` with no option.
+
+Histories: the grid adds each spelling on the argv view (base `session`) and
+on a resumed runtime inspection of each of the five session harnesses, 160
+histories, with three calibrations: a sandbox refusal that names no option, a
+preview gap refused as a bad value, and a `--no-write` refusal named after its
+spelling (`noWrite`) rather than the launch's `write`.
+
+RED on unchanged production (cfe9e21 plus the widened property): the gap
+check's baseline failed 163 of 602 preview tests, the 160 new histories and
+the three calibrations bound to them. The run was stopped through its harness
+task during the mutation phase; it establishes the baseline failure only.
+
+First GREEN: 10 of 602 still failed, `--native-approvals` on both views of
+every harness. `hcn inspect` parsed `--native-approvals` only beside
+`--closed`, so a plain session preview failed to parse and the turn plan
+refused it unnamed. The fix parses it for a session preview as well (mode
+`headless-session` with `--argv` or `--runtime`); every other inspection parses
+again without it and keeps the turn plan's refusal, which
+`test/cli/session-option-names.test.ts` pins for `--argv`, `--capabilities`
+and `--models`.
+
+Second GREEN: all three oracle files pass at baseline (preview 602 tests,
+1270 in all), 0 nondeterministic, 2155 gaps, the same count as #606. All 95
+mutants on the new table and the naming logic (`inspect-session.ts` lines 86
+to 130 and 190 to 222) are killed, and `inspectSessionRuntime` keeps the same
+38 gaps listed above. Two new gaps sit in the `inspect.ts` gate: M34 (the
+re-parse condition forced false, survived) and M42 (the re-parse, unreached).
+They change only inspections other than the session preview, which no law
+covers; the ordinary test above pins that behavior, and a law for it is a
+question for the maintainer.

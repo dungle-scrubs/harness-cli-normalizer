@@ -78,6 +78,48 @@ for (const runtime of runtimes) {
         });
       }
     }
+
+    // --native-approvals parses for the session previews only; every other
+    // inspection keeps the turn plan's refusal, with its approval evidence.
+    test("--native-approvals: the session previews name it, other inspections keep the turn plan's refusal", () => {
+      const sessionViews = [
+        ["--argv"],
+        ["--runtime", "--resume", "11111111-1111-4111-8111-111111111111"],
+      ];
+      for (const view of sessionViews) {
+        const shown = runCliFixture(
+          runtime,
+          [
+            "inspect",
+            "claude",
+            "--json",
+            "--mode",
+            "headless-session",
+            ...view,
+            "--native-approvals",
+          ],
+          { binaries: ["claude"] },
+        );
+        expect(shown.status, shown.stderr).toBe(2);
+        expect(fieldsOf(shown.stdout)).toEqual({
+          kind: "failure",
+          issue: "unsupported-option",
+          option: "nativeApprovals",
+        });
+      }
+      for (const mode of [["--argv"], ["--capabilities"], ["--models"]]) {
+        const shown = runCliFixture(
+          runtime,
+          ["inspect", "claude", "--json", ...mode, "--native-approvals"],
+          { binaries: ["claude"] },
+        );
+        expect(shown.status, shown.stderr).toBe(2);
+        const [failure] = recordsOf(shown.stdout);
+        expect(failure).toMatchObject({ kind: "failure", issue: "invalid-option-value" });
+        expect(failure).not.toHaveProperty("option");
+        expect(failure).toHaveProperty("nativeApproval");
+      }
+    });
   });
 }
 

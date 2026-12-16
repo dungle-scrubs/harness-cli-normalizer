@@ -44,15 +44,21 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
   const h = resolveHarness(harnessName);
   let parsed: ReturnType<typeof parseCommonFlags>;
   try {
-    parsed = parseCommonFlags(rawArgs, {
-      nativeSettings: true,
-      nativeSettingsFingerprint: true,
-      closed: true,
-      // Beside --closed, --native-approvals parses so the closed session
-      // preview can refuse it as a closed refusal; elsewhere the turn plan
-      // owns it, as before.
-      nativeApprovals: hasHcnFlag(rawArgs, "--closed"),
-    });
+    const flags = { nativeSettings: true, nativeSettingsFingerprint: true, closed: true } as const;
+    parsed = parseCommonFlags(rawArgs, { ...flags, nativeApprovals: true });
+    // --native-approvals parses for a session preview, which refuses it by
+    // name (issue #607), and beside --closed, where the closed preview
+    // refuses it as a closed refusal. Elsewhere the turn plan owns it, as
+    // before: parsing again without it takes the unknown-option path below.
+    const v = parsed.values as Record<string, unknown>;
+    const sessionPreview =
+      v.mode === "headless-session" &&
+      (v.argv === true || v.runtime === true) &&
+      v["native-settings"] !== true &&
+      v.help !== true;
+    if (v["native-approvals"] === true && v.closed !== true && !sessionPreview) {
+      parsed = parseCommonFlags(rawArgs, flags);
+    }
   } catch (err) {
     // --native-settings has no refusal: a request whose options do not
     // parse is its own `invalid-request` result, as for any invalid one.
