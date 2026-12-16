@@ -116,6 +116,13 @@ const within = (inner: string, outer: string): boolean => {
   return a === b || a.startsWith(`${b}/`);
 };
 
+/** Filesystem identity of a directory, as stat reports it: two paths with
+ * one identity are one directory on disk, whatever their spellings say. */
+export interface DirectoryIdentity {
+  readonly dev: number;
+  readonly ino: number;
+}
+
 /** The dedicated-home rule, over facts the CLI read: the variable's value
  * and its resolved path, the default directory's resolved path, and which
  * forbidden entries exist. Refuses unless the harness will run in a
@@ -132,6 +139,14 @@ export const assertDedicatedHome = (
     /** The dedicated home's resume store, resolved through links, when
      * it exists. */
     readonly storeResolved?: string;
+    /** Filesystem identity of the closed root's deepest existing ancestor,
+     * and of the dedicated home (which exists whenever the overlap check
+     * runs). One identity on both means the same directory through a
+     * case-alias or link spelling, which comparing the resolved strings
+     * misses when the platform's realpath keeps the given case
+     * (issue #584). */
+    readonly closedRootIdentity?: DirectoryIdentity;
+    readonly resolvedIdentity?: DirectoryIdentity;
   },
 ): void => {
   const { env, defaultDir, forbidden } = closedModeOf(h).dedicatedHome;
@@ -158,7 +173,12 @@ export const assertDedicatedHome = (
     refuse(`${env} holds ${found.join(", ")}, which load with no switch to exclude them`);
   }
   const resolved = facts.resolved ?? "";
-  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot)) {
+  const sameDirectory =
+    facts.closedRootIdentity !== undefined &&
+    facts.resolvedIdentity !== undefined &&
+    facts.closedRootIdentity.dev === facts.resolvedIdentity.dev &&
+    facts.closedRootIdentity.ino === facts.resolvedIdentity.ino;
+  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot) || sameDirectory) {
     refuse(
       `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
     );

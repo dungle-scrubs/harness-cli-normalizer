@@ -32,6 +32,7 @@ import {
   closedModeOf,
   closedSessionEnv,
   closeModelCatalog,
+  type DirectoryIdentity,
 } from "../interpretation/closed-session.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
@@ -54,6 +55,26 @@ const resolvedPath = (path: string): string => {
   if (real !== undefined) return real;
   const parent = resolve(absolute, "..");
   return parent === absolute ? absolute : join(resolvedPath(parent), basename(absolute));
+};
+
+/** Filesystem identity of a path's deepest existing ancestor (issue #584):
+ * on a case-insensitive filesystem a differently-cased spelling of one
+ * directory keeps its own case through Node's `realpathSync`, so resolved
+ * strings can differ for one directory. The stat calls stay here; the
+ * interpretation layer compares the facts. Undefined when nothing on the
+ * chain could be stat'ed. */
+const identityOf = (path: string): DirectoryIdentity | undefined => {
+  let current = resolve(path);
+  for (;;) {
+    try {
+      const stats = statSync(current);
+      return { dev: stats.dev, ino: stats.ino };
+    } catch {
+      const parent = resolve(current, "..");
+      if (parent === current) return undefined;
+      current = parent;
+    }
+  }
 };
 
 /** The login name managed preferences are kept under: the process's
@@ -124,6 +145,8 @@ export const closedSessionPaths = (
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
+    closedRootIdentity: identityOf(root),
+    resolvedIdentity: resolved === undefined ? undefined : identityOf(resolved),
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
   const prefs = closed.managedPreferences;

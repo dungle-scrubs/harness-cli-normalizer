@@ -1659,7 +1659,10 @@ The closed launch needs things no switch provides:
   checkout's skills. `--cwd` refuses beside `--closed`. Both directories must be empty at
   launch; an entry left in either refuses with exit 2. The state directory
   must not overlap the dedicated home, and the dedicated home's `sessions`
-  store must not link into `~/.codex`.
+  store must not link into `~/.codex`. The overlap check also compares the
+  filesystem identity (device and inode) of the paths' deepest existing
+  ancestors, so a case-alias spelling that Node's `realpathSync` keeps as
+  typed still refuses (issue #584).
 - The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
   not from feature switches. hcn writes a closed copy of
   `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`
