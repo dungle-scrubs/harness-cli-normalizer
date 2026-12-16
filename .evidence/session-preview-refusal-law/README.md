@@ -26,8 +26,8 @@ then the spawn fails on the empty PATH). The independent review reproduced all
 exits 2 for all five; the base without `--timeout` exits 0 for claude, codex and
 pi and 2 for cursor and antigravity (memory refused: issue #601). The resume id
 is a UUID, except for cursor, which takes an SDK conversation id
-(`agent-<uuid>`); a bare UUID there gives cursor's separate resume-id refusal
-instead.
+(`agent-<uuid>`): without `--timeout`, a bare UUID gives cursor's separate
+resume-id refusal instead of the memory refusal.
 
 ## Histories and reach
 
@@ -80,15 +80,18 @@ same and only the oracle changed. Recorded transitions, cause not assigned:
   M52, M53 (`configKey`, `configScope`), and `vocabulary.ts` M182 (`id:
   effort`), M189 (`JSON.stringify(model)`).
 
-Runs on unchanged code before this work also moved between outcomes in
-`refuse.ts`.
+Gap runs on the same production before this work, not kept with this record,
+also moved between outcomes in `refuse.ts`.
 
-Attribution as the gap check recorded it. In the base-control run, 18 mutants
-in `src/cli/inspect-session.ts` carry `preview refusal` as their only killing
-law, among them:
+Attribution as the gap check recorded it: the runner records the first law that
+rejects a mutant and can stop there, so a recorded law is the first to reject,
+not proof that no other law would. In the base-control run the gap check
+recorded `preview refusal` for 18 mutants in `src/cli/inspect-session.ts`,
+among them:
 
 - M87 (line 163): the `Unsupported persistent session preview options` refusal
-  call deleted. No law reached it before this law.
+  call deleted. Before this law the refusal was unreached (PR #599's
+  description lists it among that run's open gaps).
 - M220 (line 291): the runtime record's stdout write deleted. The first-pushed
   run recorded another law for it; the base control check is what makes
   `preview refusal` reject it.
