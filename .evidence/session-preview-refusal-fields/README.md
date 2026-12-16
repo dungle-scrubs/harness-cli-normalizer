@@ -395,7 +395,8 @@ both orders at launch, in the argv preview and in the runtime preview
 with and without a valid resume ID. All exited 2 without starting Codex
 or calling the Cursor SDK. Each group agreed after the fix. The max steps
 row retains its separate regression. These comparisons cover static flag
-support. With `--skills none` the previews name `agent` on both harnesses.
+support. At this revision both previews reported `agent` for `--skills none`.
+The later Cursor decision below supersedes that result.
 In the empty fixture registry launch instead reports `invalid-option-value`
 for `skills` in both orders. The oracle tests only preview behavior there.
 
@@ -522,3 +523,23 @@ with an unknown key in either the user or project file returns
 the preview must refuse the agent before reading either file. The same
 four tests failed at b09d74c and passed at 8e668d3. These are ordinary CLI
 regressions outside the configuration-free oracle.
+
+## Cursor skill selection before agent
+
+At 0a89cd7, a fake Cursor SDK and a registry containing the directory
+`sample` reproduced the mismatch. With `--agent helper --skills sample`,
+launch refused `skills` and the argv preview refused `agent`. Neither called
+the SDK. Both refused `agent` for `--skills=`.
+
+The maintainer approved a static check in both plain previews. Cursor
+refuses nonempty selections before agent, even for an unknown name.
+Launch still checks the registry and can return `invalid-option-value`
+instead. Codex supports selection and still refuses the agent.
+
+The new grid adds 52 histories per harness across views, argument orders
+and fresh or resumed sessions. It covers blank and comma-separated lists,
+a named skill, and overlaps with discovery, native arguments and provider.
+The native tail stays last. Of 2,057 preview checks, 28 failed before
+the fix and all passed afterward. The 1,669 refusal histories include
+657 on Codex and 662 on Cursor. Combined flags now cover 1,420 histories
+and generic options cover 1,514. Field comparisons are unchanged.

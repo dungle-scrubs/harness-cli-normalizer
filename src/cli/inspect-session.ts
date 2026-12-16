@@ -340,6 +340,10 @@ export async function inspectSessionRuntime(
       sessionId,
       isResume,
       agent: rejectedAgent,
+      previewSkillNames:
+        rejectedAgent !== undefined && typeof values.skills === "string"
+          ? values.skills
+          : undefined,
       model: typeof values.model === "string" ? values.model : undefined,
       effort: typeof values.effort === "string" ? values.effort : undefined,
       provider: typeof values.provider === "string" ? values.provider : undefined,

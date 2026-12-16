@@ -97,8 +97,9 @@
  * lead only where the session lacks an approval channel. After the nine
  * shared guards, unsupported prompts and discovery switches precede --agent
  * on Codex and Cursor. Agent wins against valid timeout, max steps and the Codex
- * replacement prompt. The --skills none pair checks preview behavior only.
- * Launch can reject the unknown skill first. Without a static refusal the
+ * replacement prompt. With --agent, Cursor refuses a nonempty skill
+ * list before agent and Codex names agent. Empty lists leave agent first.
+ * Launch can reject an unknown skill first. Without a static refusal the
  * preview uses argument order. Closed argv keeps argument order for agent
  * and max steps. The preview checks no skill names or installed extensions.
  * Combining either view and --native-approvals with --context, --models or
@@ -672,6 +673,7 @@ function expectedFields({
   const shared = launchPriority.find(includes);
   if (shared) return fieldsOf(shared);
   if (includes("--agent") && (harness === "cursor" || harness === "codex")) {
+    if (harness === "cursor" && includes("--skills")) return fieldsOf("--skills");
     return fieldsOf("--agent");
   }
   return fieldsOf(option);
@@ -756,6 +758,13 @@ function agentRefusal(harness: string, flags: readonly string[]): RefusalFields 
   for (const facet of ["no-instruction-files", "no-extensions", "no-skills"] as const) {
     if (has(`--${facet}`)) return refusalFields[facet];
   }
+  if (
+    harness === "cursor" &&
+    value("--skills")
+      ?.split(",")
+      .some((name) => name.trim())
+  )
+    return fieldsOf("--skills");
   if (value("--model") === "unknown") return { issue: "unknown-model" };
   if (value("--effort") === "invalid") return { issue: "unknown-effort", option: "effort" };
   if (has("--provider")) return unsupported("provider");
@@ -791,6 +800,13 @@ function staticAgentCases(): FieldCase[] {
       ["--autonomy"],
       ["--no-autonomy"],
       ["--access", "read"],
+      ["--skills", "sample"],
+      ["--skills="],
+      ["--skills", " , , "],
+      ["--skills", " , sample, "],
+      ["--skills", "sample", "--no-skills"],
+      ["--skills", "sample", "--", "--native-flag"],
+      ["--skills", "sample", "--provider", "sample"],
       ["--provider", "sample"],
       ["--context-window", "100000"],
       ["--setting-sources", "user"],
@@ -909,11 +925,11 @@ oracleProperty({
   owns: ["src/cli/inspect.ts#inspect", "src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; plain Codex and Cursor previews with --agent honor all static launch refusals before agent, including native tails, permissions, prompts, discovery and turn options. The tested plain pairs follow static launch checks (native approvals first only without an approval channel, unsupported session prompts and discovery facets before agent on Codex and Cursor, agent before a valid timeout and accepted prompts). Closed argv keeps argument order for agent and max steps. The skills none pair checks preview flag support only, since launch rejects unknown names separately. Without a static refusal the preview uses argument order. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; both views refuse --sandbox, --write, --no-write, --shell, --no-shell, --isolation, --resume-last, --env and --native-settings-fingerprint with issue invalid-option-value and the option's name, as the launch refuses them, and --skills, --agent, --native-approvals, --max-steps, --extension, --stall and --prompt-file with issue unsupported-option and the option's name; plain Codex and Cursor previews with --agent honor all static launch refusals before agent, including native tails, permissions, prompts, discovery and turn options. The tested plain pairs follow static launch checks (native approvals first only without an approval channel, unsupported session prompts and discovery facets before agent on Codex and Cursor, agent before a valid timeout and accepted prompts). Closed argv keeps argument order for agent and max steps. With agent, Cursor refuses any nonempty skill selection before agent, after discovery and before provider. Empty selections and Codex leave agent first. Previews never resolve names, so launch can reject an unknown name separately. Without a static refusal the preview uses argument order. Conflicting views with native approvals retain the unnamed invalid-option-value refusal and preflight evidence. Each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including all static refusals before named agents on plain Codex and Cursor previews, and preserving closed behavior. A launch takes --skills (a registered or empty selection), so by the same decision it is refused as unsupported-option.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including all static refusals before named agents on plain Codex and Cursor previews, and preserving closed behavior. The maintainer also approved checking nonempty Cursor skill selections before agent without consulting the registry, including unknown names.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Only the agent and max steps argv pair covers closed mode. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Only the agent and max steps argv pair covers closed mode. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Skill inputs include empty, comma-separated and named selections. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,

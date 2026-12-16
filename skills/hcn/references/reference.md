@@ -748,9 +748,13 @@ discovery flags can also change the result.
   launch, so both previews name `agent`.
 
 Other unsupported flags follow argument order when no static check applies.
-For `--skills none` with `--agent` on Codex and Cursor, the previews name
-`agent` without consulting a registry. Launch can reject an unknown skill
-first. With `--closed`, the argv preview keeps argument order for `--agent`
+With `--agent` and `--skills`, both plain Cursor previews report
+`unsupported-option` for `skills` if the list contains any nonblank name,
+including `none`. An empty list (only commas or whitespace) leaves `agent`
+first. Codex reports `agent` for either list. Neither preview looks up
+skill names. Launch can reject an unknown name as `invalid-option-value`.
+
+With `--closed`, the argv preview keeps argument order for `--agent`
 and `--max-steps`. The runtime preview rejects `--closed` itself.
 
 In a plain session preview without `--closed`,

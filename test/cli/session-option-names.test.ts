@@ -365,3 +365,30 @@ for (const scope of ["user", "project"]) {
     });
   }
 }
+
+for (const view of ["--argv", "--runtime"]) {
+  test(`Cursor ${view} checks skill support independently of registration`, () => {
+    const fixture = {
+      binaries: [],
+      env: { HCN_SKILLS_ROOT: "./registry" },
+      setup(root: string) {
+        const dir = join(root, "registry", "sample");
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "SKILL.md"), "# Sample");
+      },
+    };
+    for (const name of ["sample", "missing", " , "]) {
+      const result = runCliFixture(
+        process.execPath,
+        previewArgs("cursor", ["--agent", "helper", "--skills", name], view),
+        fixture,
+      );
+      expect(result.status, result.stderr).toBe(2);
+      expect(fieldsOf(result.stdout)).toEqual({
+        kind: "failure",
+        issue: "unsupported-option",
+        option: name === " , " ? "agent" : "skills",
+      });
+    }
+  });
+}
