@@ -305,6 +305,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     cwdSlug: "verbatim",
     rootEnv: [{ name: "CODEX_HOME", suffix: "sessions" }],
     defaultRoot: "{home}/.codex/sessions",
+    // One rollout file per thread, `.jsonl.zst` when compressed; an empty
+    // directory named for an id is no thread (issue #588).
+    sessionFile: /^rollout-.*-([0-9a-f-]{36})\.jsonl(\.zst)?$/i,
   },
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live

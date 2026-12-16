@@ -1,3 +1,4 @@
+import { codexCli } from "../../knowledge/codex.js";
 import type { HarnessName } from "../../knowledge/descriptor.js";
 import { UUID_SHAPE } from "../../knowledge/descriptor.js";
 import type { SessionMode } from "../../knowledge/transcript/listing.js";
@@ -219,11 +220,10 @@ function claudeMode(entrypoint: string | null): SessionMode {
   return entrypoint?.startsWith("sdk") ? "headless" : "unknown";
 }
 
-/** The name a codex rollout file carries: `rollout-<anything>-<uuid>.jsonl`
- * (`.jsonl.zst` when compressed), the uuid as its own trailing group.
- * Exported for the resume guard, which reads the same store layout to
- * decide whether a thread for an id exists (issue #588). */
-export const CODEX_ROLLOUT = /^rollout-.*-([0-9a-f-]{36})\.jsonl(\.zst)?$/i;
+/** The name a codex rollout file carries, as the codex descriptor's store
+ * declares it: `rollout-<anything>-<uuid>.jsonl` (`.jsonl.zst` when
+ * compressed), the uuid as its group. */
+const CODEX_ROLLOUT = codexCli.store.sessionFile as RegExp;
 
 /**
  * Codex files one rollout per thread under a dated directory. Its first record

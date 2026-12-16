@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { mergeEnvironment } from "../execution/environment.js";
 import { resolveStoreRoot } from "../execution/store-root.js";
 import { storePath } from "../interpretation/store.js";
-import { CODEX_ROLLOUT } from "../interpretation/transcript/listings.js";
 import type { HarnessDescriptor } from "../knowledge/descriptor.js";
 
 export { resolveStoreRoot };
@@ -86,19 +85,19 @@ export const resumeStore = (
  * turn a pre-spawn check into a crawl. */
 const MAX_STORE_DEPTH = 4;
 
-/** Issue #588: codex files one rollout FILE per thread, named by
- * CODEX_ROLLOUT (the transcript listing's own pattern), so only a regular
- * file shaped that way and carrying the id names a session - an empty
- * directory named for the id is not a thread. Every other directory-shaped
- * store is satisfied by an entry whose name carries the id (pi's
- * timestamped files, muse's per-session directories). */
+/** Issue #588: a store that declares its session file (codex: one rollout
+ * file per thread) is satisfied only by a regular file of that shape for
+ * the id, so an empty directory named for the id is no thread. Every other
+ * directory-shaped store is satisfied by an entry whose name carries the id
+ * (pi's timestamped files, muse's per-session directories). */
 const entryNamesSession = (
   h: HarnessDescriptor,
   name: string,
   isFile: boolean,
   sessionId: string,
 ): boolean => {
-  if (h.name === "codex") return isFile && CODEX_ROLLOUT.exec(name)?.[1] === sessionId;
+  const shape = h.store.sessionFile;
+  if (shape !== undefined) return isFile && shape.exec(name)?.[1] === sessionId;
   return name.includes(sessionId);
 };
 
