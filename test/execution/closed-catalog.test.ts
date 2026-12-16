@@ -71,6 +71,16 @@ describe("captureClosedCatalog", () => {
     expect(signal.sent.map((s) => s.sig)).toEqual(["SIGTERM"]);
   });
 
+  test("output exactly at the size cap is accepted (issue #589)", async () => {
+    const { proc, signal, deps } = setup();
+    const pending = captureClosedCatalog(codexCli, SOURCE, { ...OPTS, maxBytes: 8 }, deps);
+    proc.emitChunk("01234567");
+    proc.exit(0);
+    const captured = await pending;
+    expect(captured).toEqual({ ok: true, printed: "01234567" });
+    expect(signal.sent).toEqual([]);
+  });
+
   test("one byte past the size cap stops the child and fails as too-large (issue #589)", async () => {
     const { proc, signal, deps } = setup();
     const pending = captureClosedCatalog(codexCli, SOURCE, { ...OPTS, maxBytes: 8 }, deps);
