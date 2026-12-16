@@ -78,13 +78,15 @@
  * (docs/reference.md, the session preview paragraph, which lists the extras
  * each harness's session accepts). The refusal belongs to the option: the same
  * preview without it is valid, so a preview that refuses for another reason does
- * not pass. The same day, for issue #602: for every session harness and every
- * option its launch refuses, the session argv preview refuses with the same
- * issue, option and facet as the launch; and a session runtime inspection that
- * refuses an option the launch accepts (--timeout, the system prompts, the
- * discovery flags) names it the same way, issue unsupported-option and the
- * option's canonical name, while a native tail stays unsupported-passthrough.
- * A caller branches on those fields, not on the message.
+ * not pass. The same day, for issue #602: for every session harness, the
+ * session argv preview refuses each of the system prompts, --no-skills,
+ * --no-extensions, --no-instruction-files and a native tail that its launch
+ * refuses with the same issue, option and facet as the launch; and the session
+ * runtime inspection refuses --timeout and those five options with issue
+ * unsupported-option and the option's canonical name, and a native tail with
+ * unsupported-passthrough. A caller branches on those fields, not on the
+ * message. Other refused options still refuse without the launch's option
+ * (issue #607).
  *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
@@ -108,8 +110,9 @@
  * harness's session does not accept, runs the preview with and without it, and
  * expects the base to pass and the extra to refuse; its runtime rows empty PATH
  * so the version probe spawns nothing. The refusal-field grid adds the six
- * extras to the runtime rows and reads the refusal's issue, option and facet
- * against one table: the launch's refusal of each extra. The memory observation reads a config
+ * extras to the runtime rows and reads each refusal's exit status, record kinds
+ * and issue, option and facet against one table: the launch's refusal of each
+ * extra. The memory observation reads a config
  * override in each spelling Codex takes (-c, --config, attached or not).
  *
  * This tests plain argv previews with synthetic text and no user or project
@@ -555,29 +558,39 @@ const fieldCases: RefusalCase[] = [
 const fieldIndex = (view: RefusalCase["view"], harness: string, option: string) =>
   fieldCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
 
-// The refusal's own fields, read from the failure line; a reply that is not a
-// failure record reads as kind null, so an accepted extra cannot pass.
-function fieldsOf(reply: Reply) {
-  const [first] = reply.lines as Record<string, unknown>[];
-  const field = (key: string) => (typeof first?.[key] === "string" ? first[key] : null);
+// The refusal as a caller reads it: the exit status, each record's kind and
+// the failure line's issue, option and facet. A field the line leaves out reads
+// as "absent", so a stray null or number cannot pass for a missing field, and a
+// reply that is not a failure record reads as kind null.
+function refusalRecord(reply: Reply) {
+  const record = (line: unknown) =>
+    line !== null && typeof line === "object" && !Array.isArray(line)
+      ? (line as Record<string, unknown>)
+      : undefined;
+  const first = record(reply.lines[0]);
+  const field = (key: string) =>
+    first !== undefined && Object.hasOwn(first, key) ? first[key] : "absent";
   return {
-    kind: field("kind"),
+    status: reply.status,
+    kinds: reply.lines.map((line) => record(line)?.kind ?? null),
     issue: field("issue"),
     option: field("option"),
     facet: field("facet"),
+    crashed: reply.error !== undefined,
   };
 }
+type RefusalRecord = ReturnType<typeof refusalRecord>;
 
 oracleProperty({
   id: "session-preview-refusal-fields",
   owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
   law: {
     statement:
-      "For every session harness and every option its launch refuses, the session argv preview refuses with the same issue, option and facet as the launch; a session runtime inspection refuses an option the launch accepts (--timeout, the system prompts, the discovery flags) with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough.",
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; each refusal exits 2 with a failure then done.",
     authority:
-      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: every session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name.",
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail; other options the session preview refuses are issue #607.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, no user configuration. --env, several refused options at once and options outside the six extras are outside it. The check reads issue, option and facet on the failure line; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, no user configuration. Other refused options (--isolation, --agent, --env and the rest) still refuse without the launch's option (issue #607), and several refused options at once are outside the grid. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,
@@ -589,14 +602,23 @@ oracleProperty({
     ...(view === "--runtime" ? [option === "timeout" ? "runtime timeout" : "runtime extra"] : []),
     ...(option === "native tail" ? ["native tail"] : []),
   ],
+  // A refusal exits 2 with a failure then done (docs/reference.md, Refusals);
+  // the fields come from the table, and a field it does not name is absent.
   model: ({ option }) => {
-    const { issue, option: name = null, facet = null } = refusalFields[option as Extra | "timeout"];
-    return { kind: "failure", issue, option: name, facet };
+    const fields = refusalFields[option as Extra | "timeout"];
+    return {
+      status: 2,
+      kinds: ["failure", "done"],
+      issue: fields.issue,
+      option: fields.option ?? "absent",
+      facet: fields.facet ?? "absent",
+      crashed: false,
+    };
   },
   driver: async ({ view, harness, base, added }, observe) => {
     observe(
       "refusal",
-      fieldsOf(
+      refusalRecord(
         await withoutSpawn(view, () => preview({ harness, args: [...base, ...added], view })),
       ),
     );
@@ -609,8 +631,8 @@ oracleProperty({
       law: "refusal fields",
       history: { enumerated: fieldIndex("--argv", "cursor", "no-skills") },
       corrupt: (trace) => {
-        const value = trace[0]?.value as ReturnType<typeof fieldsOf>;
-        return [{ checkpoint: "refusal", value: { ...value, option: null, facet: null } }];
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: "absent", facet: "absent" } }];
       },
     },
     {
@@ -618,7 +640,7 @@ oracleProperty({
       law: "refusal fields",
       history: { enumerated: fieldIndex("--argv", "codex", "no-extensions") },
       corrupt: (trace) => {
-        const value = trace[0]?.value as ReturnType<typeof fieldsOf>;
+        const value = trace[0]?.value as RefusalRecord;
         return [{ checkpoint: "refusal", value: { ...value, facet: "skills" } }];
       },
     },
@@ -627,7 +649,7 @@ oracleProperty({
       law: "refusal fields",
       history: { enumerated: fieldIndex("--runtime", "claude", "timeout") },
       corrupt: (trace) => {
-        const value = trace[0]?.value as ReturnType<typeof fieldsOf>;
+        const value = trace[0]?.value as RefusalRecord;
         return [{ checkpoint: "refusal", value: { ...value, issue: "invalid-option-value" } }];
       },
     },
@@ -636,8 +658,26 @@ oracleProperty({
       law: "refusal fields",
       history: { enumerated: fieldIndex("--argv", "cursor", "native tail") },
       corrupt: (trace) => {
-        const value = trace[0]?.value as ReturnType<typeof fieldsOf>;
-        return [{ checkpoint: "refusal", value: { ...value, option: "passthrough" } }];
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: 42 } }];
+      },
+    },
+    {
+      name: "a native tail refusal with a null facet",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "codex", "native tail") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, facet: null } }];
+      },
+    },
+    {
+      name: "a runtime refusal with the right fields that exits 0 and never ends",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "pi", "system-prompt") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, status: 0, kinds: ["failure"] } }];
       },
     },
     {
@@ -645,7 +685,17 @@ oracleProperty({
       law: "refusal fields",
       history: { enumerated: fieldIndex("--runtime", "pi", "system-prompt") },
       corrupt: () => [
-        { checkpoint: "refusal", value: { kind: null, issue: null, option: null, facet: null } },
+        {
+          checkpoint: "refusal",
+          value: {
+            status: 0,
+            kinds: [null],
+            issue: "absent",
+            option: "absent",
+            facet: "absent",
+            crashed: false,
+          },
+        },
       ],
     },
   ],

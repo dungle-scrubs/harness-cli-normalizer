@@ -173,8 +173,9 @@ baseline failed 4 of 370 preview tests, exactly `cursor --runtime --timeout 5`
 and `0` and `antigravity --runtime --timeout 5` and `0`. The replay it printed
 fails under `preview refusal` at checkpoint `exit`: the base without
 `--timeout` refused memory, so it was not a runtime record. The run was then
-stopped by its recorded PID, so it establishes the baseline failure only, no
-mutant results.
+stopped by its recorded PID during the mutation phase, so it establishes the
+baseline failure only; its partial mutant lines are not used (correction from
+the #606 review, which found the log continues past the baseline).
 
 GREEN after the change: all three oracle files pass at baseline (preview 370
 tests), 0 nondeterministic. Gap check: 2170 gaps (2173 in the base-control run

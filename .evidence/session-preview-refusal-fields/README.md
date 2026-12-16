@@ -7,14 +7,20 @@ through it the module table `ARGV_ONLY_OPTIONS`.
 
 ## Law and authority
 
-For every session harness and every option its launch refuses, the session
-argv preview refuses with the same issue, option and facet as the launch; a
-session runtime inspection refuses an option the launch accepts (`--timeout`,
-the system prompts, the discovery flags) with issue `unsupported-option` and
+For every session harness, the session argv preview refuses each of
+`--system-prompt`, `--append-system-prompt`, `--no-skills`, `--no-extensions`,
+`--no-instruction-files` and a native tail that its launch refuses with the
+same issue, option and facet as the launch; the session runtime inspection
+refuses `--timeout` and those five options with issue `unsupported-option` and
 the option's canonical name, and a native tail with issue
-`unsupported-passthrough`. Decision by Kevin Frilot (GitHub dungle-scrubs),
-2026-12-16, issue #602: both halves were approved as stated, the runtime shape
-chosen over keeping `invalid-option-value` with an added option field.
+`unsupported-passthrough`; each refusal exits 2 with a failure then done.
+Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: both
+halves approved, the runtime shape chosen over keeping `invalid-option-value`
+with an added option field. The first review found the approved wording ("every
+option its launch refuses") wider than the fix: other refused options, such as
+claude `--isolation` (launch option `isolation`) and cursor `--agent` (launch
+`unsupported-option`, option `agent`), still refuse without the option. The
+same day the law was narrowed to the six options; the rest is issue #607.
 
 ## Probe (main a876c7a, `node dist/cli.js`, PATH at a missing directory)
 
@@ -63,14 +69,23 @@ inspection. Neither the harness nor the view enters it: the launch refuses an
 extra in the same vocabulary on every session harness without it, and the
 runtime inspection uses the launch's names. The table rows for the extras are
 the launch's refusals as probed above, which the law names as the authority.
-The driver reads `kind`, `issue`, `option` and `facet` from the reply's first
-line; the check compares the four. Exit status, the failure-then-done pair and
-the base control stay with `preview refusal`.
+The driver records the exit status, each record's kind, whether the run
+crashed, and the failure line's `issue`, `option` and `facet`, where a field the
+line leaves out reads as `absent`, so a stray null or number cannot pass for a
+missing field. The check compares all of them: on the 30 runtime-extra rows,
+which `preview refusal` does not run, this law is the one that checks the exit
+status and the failure-then-done pair. The base control stays with `preview
+refusal`.
 
 Calibrations, each rejected under `refusal fields`: a cursor refusal that names
 no option; a discovery refusal with the wrong facet; a runtime timeout refusal
-with the bad-value issue; a native tail refusal that names an option; an
-accepted extra (no failure line).
+with the bad-value issue; a native tail refusal whose option is the number 42; a
+runtime native tail refusal with a null facet; a runtime refusal with the right
+fields that exits 0 and has no done record; an accepted extra (no failure line).
+The first version of the check read only the first line's four fields; the
+review showed a refusal with the right first line, status 0 and no done would
+pass it, and the last two field calibrations and the exit-0 one were added for
+that (#606 review).
 
 ## RED and GREEN
 
@@ -79,11 +94,16 @@ baseline failed 57 of 436 preview tests. The 53 histories the probe predicted
 fail under `refusal fields` at checkpoint `refusal`: codex's argv native tail,
 cursor's and antigravity's six argv extras, and all 40 runtime rows. The other
 4 are the calibrations bound to those histories, which need a history that
-passes clean. The run was stopped by its recorded PID after the baseline, so
-it holds no mutant results.
+passes clean. The run was stopped by its recorded PID during the mutation
+phase, so it establishes the baseline failure only; its partial mutant lines
+are not used.
 
 GREEN after the change: all three oracle files pass at baseline (preview 436
-tests), 0 nondeterministic. Gap check: 2155 gaps (2170 at main a876c7a).
+tests), 0 nondeterministic. Gap check: 2155 gaps (2170 at main a876c7a). After
+the review strengthened the check (status, record kinds, field presence, two
+more calibrations), the gap check ran again on the same production: preview
+438 tests pass, 0 nondeterministic, 2155 gaps, and no mutant changed outcome
+between the two runs.
 
 ## Mutants
 
@@ -108,11 +128,23 @@ issue"), `option` ("names no option", "names an option"), `facet` ("wrong
 facet"). Adjacent form: drive the launch beside the preview and compare the two
 refusals directly, which needs the session launch in the driver.
 
+## Other effects of the change
+
+A native tail now reaches the launch's argv builder on every harness the
+session argv preview runs for. On muse and opencode, which have no session
+mode, `inspect <h> --argv --mode headless-session -- --native` now refuses with
+`no-session-mode`, as `hcn session <h>` does, where it refused with
+`invalid-option-value` before. Several refused options at once keep each view's
+precedence: the argv preview matched its launch in the review's combined probes,
+and the runtime inspection names the first unsupported option, so `--env K=V
+--timeout 5` gives the unnamed refusal (issue #607).
+
 ## Limits
 
 The single-extra grid of `preview refusal` plus the six extras on the runtime
-inspection, no user configuration. `--env`, several refused options at once and
-options outside the six extras are outside it; an unsupported option outside
-the table still refuses with `invalid-option-value` and no option. The check
+inspection, no user configuration. Other refused options (`--isolation`,
+`--agent`, `--env` and the rest) still refuse with `invalid-option-value` and no
+option (issue #607), and several refused options at once are outside the
+grid. The check
 reads issue, option and facet; `supportedBy`, `hint` and the message wording
 are outside this law.
