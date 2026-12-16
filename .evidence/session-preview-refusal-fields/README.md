@@ -616,3 +616,20 @@ an empty value and 10001. A calibration rejects imposing a 10000 ceiling
 on the preview parser. All 2,656 focused checks passed on unchanged
 production. The 244 histories bring the total to 2,267, including 838 on
 Codex and 875 on Cursor. Combined and generic counts are 1,736 and 2,112.
+
+### Flag-like prompt text and malformed agent options
+
+For 25 synthetic inputs per harness with a named agent, Codex and Cursor
+launch and both plain previews agreed on the refusal issue and option.
+The CLI consumed `--native-approvals` as the text after `--prompt`.
+A nonfinite max step count preceded the agent on both harnesses.
+Codex rejected an empty replacement prompt as an invalid value, while
+Cursor rejected the unsupported option.
+
+The previous model failed 280 of 3,088 checks with the additional
+histories. It now separates prompt text from flags, shares the numeric
+boundary between both max step grids and distinguishes unsupported
+options from invalid values on the fixture inputs. All 3,088 focused
+checks passed without a production change. The 432 new histories bring
+the total to 2,699, including 1,054 on Codex and 1,091 on Cursor.
+Combined and generic counts are 2,168 and 2,544.

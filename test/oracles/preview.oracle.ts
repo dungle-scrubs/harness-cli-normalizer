@@ -654,7 +654,14 @@ const refusalCombinations: FieldCase[] = timeoutHarnesses.flatMap((harness) =>
 // in the same token. Repeated scalar options use the last supplied value.
 function previewInputs(flags: readonly string[]) {
   const boundary = flags.indexOf("--");
-  const options = boundary < 0 ? flags : flags.slice(0, boundary);
+  const beforeTail = boundary < 0 ? flags : flags.slice(0, boundary);
+  const options: string[] = [];
+  for (let index = 0; index < beforeTail.length; index++) {
+    const token = beforeTail[index] as string;
+    // A detached prompt consumes its text even when it looks like a flag.
+    if (token === "--prompt") index++;
+    else options.push(token);
+  }
   const indexOf = (key: string) =>
     options.findLastIndex((flag) => flag === key || flag.startsWith(`${key}=`));
   const value = (key: string) => {
@@ -667,6 +674,10 @@ function previewInputs(flags: readonly string[]) {
     value,
     tail: boundary >= 0 && boundary + 1 < flags.length,
   };
+}
+
+function malformedMaxSteps(raw: string | undefined): boolean {
+  return raw !== undefined && !(Math.abs(Number(raw)) <= Number.MAX_VALUE);
 }
 
 function expectedFields({
@@ -682,8 +693,7 @@ function expectedFields({
   if (conflict) return { issue: "invalid-option-value" };
   if (base.includes("--closed")) return fieldsOf(option);
   const first: RefusalFields =
-    option === "--max-steps" &&
-    ["bad", "Infinity", "1e999"].includes(previewInputs(added).value(option) ?? "")
+    option === "--max-steps" && malformedMaxSteps(previewInputs(added).value(option))
       ? { issue: "invalid-option-value", option: "maxSteps" }
       : fieldsOf(option);
   if (!second) return first;
@@ -762,32 +772,50 @@ function agentRefusal(harness: string, flags: readonly string[]): RefusalFields 
   const shared = launchPriority.find(has);
   if (shared) return fieldsOf(shared);
   if (has("--resume") && has("--session-id")) return { issue: "mutually-exclusive-options" };
-  if (value("--resume") === "bad" || value("--session-id") === "bad")
+  const identity = value("--resume") ?? value("--session-id");
+  if (
+    identity !== undefined &&
+    identity !== id &&
+    !(harness === "cursor" && identity === `agent-${id}`)
+  )
     return { issue: "invalid-option-value" };
-  for (const [flag, option] of [
-    ["--questions", "questions"],
-    ["--timeout", "timeout"],
-    ["--max-steps", "maxSteps"],
-  ] as const) {
-    if (value(flag) === "bad") return { issue: "invalid-option-value", option };
-  }
+  const invalid = (option: string): RefusalFields => ({ issue: "invalid-option-value", option });
+  const questions = value("--questions");
+  if (questions !== undefined && !["ask", "assume", "none"].includes(questions))
+    return invalid("questions");
+  const seconds = Number(value("--timeout"));
+  if (has("--timeout") && !(seconds >= 0 && seconds % 1 === 0)) return invalid("timeout");
+  if (malformedMaxSteps(value("--max-steps"))) return invalid("maxSteps");
   if (harness === "cursor" && (value("--session-id") === id || value("--resume") === id))
     return { issue: "invalid-option-value" };
   if (has("--setting-sources") && harness === "codex") return unsupported("settingSources");
+  if (
+    value("--setting-sources")
+      ?.split(",")
+      .some((source) => !["user", "project"].includes(source.trim()))
+  )
+    return invalid("settingSources");
   if (tail) return refusalFields["native tail"];
   if (has("--tools")) return unsupported("tools");
   if (has("--exclude-tools")) return unsupported("excludeTools");
   if (has("--no-tools")) return unsupported("discovery.tools");
   if (has("--autonomy") || has("--no-autonomy")) return unsupported("autonomy");
   if (has("--access")) return unsupported("access");
+  if (harness === "cursor" && has("--system-prompt")) return unsupported("systemPrompt");
+  if (has("--append-system-prompt")) return unsupported("appendSystemPrompt");
   for (const facet of ["no-instruction-files", "no-extensions", "no-skills"] as const) {
     if (has(`--${facet}`)) return refusalFields[facet];
   }
+  if (value("--system-prompt")?.trim() === "") return invalid("systemPrompt");
   if (harness === "cursor" && /[^,\s]/.test(value("--skills") ?? "")) return fieldsOf("--skills");
-  if (value("--model") === "unknown") return { issue: "unknown-model" };
-  if (value("--effort") === "invalid") return { issue: "unknown-effort", option: "effort" };
+  if (["unknown", ""].includes(value("--model") ?? "default")) return { issue: "unknown-model" };
+  if (["invalid", ""].includes(value("--effort") ?? "default"))
+    return { issue: "unknown-effort", option: "effort" };
   if (has("--provider")) return unsupported("provider");
   if (has("--context-window") && harness === "cursor") return unsupported("contextWindow");
+  const context = Number(value("--context-window"));
+  if (has("--context-window") && !(context >= 1 && context <= 272000 && context % 1 === 0))
+    return invalid("contextWindow");
   return fieldsOf("--agent");
 }
 
@@ -819,6 +847,33 @@ function staticAgentCases(): FieldCase[] {
       ["--autonomy"],
       ["--no-autonomy"],
       ["--access", "read"],
+      ["--max-steps=Infinity"],
+      ["--max-steps=1e999"],
+      ["--max-steps=1.5"],
+      ["--max-steps=0"],
+      ["--max-steps=10001"],
+      ["--system-prompt="],
+      ["--system-prompt= "],
+      ["--append-system-prompt="],
+      ["--system-prompt=hi", "--append-system-prompt=bye"],
+      ["--prompt", "--native-approvals"],
+      ["--prompt=--native-approvals"],
+      ["--prompt", "--env"],
+      ["--prompt", "--no-skills"],
+      ["--prompt", "--timeout=bad"],
+      ["--timeout=Infinity"],
+      ["--timeout=-1"],
+      ["--timeout=0.5"],
+      ["--questions="],
+      ["--setting-sources=bogus"],
+      ["--setting-sources="],
+      ["--effort="],
+      ["--model="],
+      ["--provider="],
+      ["--context-window=bad"],
+      ["--access=bad"],
+      ["--tools="],
+      ["--exclude-tools="],
       ["--skills", "sample"],
       ["--skills="],
       ["--skills=sample"],
@@ -1030,7 +1085,7 @@ oracleProperty({
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail. Decision by Kevin Frilot, 2026-12-16, issue #607: every other option the session preview refuses names itself, with the launch's issue and option where the launch refuses it and unsupported-option and the name where some launch takes it; RefusalOption gains env, stall and promptFile. Decision for #611 on the same date extends the law to combined flags and conflicting views, including all static refusals before named agents on plain Codex and Cursor previews, and preserving closed behavior. The maintainer also approved checking nonempty Cursor skill selections before agent without consulting the registry, including unknown names. The maintainer approved matching launch for malformed max steps when selected on both plain views of all five session harnesses.",
     limits:
-      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Closed controls cover the agent and max steps argv pair and malformed max steps on Codex and Cursor. Plain max steps cases cover bad, Infinity, overflow, empty, negative, zero, fractions, 1, 10000, 10001 and priority against env and stall. Joined ID aliases and HCN-looking native arguments check the option boundary. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Skill inputs include empty, comma-separated, joined and repeated selections. Identity cases distinguish conflicting aliases and malformed IDs before controls from bare Cursor UUIDs after controls. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, plus the sixteen spellings of issue #607 on both views of each session harness, one synthetic value each, no user configuration. Closed controls cover the agent and max steps argv pair and malformed max steps on Codex and Cursor. Plain max steps cases cover bad, Infinity, overflow, empty, negative, zero, fractions, 1, 10000, 10001 and priority against env and stall. Joined ID aliases, flag-like prompt text and HCN-looking native arguments check the option boundary. Agent controls include empty prompts, invalid setting sources, nonfinite max steps, fractional timeouts and empty model or effort values. Only the fixture UUID and its SDK spelling model valid identities. Agent cases include every pair of permission dimensions in both orders, setting sources, a synthetic unknown model, and malformed questions, timeout, max steps and effort. Invalid questions precede invalid timeout, which precedes invalid max steps. Skill inputs include empty, comma-separated, joined and repeated selections. Identity cases distinguish conflicting aliases and malformed IDs before controls from bare Cursor UUIDs after controls. Registry checks and live services are outside the grid. Combined cases cover selected pairs in both orders and both views, plus each view with --native-approvals and one of --capabilities, --models or --context. Only these conflicts check nativeApproval. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
   },
   histories: {
     enumerated: fieldCases,
