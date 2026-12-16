@@ -248,3 +248,60 @@ results. Of 2,934 mutations, 2,152 remained gaps. Comparing keys with
 508ecca, no prior kill was lost. Nine more mutations failed the oracle,
 including all six above, the two in the inspection gate and one in
 `refuse.ts`. This check covers the selected pairs, not every combination.
+
+### Checklist for the refusal fields extension at 99bd1a9 (ORC-012)
+
+This record covers the enumerated histories in `test/oracles/preview.oracle.ts`.
+Run `pnpm test:oracles` to reproduce the checks. The order of the production
+fix and the skills replay remains a process exception as described above.
+
+- ORC-001 and ORC-003. The opening law, property and model now agree on
+  the two classes of option. The decisions for #602, #607 and #611 supply
+  the authority. The old opening wrongly put skills in the first class.
+  The correction came after the executable change.
+- ORC-002 and ORC-011. The model selects the first applicable entry in the
+  priority list. It imports no production ordering or descriptors. The CLI
+  test independently compares the first refusal from launch and preview
+  on reversed suffixes of the launch list. It projects issue and option,
+  skips the different terminal records and checks that launch never spawns.
+  The oracle checks preview termination separately. No claim covers repeated
+  occurrences of one flag or all possible subsets.
+- ORC-004. Both orders of env and fingerprint reconstruct the ordering
+  defect. Without reversed cases a first-argument rule can pass. Without
+  mode conflicts the parser can discard approval evidence. The grid retains
+  every prior case and adds 15 distinct pairs in both orders and three
+  conflict modes per view and harness. It excludes malformed values such
+  as a missing argument to `--env` by constructing complete flag groups.
+- ORC-005 and ORC-010. The driver awaits the source CLI dispatcher and
+  captures stdout and status before restoring the streams and exit code in
+  `finally`. The runtime wrapper restores PATH and removes its directory.
+  A dispatch or decode error sets the crash observation. The refusal check
+  compares status, all record kinds and the first record's fields, including
+  preflight evidence on conflicts. No shrinker runs on this finite grid.
+- ORC-006 and ORC-013. The two new calibrations trigger assertion failures
+  at the refusal checkpoint for argument order and missing preflight evidence.
+  With `--native-approvals --env A=1`, Claude reports env and Cursor reports
+  nativeApprovals. Giving approvals unconditional priority fails on Claude.
+  On Claude, adding `--models` to an argv preview with just native approvals
+  changes a named unsupported option to an unnamed preflight refusal.
+- ORC-007 and ORC-008 do not apply. The finite grid runs in full without
+  random generation. Each invocation stands alone with no model state.
+- ORC-009. The table maps CLI spellings to protocol names. Both write
+  polarities map to write, both shell polarities to shell. The two presence
+  tags distinguish an omitted field from an explicit null.
+- ORC-014. The claim ends at CLI validation. No native provider supplies
+  a premise about the refusal. The separate fake-peer test checks that an
+  accepted registered skill reaches a launch, without claiming native behavior.
+- ORC-015. The 549 enumerated refusal histories include 107 each on Claude
+  and Pi, 111 on Codex and 112 each on Cursor and Antigravity. Counting
+  the overlapping states in `reached` gives 490 generic options, 300 combined
+  flags, 30 mode conflicts, 30 runtime extras, 10 runtime timeouts and nine
+  native tails. The framework checks that each declared state is reached.
+- ORC-016. Every new case uses the existing property driver and check.
+  Standalone CLI tests remain in `test/cli/session-option-names.test.ts`.
+
+The timeout case in #607 mixes an older runtime option with the new grid.
+A separate built CLI probe used `inspect claude --json --mode headless-session
+--runtime --resume 11111111-1111-4111-8111-111111111111` with `--timeout 5`
+and `--env K=V` in both orders. Both gave `invalid-option-value` for `env`
+followed by done. This pair is outside the 15 enumerated pairs.

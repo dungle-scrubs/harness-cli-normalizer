@@ -729,9 +729,10 @@ with the option's name, and a native tail as `unsupported-passthrough` with no
 nine take priority in launch order. On Codex, Cursor and Antigravity,
 `--native-approvals` takes priority over all nine because the session has no
 approval channel. Otherwise, if none of the nine applies, the first unsupported
-flag in argument order wins. Combining `--native-approvals` and a session view
-with `--capabilities`, `--models` or `--context` preserves the unnamed
-`invalid-option-value` refusal with `nativeApproval` preflight evidence.
+flag in argument order wins. In a plain session preview without `--closed`,
+combining `--native-approvals` and either view with one of `--capabilities`,
+`--models` or `--context` preserves the unnamed `invalid-option-value` refusal
+with `nativeApproval` preflight evidence.
 
 Preview the effective session spawn without a model call:
 
