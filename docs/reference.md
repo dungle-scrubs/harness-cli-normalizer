@@ -1628,8 +1628,10 @@ discovery flags can also change the result.
 
 - Both harnesses refuse `--append-system-prompt`, `--no-skills`,
   `--no-extensions` and `--no-instruction-files` before `--agent`.
-- Cursor also refuses `--system-prompt` first. Codex accepts that flag at
-  launch, so both previews name `agent`.
+- Cursor also refuses `--system-prompt` first. Codex accepts valid
+  replacement text, so both previews report `agent`. With a blank
+  replacement such as `--system-prompt=`, Codex launch and both previews
+  report `invalid-option-value` for `systemPrompt` first.
 
 Other unsupported flags follow argument order when no static check applies.
 With `--agent` and `--skills`, both plain Cursor previews report
