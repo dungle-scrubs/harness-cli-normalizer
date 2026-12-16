@@ -410,7 +410,10 @@ ${DENIAL_COUNT_HELP}
   --no-memory               Disable persistent memory (DEFAULT; claude
                             spawns with CLAUDE_CODE_DISABLE_AUTO_MEMORY=1,
                             codex spawns app-server --disable memories,
-                            pi has no built-in memory)
+                            pi has no built-in memory). Cursor and
+                            antigravity have no memory switch: either
+                            memory flag, or a config memory value,
+                            refuses (exit 2)
   --system-prompt <text>    Replace the system prompt for the whole session
                             (claude, pi and codex). Claude also excludes
                             dynamic sections. Empty prompts refuse exit 2

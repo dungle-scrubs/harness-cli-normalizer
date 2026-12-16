@@ -456,8 +456,9 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // default (false - sessions spawn memory-off like bare runs). On a harness
   // without a memory switch (Cursor, Antigravity) only the profile default
   // falls back to native memory, reported as divergence; an explicit value
-  // from the flag or either config tier refuses here as the session previews
-  // refuse it (issue #604), before anything spawns.
+  // from the flag or either config tier refuses as the session previews
+  // refuse it (issue #604): after the argv check, as the preview orders
+  // them, and before anything spawns.
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
   const { memory, tier: memoryTier } = resolveSessionMemory(
@@ -465,17 +466,9 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     { user: userCfg, project: projectCfg },
     { closed: closed !== undefined },
   );
-  const memoryApplies = memoryTier !== "profile" || h.turnOptions.memory !== undefined;
-  let memoryEnv: Record<string, string> = {};
+  const memorySwitch = h.turnOptions.memory !== undefined;
+  const memoryApplies = memoryTier !== "profile" || memorySwitch;
   if (memoryApplies) {
-    try {
-      memoryEnv = buildTurnEnv(h, { memory }, "launch");
-    } catch (err) {
-      if (!(err instanceof ArgvRefusalError)) throw err;
-      const { refusalOf, refuse } = await import("./refuse.js");
-      refuse(refusalOf(err), jsonMode, "closed");
-      return;
-    }
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
   } else {
     process.stderr.write(
@@ -520,7 +513,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     // no --env, but the descriptor turn env still overlays the child), and
     // home comes from that same env.
     const guardEnv = effectiveGuardEnv(process.env, launchEnv.env, {
-      ...memoryEnv,
+      ...(memorySwitch ? buildTurnEnv(h, { memory }, "launch") : {}),
       ...(closed === undefined ? {} : closedSessionEnv(h, closed)),
     });
     const { path: storePath, exists } = checkResumeStore(h, {
@@ -663,8 +656,10 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     ...spawnOptions,
   };
   // Validate before extension probes, which themselves spawn a native process.
+  // The memory env check follows the argv check, as in the session preview.
   try {
     buildSessionArgv(h, sessionOptions);
+    if (memoryApplies) buildTurnEnv(h, { memory }, "launch");
   } catch (err) {
     if (!(err instanceof ArgvRefusalError)) throw err;
     const { refusalOf, refuse } = await import("./refuse.js");

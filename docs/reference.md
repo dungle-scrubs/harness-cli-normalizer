@@ -789,8 +789,11 @@ stopped rather than risking a silent hang).
 Sessions resolve the memory dimension at spawn - default off, same as
 runs (`--memory` / `--no-memory`, config `memory` in both tiers;
 claude spawns with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, codex spawns
-`codex app-server --disable memories`, pi has no built-in memory). The
-preview, a fresh launch and a resume carry the same switch. A resumed codex
+`codex app-server --disable memories`, pi has no built-in memory). Cursor
+and antigravity have no memory switch: with no memory value they run on
+their native memory and say so on stderr, and an explicit value refuses
+(issue #604). The preview, a fresh launch and a resume carry the same
+switch. A resumed codex
 thread replays the context it started with: memory off keeps a memory-off
 thread memory-off, but cannot remove a memory section that an earlier
 memory-on start already recorded. A codex resume (launch or preview) says
