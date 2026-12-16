@@ -17,10 +17,12 @@ import { stateDir } from "./state-dir.js";
  * its start line (issue #581): the closed launch refuses while hcn's state
  * directory overlaps the dedicated home, and a start line written before
  * that check would put `commands.jsonl` inside the home the refusal is
- * about to name. `run()` writes no start line for such an invocation;
- * `session` writes it once the closed checks (dedicated home, overlap,
- * host configuration) pass. A closed launch that refuses before that
- * point writes no ledger line at all. */
+ * about to name. `run()` defers the start line for such an invocation
+ * (`deferCommandRecord`); `session` writes it once the closed checks
+ * (dedicated home, overlaps, host configuration) pass
+ * (`beginDeferredCommandRecord`). A closed invocation that stops before
+ * that point, a parse refusal included, writes no ledger line at all.
+ * Programmatic dispatch defers nothing, so it stays ledger-free. */
 
 export const commandLedgerPath = (): string => join(stateDir(), "commands.jsonl");
 
@@ -29,6 +31,7 @@ interface Pending {
 }
 
 let pending: Pending | null = null;
+let deferred: Pending | null = null;
 let crashed: { message: string } | null = null;
 let exitHandlerInstalled = false;
 
@@ -47,6 +50,8 @@ const append = (entry: Record<string, unknown>): void => {
  * on signal-induced exits - never on SIGKILL, which is exactly the
  * start-without-end trace. */
 export const recordExit = (code: number): void => {
+  // The invocation is over: a start still deferred never gets written.
+  deferred = null;
   if (pending === null) return;
   append({
     at: new Date().toISOString(),
@@ -80,6 +85,20 @@ export const beginCommandRecord = (command: string | undefined): void => {
     pid: process.pid,
   });
   installExitHandlerOnce();
+};
+
+/** Hold this invocation's start line until `beginDeferredCommandRecord`;
+ * until then the exit handler writes nothing. */
+export const deferCommandRecord = (command: string): void => {
+  deferred = { command };
+};
+
+/** Write the start line `deferCommandRecord` held, if any. */
+export const beginDeferredCommandRecord = (): void => {
+  if (deferred === null) return;
+  const { command } = deferred;
+  deferred = null;
+  beginCommandRecord(command);
 };
 
 /** The crash tier marks the pending record before the process exits; the

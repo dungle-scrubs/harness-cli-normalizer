@@ -327,4 +327,28 @@ describe("issue #588: a path named for the id is not a codex session", () => {
       rmSync(home, { recursive: true, force: true });
     }
   });
+  test("a regular file where the sessions directory goes holds no session", () => {
+    const home = codexHome();
+    try {
+      writeFileSync(join(home, "sessions"), "");
+      expect(storeOf(home, sid)).toBe(false);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("issue #588: a store with no declared file shape keeps the name lookup", () => {
+  test("pi still counts an entry named for the id, even a dangling link", () => {
+    const flat = mkdtempSync(join(cliFixtureTmpdir(), "hcn-pi-dangling-"));
+    try {
+      symlinkSync(join(flat, "missing"), join(flat, `2026-09-27T00-00-00-000Z_${id}.jsonl`));
+      const env = { PI_CODING_AGENT_SESSION_DIR: flat };
+      expect(
+        resumeStore(piCli, { home: "/nonexistent-home", cwd: "/tmp", sessionId: id, env }).exists,
+      ).toBe(true);
+    } finally {
+      rmSync(flat, { recursive: true, force: true });
+    }
+  });
 });

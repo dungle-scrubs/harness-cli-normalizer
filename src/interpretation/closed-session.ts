@@ -136,6 +136,10 @@ export const assertDedicatedHome = (
     readonly present: readonly string[];
     /** The resolved directory holding hcn's closed-session files. */
     readonly closedRoot: string;
+    /** hcn's resolved state directory, which holds the command ledger.
+     * The closed root sits under it, but a link can carry the closed root
+     * out of a state directory that lies in the home (issue #581). */
+    readonly stateDir: string;
     /** The dedicated home's resume store, resolved through links, when
      * it exists. */
     readonly storeResolved?: string;
@@ -150,6 +154,7 @@ export const assertDedicatedHome = (
       readonly closedRootChain: readonly DirectoryIdentity[];
       readonly home?: DirectoryIdentity;
       readonly homeChain: readonly DirectoryIdentity[];
+      readonly stateDirChain?: readonly DirectoryIdentity[];
     };
   },
 ): void => {
@@ -188,6 +193,11 @@ export const assertDedicatedHome = (
   if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot) || sameTree) {
     refuse(
       `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
+    );
+  }
+  if (within(facts.stateDir, resolved) || onPath(ids?.home, ids?.stateDirChain)) {
+    refuse(
+      `${env} holds hcn's state directory ${facts.stateDir}, where hcn keeps its command ledger; hcn writes nothing into the dedicated home`,
     );
   }
   const store = facts.storeResolved;

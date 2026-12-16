@@ -720,11 +720,13 @@ a `start` line (command, pid, timestamp) before work and an `end` line
 `start` with no `end` is the trace of a hung or killed invocation. Appends
 are diagnostics: a failed append never fails the command. One exception: a
 closed session launch appends its `start` line only after the closed checks
-pass (the dedicated home, its overlap with hcn's state directory, and the
-host configuration), because those can refuse precisely because the state
-directory lies inside the dedicated home - a closed launch that refuses
-before that point writes no ledger line at all, so hcn never writes into
-the dedicated home it is refusing (issue #581).
+pass (the dedicated home, its overlaps with hcn's state and closed
+directories, and the host configuration), because those can refuse
+precisely because the state directory lies inside the dedicated home - a
+closed launch that stops before that point, a parse refusal included,
+writes no ledger line at all, so hcn never writes into the dedicated home
+it is refusing (issue #581). The switch is read as the parser reads it: a
+`--closed` after `--`, or a prompt whose text is `--closed`, is not one.
 
 The ledger is diagnostic only. The run lifecycle observer (RFC-03 slice 11) is
 a separate, off-by-default seam: when `HCN_OBSERVER` holds a non-empty
@@ -1657,12 +1659,17 @@ The closed launch needs things no switch provides:
   switch to turn that off. `-c project_root_markers=[]` makes the empty cwd
   its own root, so a state directory inside a checkout reaches none of the
   checkout's skills. `--cwd` refuses beside `--closed`. Both directories must be empty at
-  launch; an entry left in either refuses with exit 2. The state directory
-  must not overlap the dedicated home, and the dedicated home's `sessions`
-  store must not link into `~/.codex`. The overlap check also compares the
-  filesystem identity (device and inode) of the paths' deepest existing
-  ancestors, so a case-alias spelling that Node's `realpathSync` keeps as
-  typed still refuses (issue #584).
+  launch; an entry left in either refuses with exit 2. hcn's closed
+  directory (`<state>/closed-session/codex`) must not overlap the dedicated
+  home in either direction, the state directory itself must not lie inside
+  the home (a link that carries the closed directory out of it does not
+  help, because the command ledger stays in the state directory), and the
+  dedicated home's `sessions` store must not link into `~/.codex`. The
+  overlap checks also compare filesystem identity (device and inode): the
+  home must not appear among the closed directory's or the state
+  directory's existing ancestors, nor the closed directory among the
+  home's, so a case-alias spelling that Node's `realpathSync` keeps as
+  typed still refuses (issues #581, #584).
 - The tools come from the model catalog (`tool_mode`, `multi_agent_version`),
   not from feature switches. hcn writes a closed copy of
   `codex debug models --bundled` to `<state>/closed-session/codex/catalog.json`

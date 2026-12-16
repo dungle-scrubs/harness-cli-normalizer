@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   beginCommandRecord,
+  beginDeferredCommandRecord,
   commandLedgerPath,
+  deferCommandRecord,
   markCrashed,
   recordExit,
 } from "../../src/cli/ledger.js";
@@ -53,6 +55,29 @@ describe("durable command ledger", () => {
     beginCommandRecord(undefined);
     recordExit(1);
     expect(lines()[0]?.command).toBe("hcn");
+  });
+
+  test("a deferred start writes nothing until it begins (issue #581)", () => {
+    deferCommandRecord("session");
+    expect(() => lines()).toThrow();
+    beginDeferredCommandRecord();
+    recordExit(2);
+    const entries = lines();
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ event: "start", command: "session" });
+    expect(entries[1]).toMatchObject({ event: "end", exit: 2, ok: false });
+  });
+
+  test("a deferred start that never begins writes no line at exit", () => {
+    deferCommandRecord("session");
+    recordExit(2);
+    expect(() => lines()).toThrow();
+  });
+
+  test("beginning with nothing deferred is a no-op (programmatic dispatch)", () => {
+    beginDeferredCommandRecord();
+    recordExit(0);
+    expect(() => lines()).toThrow();
   });
 
   test("recordExit without a start is a no-op (programmatic dispatch)", () => {

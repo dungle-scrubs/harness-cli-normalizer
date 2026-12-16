@@ -87,18 +87,25 @@ const MAX_STORE_DEPTH = 4;
 
 /** Issue #588: a store that declares its session file (codex: one rollout
  * file per thread) is satisfied only by a regular file of that shape for
- * the id, so an empty directory named for the id is no thread. Every other
- * directory-shaped store is satisfied by an entry whose name carries the id
- * (pi's timestamped files, muse's per-session directories). */
+ * the id, so an empty directory named for the id is no thread, and a store
+ * path that is not a directory holds none. Every other store keeps the
+ * name lookup: an entry whose name carries the id (pi's timestamped files,
+ * muse's per-session directories), and a file-shaped template's own file
+ * (claude). */
 const entryNamesSession = (
   h: HarnessDescriptor,
+  dir: string,
   name: string,
-  isFile: boolean,
   sessionId: string,
 ): boolean => {
   const shape = h.store.sessionFile;
-  if (shape !== undefined) return isFile && shape.exec(name)?.[1] === sessionId;
-  return name.includes(sessionId);
+  if (shape === undefined) return name.includes(sessionId);
+  if (shape.exec(name)?.[1] !== sessionId) return false;
+  try {
+    return statSync(join(dir, name)).isFile();
+  } catch {
+    return false;
+  }
 };
 
 const sessionExistsAt = (h: HarnessDescriptor, path: string, sessionId: string): boolean => {
@@ -109,7 +116,7 @@ const sessionExistsAt = (h: HarnessDescriptor, path: string, sessionId: string):
   } catch {
     return false;
   }
-  if (!isDir) return true;
+  if (!isDir) return h.store.sessionFile === undefined;
   return containsSessionId(h, path, sessionId, 0);
 };
 
@@ -127,14 +134,7 @@ const containsSessionId = (
     return false;
   }
   for (const name of entries) {
-    const child = join(dir, name);
-    let isFile = false;
-    try {
-      isFile = statSync(child).isFile();
-    } catch {
-      continue;
-    }
-    if (entryNamesSession(h, name, isFile, sessionId)) return true;
+    if (entryNamesSession(h, dir, name, sessionId)) return true;
   }
   for (const name of entries) {
     const child = join(dir, name);

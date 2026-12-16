@@ -248,7 +248,10 @@ renders pi excludes as computed includes.
 Every invocation appends a start and an end line to `hcn/commands.jsonl`
 under `$HCN_STATE_DIR`, else `$XDG_STATE_HOME`, else `~/.local/state`.
 A start with no end is the trace of a killed invocation. This diagnostic
-ledger is not conversation state.
+ledger is not conversation state. `hcn session <harness> --closed` defers
+its start line until the closed checks pass, so a closed launch that
+refuses, or fails to parse, writes no ledger line (the state directory
+may lie in the dedicated home it refuses to write into).
 
 ## Run lifecycle observer (0.9.0+)
 

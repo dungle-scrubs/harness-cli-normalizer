@@ -110,6 +110,7 @@ describe("assertDedicatedHome", () => {
     defaultResolved: "/u/.codex",
     present: [],
     closedRoot: "/state/closed-session/codex",
+    stateDir: "/state",
   };
 
   test("a dedicated directory holding none of the forbidden entries passes", () => {
@@ -125,6 +126,28 @@ describe("assertDedicatedHome", () => {
     ["holding config.toml", { present: ["config.toml", "hooks.json"] }, "config.toml, hooks.json"],
     ["holding hcn's closed files", { closedRoot: "/d/state/closed-session/codex" }, "overlap"],
     ["inside hcn's closed files", { value: "/s/x", resolved: "/s/x", closedRoot: "/s" }, "overlap"],
+    [
+      "holding hcn's state directory, its closed root linked out",
+      { stateDir: "/d/state", closedRoot: "/elsewhere/codex" },
+      "holds hcn's state directory /d/state",
+    ],
+    [
+      "holding hcn's state directory by identity alone",
+      {
+        stateDir: "/D/state",
+        closedRoot: "/elsewhere/codex",
+        identities: {
+          closedRootChain: [],
+          home: { dev: 1, ino: 7 },
+          homeChain: [{ dev: 1, ino: 7 }],
+          stateDirChain: [
+            { dev: 1, ino: 9 },
+            { dev: 1, ino: 7 },
+          ],
+        },
+      },
+      "holds hcn's state directory",
+    ],
     [
       "holding a session store linked into the default",
       { storeResolved: "/u/.codex/sessions" },
@@ -145,6 +168,7 @@ test("a session store of its own passes", () => {
       defaultResolved: "/u/.codex",
       present: [],
       closedRoot: "/state/closed-session/codex",
+      stateDir: "/state",
       storeResolved: "/d/sessions",
     }),
   ).not.toThrow();

@@ -141,7 +141,8 @@ export const closedSessionPaths = (
   const resolved = value === undefined || value === "" ? undefined : realDirectory(resolve(value));
   const operatorHome = env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir();
   const defaultPath = join(operatorHome, defaultDir);
-  const root = resolvedPath(join(stateDir(env), "closed-session", h.name));
+  const state = resolvedPath(stateDir(env));
+  const root = resolvedPath(join(state, "closed-session", h.name));
   // The dedicated home's session store, resolved as every store is: it must
   // not reach the operator's default home (a link into it would file closed
   // threads among the operator's own, and the --session-id check reads it).
@@ -156,11 +157,13 @@ export const closedSessionPaths = (
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
+    stateDir: state,
     identities: {
       closedRoot: identityOf(root),
       closedRootChain: identityChain(root),
       home: resolved === undefined ? undefined : identityOf(resolved),
       homeChain: resolved === undefined ? [] : identityChain(resolved),
+      stateDirChain: identityChain(state),
     },
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
