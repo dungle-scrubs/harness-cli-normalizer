@@ -6714,7 +6714,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tool-free": {
@@ -6724,7 +6724,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tool-free-conflict": {
@@ -6734,7 +6734,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "model": {
@@ -6744,7 +6744,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "effort-high": {
@@ -6754,7 +6754,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "effort-with-model": {
@@ -6764,7 +6764,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "effort-unknown": {
@@ -6774,7 +6774,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "model-unknown": {
@@ -6784,7 +6784,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "sandbox-read-only": {
@@ -6794,7 +6794,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "context-window": {
@@ -6804,7 +6804,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "provider": {
@@ -6814,7 +6814,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "agent": {
@@ -6824,7 +6824,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "no-tools": {
@@ -6834,7 +6834,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "no-instruction-files": {
@@ -6844,7 +6844,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "no-extensions": {
@@ -6854,7 +6854,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "no-skills": {
@@ -6864,7 +6864,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "discovery-all-on": {
@@ -6874,7 +6874,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "write-off": {
@@ -6884,7 +6884,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "shell-off": {
@@ -6894,7 +6894,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "max-steps": {
@@ -6904,7 +6904,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "system-prompt": {
@@ -6914,7 +6914,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "append-system-prompt": {
@@ -6924,7 +6924,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "access-read": {
@@ -6934,7 +6934,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "access-write": {
@@ -6944,7 +6944,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "access-read-no-tools": {
@@ -6954,7 +6954,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-include": {
@@ -6964,7 +6964,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-include-native": {
@@ -6974,7 +6974,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-include-empty": {
@@ -6984,7 +6984,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-exclude": {
@@ -6994,7 +6994,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-exclude-native": {
@@ -7004,7 +7004,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-both": {
@@ -7014,7 +7014,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-via-toolmap": {
@@ -7024,7 +7024,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "tools-unknown-name": {
@@ -7034,7 +7034,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "skills-pick": {
@@ -7044,7 +7044,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "autonomy": {
@@ -7054,7 +7054,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "explicit-dash-prompt": {
@@ -7064,7 +7064,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "implicit-dash-prompt": {
@@ -7074,7 +7074,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       }
     },
@@ -9539,7 +9539,7 @@
           "supported": [
             "an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           ],
-          "message": "invalid value for on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
+          "message": "invalid value on cursor (cursor session 0199a4c5-1111-2222-3333-444455556666 is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them); supported: an SDK conversation id matching /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i - use a supported value instead"
         }
       },
       "bad-id": {

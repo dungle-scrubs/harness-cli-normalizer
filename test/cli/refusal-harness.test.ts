@@ -41,6 +41,31 @@ describe("refusals before a harness is chosen", () => {
     expect(buildRefusalMessage("invalid-option-value", "pi", "effort")).toContain("on pi");
   });
 
+  // Issue #609: a bad value with no option field still reads as a sentence.
+  test("a bad value that names no option reads without a dangling preposition", () => {
+    const withHarness = buildRefusalMessage(
+      "invalid-option-value",
+      "cursor",
+      undefined,
+      undefined,
+      ["an SDK conversation id"],
+      "the id names no SDK conversation",
+    );
+    expect(withHarness).toMatch(/^invalid value on cursor \(the id names no SDK conversation\);/);
+    const without = buildRefusalMessage(
+      "invalid-option-value",
+      undefined,
+      undefined,
+      undefined,
+      [],
+      "bad",
+    );
+    expect(without).toMatch(/^invalid value \(bad\);/);
+    expect(buildRefusalMessage("invalid-option-value", "pi", "effort")).toMatch(
+      /^invalid value for option "effort" on pi;/,
+    );
+  });
+
   test("the timeout refusal names option timeout", () => {
     expect(caught(() => parseRunExtra({ timeout: "-1" })).option).toBe("timeout");
   });
