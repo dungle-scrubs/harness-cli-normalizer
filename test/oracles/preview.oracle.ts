@@ -11,6 +11,8 @@
  *     // → exit 2, failure followed by done
  *   hcn inspect codex --argv --mode headless-session --no-memory
  *     // → codex app-server --disable memories
+ *   hcn inspect cursor --argv --mode headless-session --no-skills
+ *     // → exit 2, failure then done, as hcn session cursor --no-skills refuses
  *
  * A typo in headless-session must never turn a preview into a one-shot command.
  * A valid session may also include options that add no new argument. The timeout
@@ -67,6 +69,16 @@
  * memory follows the thread's start; a fresh or --session-id preview and a claude
  * or pi resume carry none (issue #577, docs/reference.md Machine session).
  *
+ * Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16: for every
+ * session harness, the session argv preview refuses (exit 2) each option its
+ * launch refuses: cursor and antigravity refuse --system-prompt,
+ * --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files
+ * and a native tail; and the runtime inspection also refuses --timeout
+ * (docs/reference.md, the session preview paragraph, which lists the extras
+ * each harness's session accepts). The refusal belongs to the option: the same
+ * preview without it is valid, so a preview that refuses for another reason does
+ * not pass.
+ *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
  * The tail must stay in order. A separate grid checks each harness's command
@@ -85,7 +97,10 @@
  * each refusal, a resume and the two other inspections among them; the driver
  * rewrites that temporary root to `<root>` so the model can name the paths.
  * The timeout grid runs each session harness's preview with and without
- * --timeout and compares the two argv. The memory observation reads a config
+ * --timeout and compares the two argv. The refusal grid takes each extra a
+ * harness's session does not accept, runs the preview with and without it, and
+ * expects the base to pass and the extra to refuse; its runtime rows empty PATH
+ * so the version probe spawns nothing. The memory observation reads a config
  * override in each spelling Codex takes (-c, --config, attached or not).
  *
  * This tests plain argv previews with synthetic text and no user or project
@@ -281,6 +296,162 @@ oracleProperty({
             value: { ...value, with: { ...value.with, lines: [[...argv, "--timeout", "5"]] } },
           },
         ];
+      },
+    },
+  ],
+});
+
+// The extras a session accepts are a table in docs/reference.md (the session
+// preview paragraph); everything else a session launch refuses, and its
+// preview must refuse the same option rather than render an argv the launch
+// would never run. Pi takes only its supported native switches after --, so an
+// unknown one is a refused tail there too. The refusal grid is the complement of
+// that table over the session harnesses, plus --timeout on the runtime inspection.
+const extras = {
+  "system-prompt": ["--system-prompt", "guide"],
+  "append-system-prompt": ["--append-system-prompt", "more text"],
+  "no-skills": ["--no-skills"],
+  "no-extensions": ["--no-extensions"],
+  "no-instruction-files": ["--no-instruction-files"],
+  "native tail": ["--", "--hcn-oracle-unknown"],
+} as const;
+type Extra = keyof typeof extras;
+const accepted: Record<(typeof timeoutHarnesses)[number], readonly Extra[]> = {
+  claude: ["system-prompt", "append-system-prompt", "no-skills", "no-extensions", "native tail"],
+  pi: [
+    "system-prompt",
+    "append-system-prompt",
+    "no-skills",
+    "no-extensions",
+    "no-instruction-files",
+  ],
+  codex: ["system-prompt"],
+  cursor: [],
+  antigravity: [],
+};
+type RefusalCase = {
+  view: "--argv" | "--runtime";
+  harness: (typeof timeoutHarnesses)[number];
+  option: string;
+  base: string[];
+  added: string[];
+};
+const refusalCases: RefusalCase[] = [
+  ...timeoutHarnesses.flatMap((harness) =>
+    (Object.keys(extras) as Extra[])
+      .filter((option) => !accepted[harness].includes(option))
+      .map((option) => ({
+        view: "--argv" as const,
+        harness,
+        option,
+        base: session,
+        added: [...extras[option]],
+      })),
+  ),
+  // A cursor or antigravity session runtime inspection refuses memory before
+  // it reads any option (issue #601), so only these three can show that the
+  // refusal is the timeout's.
+  ...(["claude", "codex", "pi"] as const).flatMap((harness) =>
+    ["5", "0"].map((seconds) => ({
+      view: "--runtime" as const,
+      harness,
+      option: "timeout",
+      base: [...session, "--resume", id],
+      added: ["--timeout", seconds],
+    })),
+  ),
+];
+const refusalIndex = (view: RefusalCase["view"], harness: string, option: string) =>
+  refusalCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
+
+// The runtime inspection probes the native binary's version; with PATH empty
+// the probe finds nothing and spawns nothing, on every machine alike.
+async function withoutSpawn(view: RefusalCase["view"], run: () => Promise<Reply>) {
+  if (view !== "--runtime") return run();
+  const path = process.env.PATH;
+  process.env.PATH = "/nonexistent-hcn-oracle-path";
+  try {
+    return await run();
+  } finally {
+    if (path === undefined) delete process.env.PATH;
+    else process.env.PATH = path;
+  }
+}
+
+oracleProperty({
+  id: "session-preview-refusals",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
+  law: {
+    statement:
+      "For every session harness, the session argv preview refuses (exit 2) each option its launch refuses: cursor and antigravity refuse --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail; the runtime inspection also refuses --timeout.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16: docs/reference.md, the session preview paragraph (Claude and Pi accept the system prompts, --no-skills, --no-extensions and their supported native arguments after --, Pi also --no-instruction-files, Codex --system-prompt; these extras apply only to plain --argv).",
+    limits:
+      "Fresh argv previews and a resumed runtime inspection, synthetic values, no user configuration. The runtime half covers claude, codex and pi: a cursor or antigravity session runtime inspection refuses memory before any option (issue #601). The check compares the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
+  },
+  histories: {
+    enumerated: refusalCases,
+    states: [...timeoutHarnesses, "runtime timeout", "native tail"],
+  },
+  label: ({ view, harness, added }) => `${harness} ${view} ${added.join(" ")}`,
+  reached: ({ view, harness, option }) => [
+    harness,
+    ...(view === "--runtime" ? ["runtime timeout"] : []),
+    ...(option === "native tail" ? ["native tail"] : []),
+  ],
+  model: () => ({ base: 0, status: 2, pair: ["failure", "done"] }),
+  driver: async ({ view, harness, base, added }, observe) => {
+    observe("exit", {
+      without: await withoutSpawn(view, () => preview({ harness, args: base, view })),
+      with: await withoutSpawn(view, () => preview({ harness, args: [...base, ...added], view })),
+    });
+  },
+  check: (_, trace, expected) => {
+    const { without, with: refused } = (trace[0]?.value ?? {}) as { without: Reply; with: Reply };
+    return (
+      differs(
+        "exit",
+        "preview refusal",
+        {
+          base: without.status,
+          status: refused.status,
+          pair: refused.lines.map((line) => (line as { kind?: unknown }).kind),
+        },
+        expected,
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "a cursor preview that renders --no-skills",
+      law: "preview refusal",
+      history: { enumerated: refusalIndex("--argv", "cursor", "no-skills") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        return [
+          {
+            checkpoint: "exit",
+            value: { ...value, with: { status: 0, lines: [["hcn-cursor-sdk-worker"]] } },
+          },
+        ];
+      },
+    },
+    {
+      name: "a runtime inspection that ignores --timeout",
+      law: "preview refusal",
+      history: { enumerated: refusalIndex("--runtime", "codex", "timeout") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        return [{ checkpoint: "exit", value: { ...value, with: value.without } }];
+      },
+    },
+    {
+      name: "a refusal the preview gives without the option too",
+      law: "preview refusal",
+      history: { enumerated: refusalIndex("--argv", "codex", "native tail") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as { without: Reply; with: Reply };
+        return [{ checkpoint: "exit", value: { ...value, without: value.with } }];
       },
     },
   ],
