@@ -57,23 +57,34 @@ const resolvedPath = (path: string): string => {
   return parent === absolute ? absolute : join(resolvedPath(parent), basename(absolute));
 };
 
-/** Filesystem identity of a path's deepest existing ancestor (issue #584):
- * on a case-insensitive filesystem a differently-cased spelling of one
- * directory keeps its own case through Node's `realpathSync`, so resolved
- * strings can differ for one directory. The stat calls stay here; the
- * interpretation layer compares the facts. Undefined when nothing on the
- * chain could be stat'ed. */
-const identityOf = (path: string): DirectoryIdentity | undefined => {
+/** Filesystem identities of every existing directory on a path, the path
+ * itself first when it exists, then each ancestor up to the root (issue
+ * #584): on a case-insensitive filesystem Node's `realpathSync` keeps the
+ * given case, so two spellings of one directory resolve to different
+ * strings, while their identities match. The stat calls stay here; the
+ * interpretation layer compares the facts. */
+const identityChain = (path: string): DirectoryIdentity[] => {
+  const chain: DirectoryIdentity[] = [];
   let current = resolve(path);
   for (;;) {
     try {
       const stats = statSync(current);
-      return { dev: stats.dev, ino: stats.ino };
+      if (stats.isDirectory()) chain.push({ dev: stats.dev, ino: stats.ino });
     } catch {
-      const parent = resolve(current, "..");
-      if (parent === current) return undefined;
-      current = parent;
+      // Not there yet: its existing ancestors still place it.
     }
+    const parent = resolve(current, "..");
+    if (parent === current) return chain;
+    current = parent;
+  }
+};
+
+const identityOf = (path: string): DirectoryIdentity | undefined => {
+  try {
+    const stats = statSync(path);
+    return stats.isDirectory() ? { dev: stats.dev, ino: stats.ino } : undefined;
+  } catch {
+    return undefined;
   }
 };
 
@@ -145,8 +156,12 @@ export const closedSessionPaths = (
     defaultResolved: realDirectory(defaultPath) ?? defaultPath,
     present: resolved === undefined ? [] : forbidden.filter((n) => existsSync(join(resolved, n))),
     closedRoot: root,
-    closedRootIdentity: identityOf(root),
-    resolvedIdentity: resolved === undefined ? undefined : identityOf(resolved),
+    identities: {
+      closedRoot: identityOf(root),
+      closedRootChain: identityChain(root),
+      home: resolved === undefined ? undefined : identityOf(resolved),
+      homeChain: resolved === undefined ? [] : identityChain(resolved),
+    },
     ...(storeResolved === undefined ? {} : { storeResolved }),
   });
   const prefs = closed.managedPreferences;

@@ -90,6 +90,43 @@ const CASE_ALIASES_RESOLVE = (() => {
   },
 );
 
+(CASE_ALIASES_RESOLVE ? test : test.skip)(
+  CASE_ALIASES_RESOLVE
+    ? "the overlap check refuses an existing state directory under a case-alias home (issue #584)"
+    : "the overlap check refuses an existing state directory under a case-alias home (issue #584) [skipped: the temp filesystem is case-sensitive]",
+  () => {
+    const home = dedicatedHome();
+    mkdirSync(join(home, "Home", "state"), { recursive: true });
+    // The state directory exists, so its own identity is not the home's:
+    // only the home found among its ancestors shows the overlap.
+    expect(() =>
+      closedSessionPaths(codexCli, {
+        CODEX_HOME: join(home, "Home"),
+        HOME: join(home, "operator"),
+        HCN_STATE_DIR: join(home, "home", "state"),
+      }),
+    ).toThrow(/overlap/);
+  },
+);
+
+(CASE_ALIASES_RESOLVE ? test : test.skip)(
+  CASE_ALIASES_RESOLVE
+    ? "the overlap check refuses a home inside a case-alias closed root (issue #584)"
+    : "the overlap check refuses a home inside a case-alias closed root (issue #584) [skipped: the temp filesystem is case-sensitive]",
+  () => {
+    const root = dedicatedHome();
+    const closedRoot = join(root, "State", "closed-session", "codex");
+    mkdirSync(join(closedRoot, "home"), { recursive: true });
+    expect(() =>
+      closedSessionPaths(codexCli, {
+        CODEX_HOME: join(root, "state", "closed-session", "codex", "home"),
+        HOME: join(root, "operator"),
+        HCN_STATE_DIR: join(root, "State"),
+      }),
+    ).toThrow(/overlap/);
+  },
+);
+
 test("the linked-store check reads the store the descriptor resolves", () => {
   const home = dedicatedHome();
   const operator = dedicatedHome();

@@ -139,14 +139,18 @@ export const assertDedicatedHome = (
     /** The dedicated home's resume store, resolved through links, when
      * it exists. */
     readonly storeResolved?: string;
-    /** Filesystem identity of the closed root's deepest existing ancestor,
-     * and of the dedicated home (which exists whenever the overlap check
-     * runs). One identity on both means the same directory through a
-     * case-alias or link spelling, which comparing the resolved strings
-     * misses when the platform's realpath keeps the given case
-     * (issue #584). */
-    readonly closedRootIdentity?: DirectoryIdentity;
-    readonly resolvedIdentity?: DirectoryIdentity;
+    /** Filesystem identities (issue #584): of the closed root and of the
+     * dedicated home when each exists, and of every existing directory on
+     * each one's path, itself included. The home found on the closed
+     * root's path, or the closed root on the home's, is an overlap through
+     * a case-alias or link spelling, which comparing the resolved strings
+     * misses when the platform's realpath keeps the given case. */
+    readonly identities?: {
+      readonly closedRoot?: DirectoryIdentity;
+      readonly closedRootChain: readonly DirectoryIdentity[];
+      readonly home?: DirectoryIdentity;
+      readonly homeChain: readonly DirectoryIdentity[];
+    };
   },
 ): void => {
   const { env, defaultDir, forbidden } = closedModeOf(h).dedicatedHome;
@@ -173,12 +177,15 @@ export const assertDedicatedHome = (
     refuse(`${env} holds ${found.join(", ")}, which load with no switch to exclude them`);
   }
   const resolved = facts.resolved ?? "";
-  const sameDirectory =
-    facts.closedRootIdentity !== undefined &&
-    facts.resolvedIdentity !== undefined &&
-    facts.closedRootIdentity.dev === facts.resolvedIdentity.dev &&
-    facts.closedRootIdentity.ino === facts.resolvedIdentity.ino;
-  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot) || sameDirectory) {
+  const ids = facts.identities;
+  const onPath = (
+    one: DirectoryIdentity | undefined,
+    chain: readonly DirectoryIdentity[] | undefined,
+  ): boolean =>
+    one !== undefined && (chain ?? []).some((id) => id.dev === one.dev && id.ino === one.ino);
+  const sameTree =
+    onPath(ids?.home, ids?.closedRootChain) || onPath(ids?.closedRoot, ids?.homeChain);
+  if (within(facts.closedRoot, resolved) || within(resolved, facts.closedRoot) || sameTree) {
     refuse(
       `${env} and hcn's closed-session directory ${facts.closedRoot} overlap; hcn writes nothing into the dedicated home`,
     );
