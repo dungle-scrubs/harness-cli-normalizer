@@ -707,7 +707,11 @@ exit 2. Preview with
 `hcn inspect codex --argv --mode headless-session --closed`; besides `cwd:`,
 `env:` and `argv:`, its stderr carries a `catalog:` line, one JSON object of
 the fields the closed catalog copy overrides on every model, which a caller
-can pin beside the argv.
+can pin beside the argv. Only that session argv preview takes `--closed`;
+`--capabilities`, `--context`, `--models`, a turn preview and a turn's
+`--runtime` refuse it (exit 2, option `closed`). Codex's `--system-prompt`
+rides as a TOML basic string, `-c instructions="..."`, so Codex reads the
+exact text. Every session preview accepts `--timeout`, as the launch does.
 
 Preview the effective session spawn without a model call:
 

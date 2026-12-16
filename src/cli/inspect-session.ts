@@ -72,6 +72,11 @@ const SESSION_PREVIEW_OPTIONS = new Set([
   "closed",
 ]);
 
+// The whole-session wall clock belongs to hcn: every session launch arms it
+// and adds no native flag, so every argv preview accepts it (issue #582).
+// The runtime inspection reports a resume, which has no deadline.
+const ARGV_PREVIEW_OPTIONS = new Set(["timeout"]);
+
 // ADR 0016 launch options apply only to plain previews of run-style sessions.
 const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
   "system-prompt",
@@ -79,7 +84,6 @@ const PLAIN_SESSION_SPAWN_OPTIONS = new Set([
   "no-skills",
   "no-extensions",
   "no-instruction-files",
-  "timeout",
 ]);
 
 /** A session preview's stderr diagnostics are one line each. A line break
@@ -127,9 +131,8 @@ export async function inspectSessionRuntime(
   const allowTail = !wantRuntime && harness.sessionMode?.passthrough === "after-argv";
   const { passthrough } = splitPassthrough(args);
   // The closed launch's own refusals come first, so each names --closed: it
-  // decides the working directory and skills itself, and the runtime
-  // inspection, which spawns the harness, cannot run a closed launch (the
-  // catalog copy only a session launch produces): its preview is argv-only.
+  // decides the working directory and skills itself. inspect has already
+  // refused --closed beside --runtime (issue #585).
   if (values.closed === true) {
     try {
       assertClosedFlagsAlone(harness, {
@@ -144,16 +147,6 @@ export async function inspectSessionRuntime(
         passthrough,
         ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
       });
-      if (wantRuntime) {
-        throw new ArgvRefusalError({
-          issue: "mutually-exclusive-options",
-          harness: harness.name,
-          option: "closed",
-          supported: ["--closed with --argv"],
-          detail:
-            "the runtime inspection spawns the harness, and a closed launch spawns only from hcn session",
-        });
-      }
     } catch (error) {
       if (!(error instanceof ArgvRefusalError)) throw error;
       refuse(refusalOf(error), wantJson);
@@ -162,7 +155,9 @@ export async function inspectSessionRuntime(
   }
   const unsupported = Object.keys(values).filter(
     (key) =>
-      !SESSION_PREVIEW_OPTIONS.has(key) && !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
+      !SESSION_PREVIEW_OPTIONS.has(key) &&
+      !(!wantRuntime && ARGV_PREVIEW_OPTIONS.has(key)) &&
+      !(allowSpawn && PLAIN_SESSION_SPAWN_OPTIONS.has(key)),
   );
   if (unsupported.length || parsed.positionals.length || (passthrough.length > 0 && !allowTail)) {
     refuse(

@@ -121,7 +121,8 @@ Options:
                             never ask, state assumption, none = inject
                             nothing
   --system-prompt <text>    Replace the built-in system prompt (claude, pi:
-                            flag; codex: -c instructions=<text-or-path>;
+                            flag; codex: -c instructions="<text-or-path>", a
+                            TOML string;
                             muse/cursor/antigravity/opencode refuse. claude pairs the
                             dynamic-section
                             exclusion automatically. Opt-in; no default)

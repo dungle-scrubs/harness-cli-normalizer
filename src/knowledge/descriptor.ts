@@ -545,12 +545,21 @@ export const resolveRender = (spec: SpecBase, phase: "launch" | "resume"): Optio
 
 export type Quoting = "toml" | "verbatim";
 
+/** A TOML basic string (TOML 1.0) holding exactly `value`. Codex reads a
+ * `-c key=value` override as TOML first and falls back to the raw text,
+ * trimmed and with its quotes stripped, only when that fails (codex-rs
+ * utils/cli config_override.rs, 0.177.3), so an unquoted `true` would be a
+ * Boolean. A JSON string is a TOML basic string except that TOML also
+ * forbids a raw DEL, which JSON leaves unescaped. */
+const tomlBasicString = (value: string): string =>
+  JSON.stringify(value).replaceAll("\u007f", "\\u007f");
+
 /** The argv tokens one resolved render produces for one value - the only
- * place a render kind becomes tokens (RFC-02 change 1). `toml` quoting is
- * `JSON.stringify`, sufficient for the closed vocabularies that ride
- * config-kv; `verbatim` passes prose (prompt text) and bare TOML literals
- * through unchanged. A flag-value or config-kv render with no value is a
- * descriptor error, never an empty token. */
+ * place a render kind becomes tokens (RFC-02 change 1). `toml` quoting
+ * makes the value a TOML basic string, for every string that rides
+ * config-kv, prompt text included; `verbatim` passes bare TOML literals
+ * (integers) and flag values through unchanged. A flag-value or config-kv
+ * render with no value is a descriptor error, never an empty token. */
 export const tokensFor = (
   render: OptionRender,
   value?: string,
@@ -568,7 +577,7 @@ export const tokensFor = (
       if (value === undefined) {
         throw new Error(`render ${render.flag} ${render.key} needs a value and none was given`);
       }
-      return [render.flag, `${render.key}=${quoting === "toml" ? JSON.stringify(value) : value}`];
+      return [render.flag, `${render.key}=${quoting === "toml" ? tomlBasicString(value) : value}`];
     case "flag-list":
       return [...render.flags];
     case "env":

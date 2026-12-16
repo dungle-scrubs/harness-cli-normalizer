@@ -1,4 +1,5 @@
 import { capabilitiesOf } from "../interpretation/capabilities.js";
+import { ArgvRefusalError } from "../interpretation/refusal.js";
 import { canonicalTable, mergeToolMaps } from "../interpretation/tool-vocabulary.js";
 import {
   HARNESS_MODES,
@@ -17,7 +18,7 @@ import {
 } from "./inspect-native-settings.js";
 import { inspectSessionRuntime } from "./inspect-session.js";
 import { planTurn, writePlanDiagnostics } from "./plan-turn.js";
-import { configRefusal, refuse } from "./refuse.js";
+import { configRefusal, refusalOf, refuse } from "./refuse.js";
 import { resolveHarness } from "./resolve-harness.js";
 import { runtimeCompatibility } from "./runtime-compatibility.js";
 
@@ -109,6 +110,29 @@ export const inspect = async (harnessName: string, rawArgs: string[]): Promise<v
         message:
           "--capabilities, --context and --models are mutually exclusive with other inspection modes",
       },
+      values.json === true,
+    );
+    return;
+  }
+  // A closed launch is a session, and only the session argv preview renders
+  // it (issue #585): every other inspection refuses --closed by name rather
+  // than answering as if it were absent or an unknown flag. The runtime
+  // inspection spawns the harness, and a closed launch spawns only from hcn
+  // session.
+  const closedPreview =
+    values.argv === true && values.runtime !== true && values.mode === "headless-session";
+  if (values.closed === true && !closedPreview) {
+    refuse(
+      refusalOf(
+        new ArgvRefusalError({
+          issue: "mutually-exclusive-options",
+          harness: h.name,
+          option: "closed",
+          supported: ["--closed with --argv --mode headless-session"],
+          detail:
+            "a closed launch is a session, only the session argv preview renders it, and a closed launch spawns only from hcn session",
+        }),
+      ),
       values.json === true,
     );
     return;

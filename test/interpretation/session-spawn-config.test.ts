@@ -183,8 +183,8 @@ describe("buildSessionArgv refuses the spawn configuration elsewhere", () => {
 
   test("codex takes the system prompt but refuses a facet it declares nothing for", () => {
     const argv = buildSessionArgv(codexCli, { sessionId: sid, systemPrompt: "be brief" });
-    const at = argv.indexOf("instructions=be brief");
-    expect(argv.slice(at - 1, at + 1)).toEqual(["-c", "instructions=be brief"]);
+    const at = argv.indexOf('instructions="be brief"');
+    expect(argv.slice(at - 1, at + 1)).toEqual(["-c", 'instructions="be brief"']);
     const err = refuse(() =>
       buildSessionArgv(codexCli, { sessionId: sid, discovery: { skills: false } }),
     );

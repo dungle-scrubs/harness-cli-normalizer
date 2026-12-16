@@ -306,7 +306,7 @@ describe("buildSessionArgv closed", () => {
     expect(
       argv.slice(closedAt, closedAt + renderClosedSession(codexCli, { catalog }).length),
     ).toEqual(renderClosedSession(codexCli, { catalog }));
-    expect(argv.slice(-2)).toEqual(["-c", "instructions=Be brief."]);
+    expect(argv.slice(-2)).toEqual(["-c", 'instructions="Be brief."']);
   });
 
   test.each<[string, Partial<SessionOptions>]>([

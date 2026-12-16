@@ -36,12 +36,12 @@ describe("systemPrompt render per harness", () => {
     expect(argv).not.toContain("--exclude-dynamic-system-prompt-sections");
   });
 
-  test("codex: config-kv verbatim (literal and path both ride unquoted)", () => {
+  test("codex: config-kv as a TOML basic string, literal and path alike (issue #583)", () => {
     const literal = buildLaunchArgv(codexCli, opts({ systemPrompt: "You are a counter." }));
     expect(literal).toContain("-c");
-    expect(literal[literal.indexOf("-c") + 1]).toBe("instructions=You are a counter.");
+    expect(literal[literal.indexOf("-c") + 1]).toBe('instructions="You are a counter."');
     const path = buildLaunchArgv(codexCli, opts({ systemPrompt: "/tmp/sys.txt" }));
-    expect(path[path.indexOf("-c") + 1]).toBe("instructions=/tmp/sys.txt");
+    expect(path[path.indexOf("-c") + 1]).toBe('instructions="/tmp/sys.txt"');
   });
 
   test("muse: refuses with the ratified structural hint", () => {
