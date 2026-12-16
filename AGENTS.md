@@ -207,6 +207,16 @@ This HCN rule overrides timing-only rejections in the upstream oracle instructio
 and review skills. Keep the original chronology in the record. Missing proof
 blocks acceptance. All other law approvals, checks and review requirements stand.
 
+## Laws cover every case they entail
+
+A law the maintainer approved covers every in-scope case it entails,
+including combinations the original examples missed. Cite the law, show why
+the case follows it, and respect the limits it states. Keep the probe, the
+failing-first oracle, the review and the checks. Extending the tests to
+such a case, and fixing the mismatches it finds, need no further approval.
+A new promise, a changed scope, or a behavior nobody has decided still
+needs the maintainer's approval.
+
 <!-- BEGIN @tanstack/oracles (template 4) -->
 
 ## Oracle tests
