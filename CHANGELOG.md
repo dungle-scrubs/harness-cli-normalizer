@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.9](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.8...v0.10.9) (2026-12-16)
+
+
+### Added
+
+* **codex:** closed text-only sessions, and memory off on every session path ([#590](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/590)) ([e44b009](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e44b009a2cb7ea69cf2e26b81d759763d4abea43))
+* **codex:** name the closed catalog's overrides in the closed preview ([#598](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/598)) ([c4e45d5](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/c4e45d59f96dc4f5585c44c25ee4d736eaedefae))
+* **pi:** closed text-only sessions with verified native flags ([#578](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/578)) ([63fdb30](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/63fdb3029a9e10f94fdc507f0057fb80f6f6138c))
+
+
+### Fixed
+
+* **codex:** closed-session refusals, ledger and overlap follow-ups ([#600](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/600)) ([456e9aa](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/456e9aa004cf517c53c4dc2e437a2693c51ee87b))
+* **codex:** stream session replies as tokens from agent message deltas ([#595](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/595)) ([11897de](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/11897dea6d6d90d64cbb26ea3deb25cd4ed3d244))
+* **codex:** TOML-encode the system prompt, scope --closed to the argv preview, accept --timeout in every session preview ([#599](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/599)) ([e9274fd](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/e9274fdb82d64773cf3859b9f95fb22614370707))
+* **inspect:** name the refused option in session preview refusals ([#606](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/606)) ([6336dc7](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/6336dc765ede628191ccd418c86c678a9bc68e8b))
+* **inspect:** resolve native memory in cursor and antigravity session runtime inspection ([#605](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/605)) ([a876c7a](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/a876c7a20fedec91275aa03f200908ae77945e4a))
+* **refusal:** word a bad value with no option without a dangling preposition, and share the SDK resume-id refusal ([#610](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/610)) ([cfe9e21](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/cfe9e21bd0edbe38e6045cbc74c1f96df704f994))
+* release a channel's consumed items, correct a fixture note, decline token identity ([#597](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/597)) ([3a4fbb6](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/3a4fbb6c6f22764a377bee6cf0a4fb3dd4abe3fe))
+* **session:** refuse an explicit memory value on cursor and antigravity launches ([#608](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/608)) ([223dca3](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/223dca30afdc15835d5c0c93f91985551325aef0))
+
+
+### Changed
+
+* apply approved oracle laws to new test cases ([#613](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/613)) ([b657987](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/b657987be535650b93220cfca30f2e0e63a8ca1b))
+* **oracles:** the session argv preview refuses what the session launch refuses ([#603](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/603)) ([1ad83ea](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/1ad83ea0156aa32b6ef4698b3ef8feda693a4b75))
+* track project grants for new checkouts ([#612](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/612)) ([a2c5a21](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/a2c5a21c50b73c2ad85e6ba1089cd57f875035b9))
+
 ## [0.10.8](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.7...v0.10.8) (2026-12-13)
 
 
