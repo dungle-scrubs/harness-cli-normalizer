@@ -468,6 +468,23 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   );
   const memorySwitch = h.turnOptions.memory !== undefined;
   const memoryApplies = memoryTier !== "profile" || memorySwitch;
+  const launchOptions = (resuming: boolean): OpenSessionOptions => ({
+    sessionId,
+    model,
+    cwd,
+    questions: questionMode,
+    provider,
+    agent,
+    effort,
+    ...(contextWindow !== undefined ? { contextWindow } : {}),
+    isResume: resuming,
+    ...(memoryApplies ? { memory } : {}),
+    ...(closed !== undefined ? { closed } : {}),
+    ...(skills !== undefined ? { skills } : {}),
+    ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
+    ...(settingSources === undefined ? {} : { settingSources }),
+    ...spawnOptions,
+  });
   if (memoryApplies) {
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
   } else {
@@ -507,7 +524,24 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
     isResume = true;
-  } else if (resumeId !== undefined) {
+  }
+
+  // The options' static checks run before the store lookup, in the session
+  // preview's order (argv, then memory), so a launch refuses what its preview
+  // refuses whatever the store holds (issue #604). Only the SDK id shape
+  // depends on resuming, and the branch above already checked it; the
+  // preview's rule (--resume resumes) stands in for the store's answer.
+  try {
+    buildSessionArgv(h, launchOptions(explicitResume));
+    if (memoryApplies) buildTurnEnv(h, { memory }, "launch");
+  } catch (err) {
+    if (!(err instanceof ArgvRefusalError)) throw err;
+    const { refusalOf, refuse } = await import("./refuse.js");
+    refuse(refusalOf(err), jsonMode, "closed");
+    return;
+  }
+
+  if (resumeId !== undefined && h.sdk == null) {
     const { effectiveGuardEnv, resumeStore: checkResumeStore } = await import("./resume-guard.js");
     // The guard reads the child's effective environment once (sessions take
     // no --env, but the descriptor turn env still overlays the child), and
@@ -638,34 +672,8 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
     : sessionDeps;
 
-  const sessionOptions: OpenSessionOptions = {
-    sessionId,
-    model,
-    cwd,
-    questions: questionMode,
-    provider,
-    agent,
-    effort,
-    ...(contextWindow !== undefined ? { contextWindow } : {}),
-    isResume,
-    ...(memoryApplies ? { memory } : {}),
-    ...(closed !== undefined ? { closed } : {}),
-    ...(skills !== undefined ? { skills } : {}),
-    ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
-    ...(settingSources === undefined ? {} : { settingSources }),
-    ...spawnOptions,
-  };
-  // Validate before extension probes, which themselves spawn a native process.
-  // The memory env check follows the argv check, as in the session preview.
-  try {
-    buildSessionArgv(h, sessionOptions);
-    if (memoryApplies) buildTurnEnv(h, { memory }, "launch");
-  } catch (err) {
-    if (!(err instanceof ArgvRefusalError)) throw err;
-    const { refusalOf, refuse } = await import("./refuse.js");
-    refuse(refusalOf(err), jsonMode, "closed");
-    return;
-  }
+  // The options were validated before the store lookup.
+  const sessionOptions = launchOptions(isResume);
 
   let handle: ReturnType<typeof openSession>;
   // Map #300 (#302 decision 5): the session surface gates

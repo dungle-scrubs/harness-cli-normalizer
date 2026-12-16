@@ -5,7 +5,8 @@
  * or a `memory` key in either config tier) refuses at launch with the same
  * refusal the session preview gives, before anything spawns, as Muse does.
  * Beside another refused option, the launch reports the refusal the preview
- * reports: the argv and resume-id checks come before the memory check.
+ * reports: the argv and resume-id checks come before the memory check, and
+ * all of them before the launch's own store lookup.
  *
  * Antigravity runs a fake `agy` that records its argv; Cursor runs the real
  * worker over the scripted fake SDK. Neither reaches a model.
@@ -56,6 +57,15 @@ const accessCase: Case = {
   label: "--access read beside --no-memory",
   flags: ["--access", "read", "--no-memory"],
   owed: { issue: "unsupported-option", option: "access" },
+};
+
+/** The options' checks precede the launch's store lookup: a resume id the
+ * store does not hold still refuses on memory, as the preview (which never
+ * reads the store) does. */
+const absentStoreCase: Case = {
+  label: "--resume of a session the store lacks beside --no-memory",
+  flags: ["--resume", BARE_UUID, "--no-memory"],
+  owed: MEMORY,
 };
 
 const writeConfig = (root: string, config: Case["config"]): void => {
@@ -112,7 +122,7 @@ for (const runtime of runtimes) {
         setup: (root) => writeConfig(root, config),
       });
 
-    for (const c of [...memoryCases, accessCase]) {
+    for (const c of [...memoryCases, accessCase, absentStoreCase]) {
       test(`${c.label} refuses at launch as the preview does, before spawning`, () => {
         const shown = run(previewArgs("antigravity", c.flags), c.config);
         expect(shown.status, shown.stderr).toBe(2);
