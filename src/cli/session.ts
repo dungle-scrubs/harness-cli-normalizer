@@ -453,9 +453,11 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   }
 
   // memory resolution (ratified 2026-08-26): arg > project > user > profile
-  // default (false - sessions spawn memory-off like bare runs). Divergence
-  // on a harness without a memory spec is reported, never refused (no
-  // memory switch exists on Cursor or Antigravity).
+  // default (false - sessions spawn memory-off like bare runs). On a harness
+  // without a memory switch (Cursor, Antigravity) only the profile default
+  // falls back to native memory, reported as divergence; an explicit value
+  // from the flag or either config tier refuses here as the session previews
+  // refuse it (issue #604), before anything spawns.
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
   const { memory, tier: memoryTier } = resolveSessionMemory(
@@ -463,8 +465,17 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     { user: userCfg, project: projectCfg },
     { closed: closed !== undefined },
   );
-  const memoryExpressible = h.turnOptions.memory !== undefined;
-  if (memoryExpressible) {
+  const memoryApplies = memoryTier !== "profile" || h.turnOptions.memory !== undefined;
+  let memoryEnv: Record<string, string> = {};
+  if (memoryApplies) {
+    try {
+      memoryEnv = buildTurnEnv(h, { memory }, "launch");
+    } catch (err) {
+      if (!(err instanceof ArgvRefusalError)) throw err;
+      const { refusalOf, refuse } = await import("./refuse.js");
+      refuse(refusalOf(err), jsonMode, "closed");
+      return;
+    }
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
   } else {
     process.stderr.write(
@@ -509,7 +520,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     // no --env, but the descriptor turn env still overlays the child), and
     // home comes from that same env.
     const guardEnv = effectiveGuardEnv(process.env, launchEnv.env, {
-      ...(memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {}),
+      ...memoryEnv,
       ...(closed === undefined ? {} : closedSessionEnv(h, closed)),
     });
     const { path: storePath, exists } = checkResumeStore(h, {
@@ -551,7 +562,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // Issue #577: the memory switch governs threads this session starts; a
   // resumed thread on a harness that replays its start context keeps the
   // memory context it recorded then.
-  const resumeMemory = memoryExpressible ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
+  const resumeMemory = memoryApplies ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
   if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
 
   delete (process.env as Record<string, string | undefined>).HERDR_ENV;
@@ -644,7 +655,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     effort,
     ...(contextWindow !== undefined ? { contextWindow } : {}),
     isResume,
-    ...(memoryExpressible ? { memory } : {}),
+    ...(memoryApplies ? { memory } : {}),
     ...(closed !== undefined ? { closed } : {}),
     ...(skills !== undefined ? { skills } : {}),
     ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),

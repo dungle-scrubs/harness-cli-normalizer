@@ -45,7 +45,7 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--autonomy` / `--no-autonomy` | `autonomy` | |
 | `--write` / `--no-write` | `write` | Muse |
 | `--shell` / `--no-shell` | `shell` | Muse |
-| `--memory` / `--no-memory` | `memory` | Persistent cross-session memory, default OFF (profile). claude renders the `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` spawn env var (shown as an `env:` line in `inspect --argv`, never an argv token); codex renders `--disable memories`; pi has no built-in memory (renders nothing - already off); muse cannot turn memory off (explicit values refuse with a hint; the profile default reports divergence and muse's memory tools stay on). `--memory` removes HCN's disable override and uses native settings; it does not force memory on. Config key `memory` in both tiers |
+| `--memory` / `--no-memory` | `memory` | Persistent cross-session memory, default OFF (profile). claude renders the `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` spawn env var (shown as an `env:` line in `inspect --argv`, never an argv token); codex renders `--disable memories`; pi has no built-in memory (renders nothing - already off); muse cannot turn memory off (explicit values refuse with a hint; the profile default reports divergence and muse's memory tools stay on); cursor and antigravity sessions have no memory switch either, so an explicit value refuses there too and the profile default reports divergence (issue #604). `--memory` removes HCN's disable override and uses native settings; it does not force memory on. Config key `memory` in both tiers |
 | `--max-steps <n>` | `maxSteps` | Muse, 1-10000 |
 | `--no-tools, --no-instruction-files, --no-extensions, --no-skills` | `discovery` | Per-facet spellings. On a session, claude renders the extensions and skills facets exactly as on a run (and the extensions facet pins the same `--setting-sources project` pair the session default already renders, so the flag emits once); Pi sessions render all four facets as on a run. Other session harnesses refuse exit 2 |
 | `--cwd <path>` | `cwd` | Working directory |
@@ -1574,9 +1574,9 @@ controls below where supported. The question mode renders nothing in argv. With 
 memory option and no `memory` key in either config file, both session previews,
 `--argv` and `--runtime`, leave Cursor and Antigravity on their native memory
 defaults and report the difference on stderr. An explicit `--memory` or
-`--no-memory`, or a config `memory` value, makes both previews refuse with option
-`memory`, while the session launch reports the same divergence and starts (issue
-#604).
+`--no-memory`, or a config `memory` value, makes both previews and the session
+launch refuse with option `memory` before anything spawns, as Muse refuses an
+explicit value (issue #604).
 
 Claude and Pi session previews also accept `--system-prompt`, `--append-system-prompt`,
 `--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. These extra options apply
