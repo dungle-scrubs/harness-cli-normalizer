@@ -718,9 +718,57 @@ session runtime inspection refuses it. For the system prompts, `--no-skills`,
 preview refuses with the launch's `issue`, `option` and `facet`. The runtime
 inspection refuses `--timeout` and those five options as `unsupported-option`
 with the option's name, and a native tail as `unsupported-passthrough` with no
-`option`. Options outside the preview's list with no refusal of their own,
-such as `--isolation`, `--agent` or `--env`, refuse as `invalid-option-value`
-with no `option`.
+`option`. Fourteen more options (sixteen spellings) name themselves: `--sandbox`,
+`--write`/`--no-write`, `--shell`/`--no-shell`, `--isolation`,
+`--resume-last`, `--env` and `--native-settings-fingerprint` as
+`invalid-option-value`, as the launch refuses them, and `--skills`, `--agent`,
+`--native-approvals`, `--max-steps`, `--extension`, `--stall` and
+`--prompt-file` as `unsupported-option`, each with the option's name
+(`resumeLast`, `nativeSettingsFingerprint`, `nativeApprovals`, `maxSteps`,
+`extensions`, `promptFile` for the compound ones). In plain session previews, the
+first nine spellings take priority in launch order. On Codex, Cursor and
+Antigravity, `--native-approvals` precedes all nine because the session has
+no approval channel.
+
+When either plain preview selects `--max-steps` for refusal, it applies
+the launch parser's numeric check. A value that does not parse as a finite
+number (for example, `bad` or `Infinity`) gives `invalid-option-value` for
+`maxSteps`. A finite value gives `unsupported-option`. This check leaves
+earlier refusals and closed sessions unchanged.
+
+On Codex and Cursor, both plain previews send `--agent` through the session
+builder after the shared checks. Any earlier static launch refusal wins,
+even when `--agent` comes first. This includes unsupported setting sources,
+native tails, permissions, prompt or discovery options, and invalid model
+or effort selections. A refused native tail gives `unsupported-passthrough`
+without an option name. The same rules apply with a valid resume ID.
+
+When paired with valid `--max-steps` or `--timeout`, `--agent` wins in
+either order. For malformed values, the session checks `--questions`
+before `--timeout` and `--timeout` before `--max-steps`. Prompt and
+discovery flags can also change the result.
+
+- Both harnesses refuse `--append-system-prompt`, `--no-skills`,
+  `--no-extensions` and `--no-instruction-files` before `--agent`.
+- Cursor also refuses `--system-prompt` first. Codex accepts valid
+  replacement text, so both previews report `agent`. With a blank
+  replacement such as `--system-prompt=`, Codex launch and both previews
+  report `invalid-option-value` for `systemPrompt` first.
+
+Other unsupported flags follow argument order when no static check applies.
+With `--agent` and `--skills`, both plain Cursor previews report
+`unsupported-option` for `skills` if the list contains any nonblank name,
+including `none`. An empty list (only commas or whitespace) leaves `agent`
+first. Codex reports `agent` for either list. Neither preview looks up
+skill names. Launch can reject an unknown name as `invalid-option-value`.
+
+With `--closed`, the argv preview keeps argument order for `--agent`
+and `--max-steps`. The runtime preview rejects `--closed` itself.
+
+In a plain session preview without `--closed`,
+combining `--native-approvals` and either view with one of `--capabilities`,
+`--models` or `--context` preserves the unnamed `invalid-option-value` refusal
+with `nativeApproval` preflight evidence.
 
 Preview the effective session spawn without a model call:
 

@@ -1594,11 +1594,60 @@ runtime inspection refuses `--timeout` and those five options with
 `unsupported-option` and the option's name (`timeout`, `systemPrompt`,
 `appendSystemPrompt`, or `discovery` with facet `skills`, `extensions` or
 `instructionFiles`), and a native tail with `unsupported-passthrough`, which
-carries no `option` field. An option outside the session preview's own list
-that has no refusal of its own, such as `--isolation`, `--agent` or `--env`,
-refuses with `invalid-option-value` and no `option` field (issue #607); options
-with their own refusal, such as `--closed` or `--setting-sources`, keep its
-fields. hcn
+carries no `option` field. Fourteen more options (sixteen spellings) name themselves in both
+session previews (issue #607). `--sandbox`, `--write`, `--no-write`, `--shell`,
+`--no-shell`, `--isolation`, `--resume-last`, `--env` and
+`--native-settings-fingerprint` refuse with `invalid-option-value` and option
+`sandbox`, `write`, `shell`, `isolation`, `resumeLast`, `env` or
+`nativeSettingsFingerprint`, as every session launch refuses them. `--skills`,
+`--agent`, `--native-approvals`, `--max-steps`, `--extension`, `--stall` and
+`--prompt-file`, which a launch may take but no preview renders, refuse with
+`unsupported-option` and option `skills`, `agent`, `nativeApprovals`,
+`maxSteps`, `extensions`, `stall` or `promptFile`. In plain session previews, the
+first nine spellings take priority in launch order. On Codex, Cursor and
+Antigravity, `--native-approvals` precedes all nine because the session has
+no approval channel.
+
+When either plain preview selects `--max-steps` for refusal, it applies
+the launch parser's numeric check. A value that does not parse as a finite
+number (for example, `bad` or `Infinity`) gives `invalid-option-value` for
+`maxSteps`. A finite value gives `unsupported-option`. This check leaves
+earlier refusals and closed sessions unchanged.
+
+On Codex and Cursor, both plain previews send `--agent` through the session
+builder after the shared checks. Any earlier static launch refusal wins,
+even when `--agent` comes first. This includes unsupported setting sources,
+native tails, permissions, prompt or discovery options, and invalid model
+or effort selections. A refused native tail gives `unsupported-passthrough`
+without an option name. The same rules apply with a valid resume ID.
+
+When paired with valid `--max-steps` or `--timeout`, `--agent` wins in
+either order. For malformed values, the session checks `--questions`
+before `--timeout` and `--timeout` before `--max-steps`. Prompt and
+discovery flags can also change the result.
+
+- Both harnesses refuse `--append-system-prompt`, `--no-skills`,
+  `--no-extensions` and `--no-instruction-files` before `--agent`.
+- Cursor also refuses `--system-prompt` first. Codex accepts valid
+  replacement text, so both previews report `agent`. With a blank
+  replacement such as `--system-prompt=`, Codex launch and both previews
+  report `invalid-option-value` for `systemPrompt` first.
+
+Other unsupported flags follow argument order when no static check applies.
+With `--agent` and `--skills`, both plain Cursor previews report
+`unsupported-option` for `skills` if the list contains any nonblank name,
+including `none`. An empty list (only commas or whitespace) leaves `agent`
+first. Codex reports `agent` for either list. Neither preview looks up
+skill names. Launch can reject an unknown name as `invalid-option-value`.
+
+With `--closed`, the argv preview keeps argument order for `--agent`
+and `--max-steps`. The runtime preview rejects `--closed` itself.
+
+In a plain session preview without `--closed`,
+combining `--native-approvals` and either view with one of `--capabilities`,
+`--models` or `--context` preserves the unnamed `invalid-option-value` refusal
+with `nativeApproval` preflight evidence. Options with their own
+refusal, such as `--closed` or `--setting-sources`, keep its fields. hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`
 and `--models` inspections, a turn preview and a turn's `--runtime` refuse it

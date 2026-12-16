@@ -9,6 +9,7 @@ import type {
 import { parseEnvEntries } from "../interpretation/environment.js";
 import { isQuestionMode, QUESTION_MODES } from "../interpretation/question.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
+import type { HarnessName } from "../knowledge/descriptor.js";
 
 export type ParsedPromptSource =
   | { kind: "positional"; prompt: string }
@@ -130,6 +131,11 @@ export const resolvePromptAsync = async (args: {
  * resolves against the registry before they become a turn option. */
 export type ParsedTurnOptions = TurnOptions & { readonly skillNames?: readonly string[] };
 
+export const finiteMaxSteps = (raw: unknown): number | undefined => {
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : undefined;
+};
+
 /**
  * Build TurnOptions from parsed flag values. Shared between run and inspect --argv.
  */
@@ -186,8 +192,8 @@ export const parseTurnOptions = (values: Record<string, unknown>): ParsedTurnOpt
     opts.extensions = (values.extension as readonly unknown[]).map(String);
 
   if (values["max-steps"] !== undefined) {
-    const n = Number(values["max-steps"]);
-    if (!Number.isFinite(n)) {
+    const n = finiteMaxSteps(values["max-steps"]);
+    if (n === undefined) {
       throw new ArgvRefusalError({
         issue: "invalid-option-value",
         option: "maxSteps",
@@ -237,6 +243,24 @@ export const parseTurnOptions = (values: Record<string, unknown>): ParsedTurnOpt
  * through here so they cannot drift (review round 1, F12). */
 export const parseSettingSourcesValue = (value: unknown): readonly string[] | undefined =>
   typeof value === "string" ? value.split(",").map((entry) => entry.trim()) : undefined;
+
+/** Session launch checks questions and the deadline before parsing spawn
+ * options. Keep that order when a preview must predict a launch refusal. */
+export function parseSessionControls(values: Record<string, unknown>, harness: HarnessName) {
+  const questions = values.questions === undefined ? undefined : String(values.questions);
+  if (questions !== undefined && !isQuestionMode(questions)) {
+    throw new ArgvRefusalError({
+      issue: "invalid-option-value",
+      harness,
+      option: "questions",
+      supported: [...QUESTION_MODES],
+      detail: questions,
+    });
+  }
+  const timeoutSeconds =
+    values.timeout === undefined ? undefined : parseTimeoutSeconds(values.timeout);
+  return { questions, timeoutSeconds };
+}
 
 export type SessionSpawnOptions = SessionPermissionOptions &
   Pick<SessionOptions, "systemPrompt" | "appendSystemPrompt" | "passthrough">;
