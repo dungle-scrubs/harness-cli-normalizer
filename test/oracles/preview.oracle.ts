@@ -807,6 +807,8 @@ function staticAgentCases(): FieldCase[] {
       ["--skills", "sample", "--no-skills"],
       ["--skills", "sample", "--", "--native-flag"],
       ["--skills", "sample", "--provider", "sample"],
+      ["--skills", "sample", "--model", "unknown"],
+      ["--skills", "sample", "--effort", "invalid"],
       ["--provider", "sample"],
       ["--context-window", "100000"],
       ["--setting-sources", "user"],

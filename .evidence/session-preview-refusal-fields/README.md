@@ -543,3 +543,22 @@ The native tail stays last. Of 2,057 preview checks, 28 failed before
 the fix and all passed afterward. The 1,669 refusal histories include
 657 on Codex and 662 on Cursor. Combined flags now cover 1,420 histories
 and generic options cover 1,514. Field comparisons are unchanged.
+
+### Skill selection against model and effort validation
+
+Two additional overlaps distinguish the skill check from the model and
+effort checks that follow it. With a registered `sample`, Cursor refused
+`skills` before an unknown model at launch and in both previews. Codex
+supports selection, so the model or effort refusal still wins.
+
+With the expanded oracle over an archive of 0a89cd7, 44 of 2,089 checks
+failed. The 16 additional failures were the two Cursor overlaps in both
+orders and views, with and without resume. The same oracle passed all
+2,089 against 857f774 with the M215 selector. These 32 histories bring
+the total to 1,701, including 673 on Codex and 678 on Cursor. Combined
+and generic counts are 1,452 and 1,546.
+
+A synthetic parent registry containing a directory called `none` broke
+nine of eleven selected CLI tests. Both fixtures now use the temporary
+home's registry unless a test supplies its own. All eleven passed with
+the same parent registry. No change to launch was needed.
