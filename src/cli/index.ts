@@ -262,13 +262,25 @@ export const main = async (): Promise<void> => {
 // programmatic dispatch (tests) stays side-effect free.
 export const run = (): void => {
   installCrashHandlers();
-  beginCommandRecord(process.argv[2]);
+  const raw = process.argv.slice(2);
+  if (!defersLedgerStart(raw)) beginCommandRecord(raw[0]);
   // The ledger's end line is written by the process exit handler with the
   // final exit code, so a crash after the stream finished still records
   // the truthful code. Only the crash path needs a catch here.
   main().catch((err: unknown) => {
     reportMainCrash("uncaught in main", err);
   });
+};
+
+/** Issue #581: a `session` invocation that names `--closed` defers its
+ * ledger start line until the closed launch's own checks pass, because
+ * the state directory may lie inside the dedicated home that launch
+ * refuses to write into. Only a `--closed` before the `--` separator
+ * defers: everything after it belongs to the harness (D6), not hcn. */
+const defersLedgerStart = (raw: readonly string[]): boolean => {
+  if (raw[0] !== "session") return false;
+  const separator = raw.indexOf("--");
+  return raw.slice(1, separator === -1 ? undefined : separator).includes("--closed");
 };
 
 // Run only when this module is the process main entry. process.argv[1] is

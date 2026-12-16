@@ -11,7 +11,16 @@ import { stateDir } from "./state-dir.js";
  * a hung or SIGKILLed invocation - the one death that fires no event.
  * Appends are diagnostics: a failed append must never fail the command.
  *
- * The ledger lives in hcn's state directory (state-dir.ts). */
+ * The ledger lives in hcn's state directory (state-dir.ts).
+ *
+ * A closed session invocation (`hcn session <harness> --closed`) defers
+ * its start line (issue #581): the closed launch refuses while hcn's state
+ * directory overlaps the dedicated home, and a start line written before
+ * that check would put `commands.jsonl` inside the home the refusal is
+ * about to name. `run()` writes no start line for such an invocation;
+ * `session` writes it once the closed checks (dedicated home, overlap,
+ * host configuration) pass. A closed launch that refuses before that
+ * point writes no ledger line at all. */
 
 export const commandLedgerPath = (): string => join(stateDir(), "commands.jsonl");
 
