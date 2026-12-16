@@ -13,6 +13,7 @@
  *     // → codex app-server --disable memories
  *   hcn inspect cursor --argv --mode headless-session --no-skills
  *     // → exit 2, failure then done, as hcn session cursor --no-skills refuses
+ *     // → issue unsupported-option, option discovery, facet skills, as that launch says
  *
  * A typo in headless-session must never turn a preview into a one-shot command.
  * A valid session may also include options that add no new argument. The timeout
@@ -77,7 +78,15 @@
  * (docs/reference.md, the session preview paragraph, which lists the extras
  * each harness's session accepts). The refusal belongs to the option: the same
  * preview without it is valid, so a preview that refuses for another reason does
- * not pass.
+ * not pass. The same day, for issue #602: for every session harness, the
+ * session argv preview refuses each of the system prompts, --no-skills,
+ * --no-extensions, --no-instruction-files and a native tail that its launch
+ * refuses with the same issue, option and facet as the launch; and the session
+ * runtime inspection refuses --timeout and those five options with issue
+ * unsupported-option and the option's canonical name, and a native tail with
+ * unsupported-passthrough. A caller branches on those fields, not on the
+ * message. Options outside the preview's list with no refusal of their own
+ * (--isolation, --agent, --env) still refuse without an option (issue #607).
  *
  * The input grids vary the six Claude options independently on fresh and resumed
  * previews. The model compares flag/value groups so independent flags may move.
@@ -100,7 +109,10 @@
  * --timeout and compares the two argv. The refusal grid takes each extra a
  * harness's session does not accept, runs the preview with and without it, and
  * expects the base to pass and the extra to refuse; its runtime rows empty PATH
- * so the version probe spawns nothing. The memory observation reads a config
+ * so the version probe spawns nothing. The refusal-field grid adds the six
+ * extras to the runtime rows and reads each refusal's exit status, record kinds
+ * and issue, option and facet against one table: the launch's refusal of each
+ * extra. The memory observation reads a config
  * override in each spelling Codex takes (-c, --config, attached or not).
  *
  * This tests plain argv previews with synthetic text and no user or project
@@ -409,7 +421,7 @@ oracleProperty({
     authority:
       "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16: docs/reference.md, the session preview paragraph (Claude and Pi accept the system prompts, --no-skills, --no-extensions and their supported native arguments after --, Pi also --no-instruction-files, Codex --system-prompt; these extras apply only to plain --argv).",
     limits:
-      "The grid is the documented support matrix (docs/reference.md, the session preview paragraph, taken as the launch's policy) for single extras: one spelling and one synthetic value per extra, one unknown switch as the native tail, fresh argv previews and one resumed runtime inspection, no user configuration. Other inputs the launch refuses (an empty --system-prompt, --setting-sources on codex, several extras at once) are outside this grid, and an accepted extra, such as a supported pi native switch, is excluded from it. The check compares the base, the exit status and the failure-then-done pair, not which option the refusal names: cursor and antigravity refusals carry no option field (issue #602). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
+      "The grid is the documented support matrix (docs/reference.md, the session preview paragraph, taken as the launch's policy) for single extras: one spelling and one synthetic value per extra, one unknown switch as the native tail, fresh argv previews and one resumed runtime inspection, no user configuration. Other inputs the launch refuses (an empty --system-prompt, --setting-sources on codex, several extras at once) are outside this grid, and an accepted extra, such as a supported pi native switch, is excluded from it. The check compares the base, the exit status and the failure-then-done pair; which option the refusal names is the refusal fields law (session-preview-refusal-fields). Acceptance of the documented extras is outside this law (claude-session-arguments covers Claude's).",
   },
   histories: {
     enumerated: refusalCases,
@@ -504,6 +516,206 @@ oracleProperty({
         const value = trace[0]?.value as { without: Reply; with: Reply };
         return [{ checkpoint: "exit", value: { ...value, without: value.with } }];
       },
+    },
+  ],
+});
+
+// What a launch says when it refuses each extra, and what a runtime inspection
+// says for an option it does not take. Only the option decides the fields, not
+// the harness or the view: the launch refuses an extra on every session harness
+// without it in the same vocabulary (RefusalOption, DiscoveryFacet), and the
+// runtime inspection uses the launch's names for the same options. A native tail
+// names no option: the launch refuses the tail as a whole.
+type RefusalFields = { issue: string; option?: string; facet?: string };
+const refusalFields: Record<Extra | "timeout", RefusalFields> = {
+  "system-prompt": { issue: "unsupported-option", option: "systemPrompt" },
+  "append-system-prompt": { issue: "unsupported-option", option: "appendSystemPrompt" },
+  "no-skills": { issue: "unsupported-option", option: "discovery", facet: "skills" },
+  "no-extensions": { issue: "unsupported-option", option: "discovery", facet: "extensions" },
+  "no-instruction-files": {
+    issue: "unsupported-option",
+    option: "discovery",
+    facet: "instructionFiles",
+  },
+  "native tail": { issue: "unsupported-passthrough" },
+  timeout: { issue: "unsupported-option", option: "timeout" },
+};
+// The refusal grid, plus each extra on the runtime inspection of every session
+// harness: the runtime inspection takes none of them (docs/reference.md, "These
+// extra options apply only to plain --argv").
+const fieldCases: RefusalCase[] = [
+  ...refusalCases,
+  ...timeoutHarnesses.flatMap((harness) =>
+    (Object.keys(extras) as Extra[]).map((option) => ({
+      view: "--runtime" as const,
+      harness,
+      option,
+      base: [...session, "--resume", harness === "cursor" ? `agent-${id}` : id],
+      added: [...extras[option]],
+    })),
+  ),
+];
+const fieldIndex = (view: RefusalCase["view"], harness: string, option: string) =>
+  fieldCases.findIndex((c) => c.view === view && c.harness === harness && c.option === option);
+
+// The refusal as a caller reads it: the exit status, each record's kind and
+// the failure line's issue, option and facet. Each field is ["present", value]
+// or ["absent"], so a missing field differs from every value the line could
+// carry, null, a number or the string "absent" included; a reply that is not a
+// failure record reads as kind null.
+function refusalRecord(reply: Reply) {
+  const record = (line: unknown) =>
+    line !== null && typeof line === "object" && !Array.isArray(line)
+      ? (line as Record<string, unknown>)
+      : undefined;
+  const first = record(reply.lines[0]);
+  const field = (key: string) =>
+    first !== undefined && Object.hasOwn(first, key) ? ["present", first[key]] : ["absent"];
+  return {
+    status: reply.status,
+    kinds: reply.lines.map((line) => record(line)?.kind ?? null),
+    issue: field("issue"),
+    option: field("option"),
+    facet: field("facet"),
+    crashed: reply.error !== undefined,
+  };
+}
+type RefusalRecord = ReturnType<typeof refusalRecord>;
+
+oracleProperty({
+  id: "session-preview-refusal-fields",
+  owns: ["src/cli/inspect-session.ts#inspectSessionRuntime"],
+  law: {
+    statement:
+      "For every session harness, the session argv preview refuses each of --system-prompt, --append-system-prompt, --no-skills, --no-extensions, --no-instruction-files and a native tail that its launch refuses with the same issue, option and facet as the launch; the session runtime inspection refuses --timeout and those five options with issue unsupported-option and the option's canonical name, and a native tail with issue unsupported-passthrough; each refusal exits 2 with a failure then done.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: a session preview refusal names the refused option in the refusal's own fields, in the vocabulary the launch's refusal uses (src/interpretation/refusal.ts RefusalOption, DiscoveryFacet); for the runtime inspection, issue unsupported-option and the option's canonical name. The same day the law was narrowed to these options and a native tail; other options the session preview refuses are issue #607.",
+    limits:
+      "The same single-extra grid as preview refusal, plus the six extras on a resumed runtime inspection of each session harness, no user configuration. Options outside the session preview's list with no refusal of their own (--isolation, --agent, --env and the rest) still refuse with invalid-option-value and no option (issue #607); options with their own refusal (--closed, --setting-sources) are outside this grid, and so are several refused options at once. The check reads the exit status, each record's kind and the failure line's issue, option and facet; supportedBy, hint and the message wording are outside this law.",
+  },
+  histories: {
+    enumerated: fieldCases,
+    states: [...timeoutHarnesses, "runtime extra", "runtime timeout", "native tail"],
+  },
+  label: ({ view, harness, added }) => `${harness} ${view} ${added.join(" ")}`,
+  reached: ({ view, harness, option }) => [
+    harness,
+    ...(view === "--runtime" ? [option === "timeout" ? "runtime timeout" : "runtime extra"] : []),
+    ...(option === "native tail" ? ["native tail"] : []),
+  ],
+  // A refusal exits 2 with a failure then done (docs/reference.md, Refusals);
+  // the fields come from the table, and a field it does not name is absent.
+  model: ({ option }) => {
+    const fields = refusalFields[option as Extra | "timeout"];
+    const owed = (value: string | undefined) =>
+      value === undefined ? ["absent"] : ["present", value];
+    return {
+      status: 2,
+      kinds: ["failure", "done"],
+      issue: owed(fields.issue),
+      option: owed(fields.option),
+      facet: owed(fields.facet),
+      crashed: false,
+    };
+  },
+  driver: async ({ view, harness, base, added }, observe) => {
+    observe(
+      "refusal",
+      refusalRecord(
+        await withoutSpawn(view, () => preview({ harness, args: [...base, ...added], view })),
+      ),
+    );
+  },
+  check: (_history, trace, expected) =>
+    differs("refusal", "refusal fields", trace[0]?.value, expected) ?? pass,
+  calibrations: [
+    {
+      name: "a cursor refusal that names no option",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "cursor", "no-skills") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [
+          { checkpoint: "refusal", value: { ...value, option: ["absent"], facet: ["absent"] } },
+        ];
+      },
+    },
+    {
+      name: "a discovery refusal with the wrong facet",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "codex", "no-extensions") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, facet: ["present", "skills"] } }];
+      },
+    },
+    {
+      name: "a runtime timeout refusal with the bad-value issue",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "claude", "timeout") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [
+          {
+            checkpoint: "refusal",
+            value: { ...value, issue: ["present", "invalid-option-value"] },
+          },
+        ];
+      },
+    },
+    {
+      name: "a native tail refusal that names an option",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "cursor", "native tail") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: ["present", 42] } }];
+      },
+    },
+    {
+      name: 'a native tail refusal whose option is the string "absent"',
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--argv", "codex", "native tail") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, option: ["present", "absent"] } }];
+      },
+    },
+    {
+      name: "a native tail refusal with a null facet",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "codex", "native tail") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, facet: ["present", null] } }];
+      },
+    },
+    {
+      name: "a runtime refusal with the right fields that exits 0 and never ends",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "pi", "system-prompt") },
+      corrupt: (trace) => {
+        const value = trace[0]?.value as RefusalRecord;
+        return [{ checkpoint: "refusal", value: { ...value, status: 0, kinds: ["failure"] } }];
+      },
+    },
+    {
+      name: "an accepted extra",
+      law: "refusal fields",
+      history: { enumerated: fieldIndex("--runtime", "pi", "system-prompt") },
+      corrupt: () => [
+        {
+          checkpoint: "refusal",
+          value: {
+            status: 0,
+            kinds: [null],
+            issue: ["absent"],
+            option: ["absent"],
+            facet: ["absent"],
+            crashed: false,
+          },
+        },
+      ],
     },
   ],
 });

@@ -1,0 +1,157 @@
+# Session preview refusal fields: evidence
+
+Oracle `session-preview-refusal-fields` in `test/oracles/preview.oracle.ts`, law
+`refusal fields`. A new law with a production fix (issue #602). Base: main
+a876c7a. Owned code: `src/cli/inspect-session.ts#inspectSessionRuntime`, and
+through it the module table `ARGV_ONLY_OPTIONS`.
+
+## Law and authority
+
+For every session harness, the session argv preview refuses each of
+`--system-prompt`, `--append-system-prompt`, `--no-skills`, `--no-extensions`,
+`--no-instruction-files` and a native tail that its launch refuses with the
+same issue, option and facet as the launch; the session runtime inspection
+refuses `--timeout` and those five options with issue `unsupported-option` and
+the option's canonical name, and a native tail with issue
+`unsupported-passthrough`; each refusal exits 2 with a failure then done.
+Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-16, issue #602: both
+halves approved, the runtime shape chosen over keeping `invalid-option-value`
+with an added option field. The first review found the approved wording ("every
+option its launch refuses") wider than the fix: other refused options, such as
+claude `--isolation` (launch option `isolation`) and cursor `--agent` (launch
+`unsupported-option`, option `agent`), still refuse without the option. The
+same day the law was narrowed to the six options; the rest is issue #607.
+
+## Probe (main a876c7a, `node dist/cli.js`, PATH at a missing directory)
+
+Before the change, over the six extras of the refusal grid (`--system-prompt`,
+`--append-system-prompt`, `--no-skills`, `--no-extensions`,
+`--no-instruction-files`, a native tail) on the five session harnesses:
+
+| Input | Preview refusal | Launch refusal |
+|---|---|---|
+| claude, pi, codex extras the launch refuses, except codex's native tail | same issue, option and facet as the launch | |
+| codex native tail | `invalid-option-value`, no option | `unsupported-passthrough` |
+| cursor and antigravity, all six | `invalid-option-value`, no option | `unsupported-option` with option and facet, or `unsupported-passthrough` for the tail |
+| runtime `--timeout`, all five harnesses | `invalid-option-value`, no option | (the launch accepts it) |
+
+After the change the same probe finds no difference between preview and launch
+in the 30 argv cells (refused cells carry equal fields; accepted cells give an
+argv on the preview and start on the launch), and the runtime refusals carry
+`unsupported-option` with `timeout`, `systemPrompt` or `discovery` and its
+facet, and `unsupported-passthrough` for a tail.
+
+## Histories and reach
+
+Enumerated, 59 histories: the 29 of `session-preview-refusals` (19 refused argv
+cells and `--timeout 5` and `0` on each harness's runtime inspection) plus the
+six extras on a resumed runtime inspection of each of the five harnesses. Reach
+as the GREEN run reported it:
+
+| State | Histories |
+|---|---:|
+| claude | 9 |
+| codex | 13 |
+| pi | 9 |
+| cursor | 14 |
+| antigravity | 14 |
+| runtime extra | 30 |
+| runtime timeout | 10 |
+| native tail | 9 |
+
+## Model and check
+
+The model is one table from the refused option to the fields: the launch's
+refusal of each extra (`systemPrompt`, `appendSystemPrompt`, `discovery` with
+facet `skills`, `extensions` or `instructionFiles`; a native tail
+`unsupported-passthrough` with no option) and `timeout` for the runtime
+inspection. Neither the harness nor the view enters it: the launch refuses an
+extra in the same vocabulary on every session harness without it, and the
+runtime inspection uses the launch's names. The table rows for the extras are
+the launch's refusals as probed above, which the law names as the authority.
+The driver records the exit status, each record's kind, whether the run
+crashed, and the failure line's `issue`, `option` and `facet`, each as
+`["present", value]` or `["absent"]`, so a missing field differs from every value
+the line could carry, null, a number or the string "absent" included. The check compares all of them: on the 30 runtime-extra rows,
+which `preview refusal` does not run, this law is the one that checks the exit
+status and the failure-then-done pair. The base control stays with `preview
+refusal`.
+
+Calibrations, each rejected under `refusal fields`: a cursor refusal that names
+no option; a discovery refusal with the wrong facet; a runtime timeout refusal
+with the bad-value issue; a native tail refusal whose option is the number 42;
+a native tail refusal whose option is the string "absent"; a runtime native tail
+refusal with a null facet; a runtime refusal with the right fields that exits 0
+and has no done record; an accepted extra (no failure line). The first version
+of the check read only the first line's four fields; the review showed a
+refusal with the right first line, status 0 and no done would pass it, and the
+fix check showed a present "absent" string would pass the second version, which
+read a missing field as that string. The presence pair and the calibrations
+after the first three answer both (#606 review).
+
+## RED and GREEN
+
+RED on unchanged production (a876c7a plus the new property): the gap check's
+baseline failed 57 of 436 preview tests. The 53 histories the probe predicted
+fail under `refusal fields` at checkpoint `refusal`: codex's argv native tail,
+cursor's and antigravity's six argv extras, and all 40 runtime rows. The other
+4 are the calibrations bound to those histories, which need a history that
+passes clean. The run was stopped by its recorded PID during the mutation
+phase, so it establishes the baseline failure only; its partial mutant lines
+are not used.
+
+GREEN after the change: all three oracle files pass at baseline (preview 436
+tests), 0 nondeterministic. Gap check: 2155 gaps (2170 at main a876c7a). After
+the review strengthened the check (status, record kinds, field presence, two
+more calibrations), the gap check ran again on the same production: preview
+438 tests pass, 0 nondeterministic, 2155 gaps, and no mutant changed outcome
+between the two runs. A second review round made the check record each field's
+presence apart from its value and added the calibration for a present string
+`"absent"`; the third gap run on the same production passes preview's 439
+tests, 0 nondeterministic, 2155 gaps, and its 2844 mutant results match the
+second run's key for key with no outcome changed.
+
+## Mutants
+
+On the changed lines (the unsupported filter, the tail and the refusal, lines
+158 to 180) every mutant is killed. `refusal fields` is the first law to reject
+M90, M91, M93, M94, M97 and M98 (the named-option lookup and the issue choice);
+`preview refusal`, `launch arguments`, `bounded work` and `no progress` take the
+rest. All 15 mutants of `ARGV_ONLY_OPTIONS` (each entry and each option and
+facet value) are killed.
+
+## Design grammar (trigger: three or more gaps in `inspectSessionRuntime`)
+
+The function keeps 38 gaps, 30 unreached and 8 survived, on the lines that
+`.evidence/session-preview-refusal-law/README.md` lists with their law
+questions (the parse-error refusal, the mode guards, `--runtime` needing a
+resume id and the id shape, the rethrow of errors that are not refusals and the
+config error refusal, `--context-window` and the tool map). None is on the
+changed lines. The new law adds one observation (the refusal's fields) and one
+table; it does not change an existing law's allowed behavior. Parts and
+witnesses: `kind` (calibration "an accepted extra"), `issue` ("bad-value
+issue"), `option` ("names no option", "names an option"), `facet` ("wrong
+facet"). Adjacent form: drive the launch beside the preview and compare the two
+refusals directly, which needs the session launch in the driver.
+
+## Other effects of the change
+
+A native tail now reaches the launch's argv builder on every harness the
+session argv preview runs for. On muse and opencode, which have no session
+mode, `inspect <h> --argv --mode headless-session -- --native` now refuses with
+`no-session-mode`, as `hcn session <h>` does, where it refused with
+`invalid-option-value` before. Several refused options at once keep each view's
+precedence: the argv preview matched its launch in the review's combined probes,
+and the runtime inspection names the first unsupported option, so `--env K=V
+--timeout 5` gives the unnamed refusal (issue #607).
+
+## Limits
+
+The single-extra grid of `preview refusal` plus the six extras on the runtime
+inspection, no user configuration. Options outside the session preview's list
+with no refusal of their own (`--isolation`, `--agent`, `--env` and the rest)
+still refuse with `invalid-option-value` and no option (issue #607). Options
+with their own refusal (`--closed`, `--setting-sources`) keep its fields and are
+outside this grid, and so are several refused options at once. The check
+reads issue, option and facet; `supportedBy`, `hint` and the message wording
+are outside this law.

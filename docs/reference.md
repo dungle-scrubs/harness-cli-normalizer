@@ -1582,7 +1582,20 @@ Claude and Pi session previews also accept `--system-prompt`, `--append-system-p
 `--no-skills`, `--no-extensions` and their supported native arguments after `--`. Pi also accepts `--no-instruction-files`. Codex session previews accept `--system-prompt` and `--closed`. These extra options apply
 only to plain `--argv`. Every session argv preview accepts `--timeout`, as every
 session launch does, and validates it in whole seconds (0 disables it); the
-session runtime inspection refuses it. hcn
+session runtime inspection refuses it. When a session's launch refuses
+`--system-prompt`, `--append-system-prompt`, `--no-skills`, `--no-extensions`,
+`--no-instruction-files` or a native tail, its argv preview refuses with the
+launch's own `issue`, `option` and `facet`, for example `unsupported-option`,
+option `discovery`, facet `skills` for `--no-skills` on Cursor. The session
+runtime inspection refuses `--timeout` and those five options with
+`unsupported-option` and the option's name (`timeout`, `systemPrompt`,
+`appendSystemPrompt`, or `discovery` with facet `skills`, `extensions` or
+`instructionFiles`), and a native tail with `unsupported-passthrough`, which
+carries no `option` field. An option outside the session preview's own list
+that has no refusal of its own, such as `--isolation`, `--agent` or `--env`,
+refuses with `invalid-option-value` and no `option` field (issue #607); options
+with their own refusal, such as `--closed` or `--setting-sources`, keep its
+fields. hcn
 owns the timer, so the timeout never appears in the native argv. `--closed`
 belongs to the session argv preview alone: the `--capabilities`, `--context`
 and `--models` inspections, a turn preview and a turn's `--runtime` refuse it

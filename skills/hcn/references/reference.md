@@ -713,7 +713,14 @@ can pin beside the argv. Only that session argv preview takes `--closed`;
 `hcn transcript` also exit 2, in their own shapes without `option`. Codex's `--system-prompt`
 rides as a TOML basic string, `-c instructions="..."`, so Codex reads the
 exact text. Every session argv preview accepts `--timeout`, as the launch does;
-session runtime inspection refuses it.
+session runtime inspection refuses it. For the system prompts, `--no-skills`,
+`--no-extensions`, `--no-instruction-files` and a native tail, the argv
+preview refuses with the launch's `issue`, `option` and `facet`. The runtime
+inspection refuses `--timeout` and those five options as `unsupported-option`
+with the option's name, and a native tail as `unsupported-passthrough` with no
+`option`. Options outside the preview's list with no refusal of their own,
+such as `--isolation`, `--agent` or `--env`, refuse as `invalid-option-value`
+with no `option`.
 
 Preview the effective session spawn without a model call:
 
