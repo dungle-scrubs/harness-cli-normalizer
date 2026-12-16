@@ -24,7 +24,10 @@ and the 11 accepted cells exit 0 on the preview and 1 on the launch (accepted,
 then the spawn fails on the empty PATH). The independent review reproduced all
 30. `inspect <h> --runtime --mode headless-session --resume <id> --timeout 5`
 exits 2 for all five; the base without `--timeout` exits 0 for claude, codex and
-pi and 2 for cursor and antigravity (memory refused: issue #601).
+pi and 2 for cursor and antigravity (memory refused: issue #601). The resume id
+is a UUID, except for cursor, which takes an SDK conversation id
+(`agent-<uuid>`); a bare UUID there gives cursor's separate resume-id refusal
+instead.
 
 ## Histories and reach
 
@@ -67,30 +70,49 @@ done, and neither run crashed. The check compares those four fields.
 | law as first pushed (881b322) | 364 | 2168 |
 | law with the base control check | 366 | 2173 |
 
-The totals vary by a few between runs on unchanged production, all in
-`src/cli/refuse.ts` refusal fields (`facet`, `hint`, `supportedBy`); runs on
-unchanged code before this work showed the same variance there.
+Between the first-pushed run and the base-control run, production was the
+same and only the oracle changed. Recorded transitions, cause not assigned:
 
-In the base-control run, `preview refusal` is the only law that kills 18
-mutants in `src/cli/inspect-session.ts`, among them:
+- survived, then killed: `inspect.ts` M158 (`command: "inspect"`), `refuse.ts`
+  M35, M37, M38 (the `supported:` stderr line);
+- killed, then survived: `refuse.ts` M4, M6 (`facet`, `supportedBy`), M24
+  (`markJsonCrashStream(json)`), M25, M26 (the message and hint stderr lines),
+  M52, M53 (`configKey`, `configScope`), and `vocabulary.ts` M182 (`id:
+  effort`), M189 (`JSON.stringify(model)`).
+
+Runs on unchanged code before this work also moved between outcomes in
+`refuse.ts`.
+
+Attribution as the gap check recorded it. In the base-control run, 18 mutants
+in `src/cli/inspect-session.ts` carry `preview refusal` as their only killing
+law, among them:
 
 - M87 (line 163): the `Unsupported persistent session preview options` refusal
-  call deleted. No law reached it before.
-- M81 (line 162): the refusal condition forced false. Killed under
-  `preview refusal` in the first-pushed run (the review checked it) and under
-  `no progress` in the base-control run, which credits the first law to reject.
-- M220 (line 291): the runtime record's stdout write deleted. The first push's
-  check let this through on the base control; the base control check kills it.
+  call deleted. No law reached it before this law.
+- M220 (line 291): the runtime record's stdout write deleted. The first-pushed
+  run recorded another law for it; the base control check is what makes
+  `preview refusal` reject it.
+
+Not among those 18: M81 (line 162), the refusal condition forced false. The
+first-pushed run recorded it under `preview refusal` (the review checked it),
+the base-control run under `no progress`.
 
 ## Design grammar (trigger: three or more gaps in `inspectSessionRuntime`)
 
 Preservation relation: named laws; this is a refinement (a new law), so no
 existing law's allowed behavior changes. Parts and their witnesses: the base
 kind (calibrations "writes nothing", "crashed", "refusal without the option
-too"), the status (calibration "renders --no-skills", "ignores --timeout"), the
-failure-then-done pair (the JSON refusal law's shape; a refusal with exit 2 and
-no pair fails it), crashed (calibration "crashed"). No part can be removed
-without one of those passing. Adjacent forms: drive the launch beside the
+too"), the status (calibrations "renders --no-skills", "ignores --timeout"),
+and the failure-then-done pair (the JSON refusal law's shape; a refusal with
+exit 2 and no pair fails it). The `crashed` field, which reads the run with the
+extra, is defensive: the "crashed" calibration corrupts the base run, which the
+base kind already rejects, and the driver leaves no lines after a throw, so the
+pair check already rejects a crashed refusal. Ablation over the calibrations:
+without the base kind, "writes nothing", "crashed" and "refusal without the
+option too" pass, so it is necessary. The status and the pair overlap: both
+status calibrations also break the pair, so no calibration shows either one
+necessary alone; the law states the exit status, so the check keeps both.
+Without `crashed`, every calibration is still rejected. Adjacent forms: drive the launch beside the
 preview and compare refusals directly (costs a spawn boundary in the oracle);
 predict acceptance for the accepted cells too (a law change).
 
