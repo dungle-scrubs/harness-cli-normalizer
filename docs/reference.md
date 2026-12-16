@@ -1608,9 +1608,15 @@ first nine spellings take priority in launch order. On Codex, Cursor and
 Antigravity, `--native-approvals` precedes all nine because the session has
 no approval channel.
 
-On Codex and Cursor, `--agent` follows those checks and precedes
-`--max-steps` and `--timeout`. If paired with `--agent`, these flags take
-priority in both views and either argument order.
+On Codex and Cursor, both plain previews send `--agent` through the session
+builder after the shared checks. Any earlier static launch refusal wins,
+even when `--agent` comes first. This includes unsupported setting sources,
+native tails, permissions, prompt or discovery options, and invalid model
+or effort selections. A refused native tail gives `unsupported-passthrough`
+without an option name. The same rules apply with a valid resume ID.
+
+With valid `--max-steps` or `--timeout`, both previews name `agent` in
+either order. Prompt and discovery flags can change that result.
 
 - Both harnesses refuse `--append-system-prompt`, `--no-skills`,
   `--no-extensions` and `--no-instruction-files` before `--agent`.

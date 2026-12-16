@@ -427,3 +427,44 @@ checks still apply. The oracle covers selected pairs only.
 The full run passed 1,753 checks with no nondeterminism. Of 2,949
 mutations, 797 were killed, including all 42 new keys. The 2,152 gaps
 include the existing M347 timeout in session-json.ts.
+
+## Static launch refusals before named agents
+
+At d69c5a5, both Codex and Cursor launched with a synthetic
+`--agent helper -- --native-flag` request refused the native tail before
+spawn. Both previews instead named `agent`. The revised preview passes
+the agent to the launch builder after the shared checks. A valid resume
+does not skip those checks. No registry or remote probe supplies the
+model's expected fields.
+
+Fixture probes also covered the six permission switches, setting sources,
+provider, context window, memory, effort and unknown model. With multiple
+discovery switches, instruction files precede extensions and extensions
+precede skills. Tool discovery precedes the other discovery switches.
+The Codex session rejects setting sources before a native tail. Cursor
+accepts the user setting source and rejects that tail. A bare Cursor UUID
+fails the SDK identity check before either.
+
+### ORC-012 update for static checks
+
+The expanded oracle failed 228 of 1,569 preview checks on unchanged
+d69c5a5, starting with Codex tool discovery. After the fix all 1,569
+passed. The model records the fixture outcomes independently of the argv
+builder. The grid includes both views with and without a valid resume,
+both orders for ordinary flags, and a trailing native tail after the
+separator. Cursor identity controls use a bare UUID. Malformed questions,
+timeout, effort and model values exercise earlier refusals. Unknown skill
+names remain a preview-only assertion. The model makes no assertion about
+the wording of diagnostics, live model availability or registry contents.
+
+The 484 additional histories use the same observation and state checks.
+They bring the refusal grid to 1,181 histories with 413 on Codex and 418
+on Cursor. The overlapping combined and generic counts are 932 and 1,026.
+The dedicated single-tail state still counts nine histories. Mixed tails
+are counted under agent combinations. The earlier calibrations remain.
+
+All 2,237 oracle checks passed. The gap check killed 814 of 2,953
+mutations and reported 2,139 gaps, down from 2,152. Of the new keys, 66
+were killed. The remaining key removes the unchanged optional tool map
+from the builder call. This configuration-free grid does not reach it
+(previously M262 at line 343, now M266 at line 345 in inspect-session.ts).

@@ -3,9 +3,8 @@ import {
   assertNothingBesideClosed,
   buildSessionArgv,
   buildTurnEnv,
-  type SpawnSelection,
+  sdkResumeIdRefusal,
   sessionResumeMemoryNote,
-  sessionTakesSpawnOption,
 } from "../interpretation/argv.js";
 import {
   assertClosedFlagsAlone,
@@ -20,7 +19,7 @@ import {
 } from "../interpretation/refusal.js";
 import { resolveSessionMemory } from "../interpretation/resolve-options.js";
 import { mergeToolMaps } from "../interpretation/tool-vocabulary.js";
-import type { HarnessDescriptor } from "../knowledge/descriptor.js";
+import type { DiscoveryFacet, HarnessDescriptor } from "../knowledge/descriptor.js";
 import {
   memoryFlagOf,
   parseCommonFlags,
@@ -85,17 +84,15 @@ const SESSION_PREVIEW_OPTIONS = new Set([
 // runtime inspection reports a resume, which has no deadline. The ADR 0016
 // launch options go to the launch's own argv builder, so a session that
 // cannot express one refuses in the preview exactly as its launch does.
-// In session spawn order (renderSessionSpawnConfig).
-const SPAWN_OPTIONS: Readonly<Record<string, SpawnSelection>> = {
+const ARGV_ONLY_OPTIONS: Readonly<
+  Record<string, { readonly option: RefusalOption; readonly facet?: DiscoveryFacet }>
+> = {
+  timeout: { option: "timeout" },
   "system-prompt": { option: "systemPrompt" },
   "append-system-prompt": { option: "appendSystemPrompt" },
-  "no-instruction-files": { option: "discovery", facet: "instructionFiles" },
-  "no-extensions": { option: "discovery", facet: "extensions" },
   "no-skills": { option: "discovery", facet: "skills" },
-};
-const ARGV_ONLY_OPTIONS: Readonly<Record<string, SpawnSelection | { option: "timeout" }>> = {
-  ...SPAWN_OPTIONS,
-  timeout: { option: "timeout" },
+  "no-extensions": { option: "discovery", facet: "extensions" },
+  "no-instruction-files": { option: "discovery", facet: "instructionFiles" },
 };
 
 // Issue #607: every other option the session preview refuses names itself.
@@ -219,24 +216,20 @@ export async function inspectSessionRuntime(
   // The argv preview hands a native tail to the launch's argv builder too;
   // the runtime inspection takes none.
   const tail = wantRuntime && passthrough.length > 0;
-  if (unsupported.length || parsed.positionals.length || tail) {
-    let first = launchRefusalOrder(harness).find((key) => unsupported.includes(key));
-    if (
-      !first &&
-      !values.closed &&
-      harness.turnOptions.agent === undefined &&
-      unsupported.includes("agent")
-    ) {
-      // An argv preview normally forwards these flags to the builder. Its
-      // spawn checks precede agent validation even when we refuse early.
-      first =
-        Object.entries(SPAWN_OPTIONS).find(
-          ([key, selection]) =>
-            Object.hasOwn(values, key) && !sessionTakesSpawnOption(harness, selection),
-        )?.[0] ?? "agent";
-      if (!unsupported.includes(first)) unsupported.unshift(first);
-    }
-    first ??= unsupported[0];
+  const shared = launchRefusalOrder(harness).find((key) => unsupported.includes(key));
+  // Plain Codex and Cursor sessions reject named agents in buildSessionArgv.
+  // Let the launch builder check everything that precedes that refusal, even
+  // for a runtime inspection without a resume id. No runtime probe is needed.
+  const rejectedAgent =
+    !values.closed &&
+    !shared &&
+    harness.sessionMode != null &&
+    harness.turnOptions.agent === undefined &&
+    typeof values.agent === "string"
+      ? values.agent
+      : undefined;
+  if (rejectedAgent === undefined && (unsupported.length || parsed.positionals.length || tail)) {
+    const first = shared ?? unsupported[0];
     const named =
       first === undefined
         ? undefined
@@ -273,7 +266,7 @@ export async function inspectSessionRuntime(
     refuse(refusalOf(error), wantJson);
     return true;
   }
-  if (wantRuntime) {
+  if (wantRuntime && rejectedAgent === undefined) {
     const resume = values.resume;
     if (typeof resume !== "string" || !harness.resume.idShape.test(resume)) {
       refuse(
@@ -311,6 +304,14 @@ export async function inspectSessionRuntime(
     // hcn enforces the deadline. Validate it without adding a native flag.
     if (values.timeout !== undefined) parseTimeoutSeconds(values.timeout);
     const settingSources = parseSettingSourcesValue(values["setting-sources"]);
+    if (
+      rejectedAgent !== undefined &&
+      resumeId !== undefined &&
+      harness.sdk != null &&
+      !harness.sdk.resumeIdShape.test(resumeId)
+    ) {
+      throw sdkResumeIdRefusal(harness, resumeId);
+    }
     const userConfig = loadUserConfig()?.config;
     const projectConfig = loadProjectConfig()?.config;
     const mergedToolMap = mergeToolMaps({
@@ -333,6 +334,7 @@ export async function inspectSessionRuntime(
       ...(closed !== undefined ? { closed: { catalog: closed.catalog } } : {}),
       sessionId,
       isResume,
+      agent: rejectedAgent,
       model: typeof values.model === "string" ? values.model : undefined,
       effort: typeof values.effort === "string" ? values.effort : undefined,
       provider: typeof values.provider === "string" ? values.provider : undefined,

@@ -806,17 +806,14 @@ const sessionPermissionOptionHarnesses = (option: PermissionOption): readonly st
 
 /** One spawn configuration option a session names: a prompt, or one
  * discovery facet. */
-export type SpawnSelection =
+type SpawnSelection =
   | { readonly option: "systemPrompt" | "appendSystemPrompt" }
   | { readonly option: "discovery"; readonly facet: DiscoveryFacet };
 
 /** Whether a harness's session grammar takes one spawn configuration
  * option: the run grammar rides the session, and the harness declares that
  * option (or that discovery facet) at all. */
-export const sessionTakesSpawnOption = (
-  h: HarnessDescriptor,
-  selection: SpawnSelection,
-): boolean => {
+const sessionTakesSpawnOption = (h: HarnessDescriptor, selection: SpawnSelection): boolean => {
   if (h.sessionMode?.turnOptions !== "run") return false;
   if (selection.option !== "discovery") return h.turnOptions[selection.option] !== undefined;
   const spec = h.turnOptions.discovery;
