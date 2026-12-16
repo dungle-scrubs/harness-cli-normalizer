@@ -127,7 +127,8 @@ const PREVIEW_REFUSED_OPTIONS: Readonly<
 /** The order a session launch checks the options it refuses on every harness
  * (src/cli/session.ts), so that with several refused options the preview names
  * the one the launch names. --native-approvals leads where the launch refuses
- * it: on a harness whose session declares no permission channel. Other refused
+ * it: on a harness whose session declares no permission channel. An unsupported
+ * named agent follows the shared checks in the session builder. Other refused
  * options follow in command-line order. */
 const launchRefusalOrder = (harness: HarnessDescriptor): readonly string[] => [
   ...(harness.sessionMode?.controls.approvals == null ? ["native-approvals"] : []),
@@ -140,6 +141,7 @@ const launchRefusalOrder = (harness: HarnessDescriptor): readonly string[] => [
   "env",
   "native-settings-fingerprint",
   "isolation",
+  ...(harness.turnOptions.agent === undefined ? ["agent"] : []),
 ];
 
 /** A session preview's stderr diagnostics are one line each. A line break
@@ -215,12 +217,8 @@ export async function inspectSessionRuntime(
   // the runtime inspection takes none.
   const tail = wantRuntime && passthrough.length > 0;
   if (unsupported.length || parsed.positionals.length || tail) {
-    const order = launchRefusalOrder(harness);
-    const rank = (key: string) => {
-      const at = order.indexOf(key);
-      return at === -1 ? order.length : at;
-    };
-    const [first] = [...unsupported].sort((a, b) => rank(a) - rank(b));
+    const first =
+      launchRefusalOrder(harness).find((key) => unsupported.includes(key)) ?? unsupported[0];
     const named =
       first === undefined
         ? undefined

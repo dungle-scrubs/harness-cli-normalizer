@@ -275,3 +275,49 @@ describe("cursor session options refused by name (fake SDK worker)", () => {
     });
   }
 });
+
+const agentCases = [
+  ["--max-steps", "3", "--agent", "helper"],
+  ["--agent", "helper", "--max-steps", "3"],
+];
+
+function agentCommands(harness: string) {
+  return agentCases.flatMap((flags) => [
+    ["session", harness, "--json", ...flags],
+    ...["--argv", "--runtime"].map((view) => [
+      "inspect",
+      harness,
+      "--json",
+      "--mode",
+      "headless-session",
+      view,
+      ...flags,
+    ]),
+  ]);
+}
+
+const agentFailure = { kind: "failure", issue: "unsupported-option", option: "agent" };
+
+for (const runtime of runtimes) {
+  test(`${runtime}: Codex refuses agent before max steps at launch and in both previews`, () => {
+    for (const args of agentCommands("codex")) {
+      const result = runCliFixture(runtime, args, { binaries: ["codex"] });
+      expect(result.status, result.stderr).toBe(2);
+      expect(result.spawned).toBe(false);
+      expect(fieldsOf(result.stdout), args.join(" ")).toEqual(agentFailure);
+    }
+  });
+}
+
+test("Cursor refuses agent before max steps at launch and in both previews", async () => {
+  for (const args of agentCommands("cursor")) {
+    const result = await runCliWithFakeSdk({ script: {}, args });
+    try {
+      expect(result.status, result.stderr).toBe(2);
+      expect(result.calls).toEqual([]);
+      expect(fieldsOf(result.stdout), args.join(" ")).toEqual(agentFailure);
+    } finally {
+      result.cleanup();
+    }
+  }
+});

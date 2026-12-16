@@ -341,3 +341,35 @@ no spawn or SDK call. The oracle retains the original single-option grid,
 termination checks and calibrations. The full gap results above apply to the
 same production and oracle. This proof does not settle harness-specific
 priority for `--agent`.
+
+## Codex and Cursor agent priority
+
+On 555e6b6, a fake Codex binary and the Cursor SDK fixture showed the same
+mismatch. With `--max-steps 3 --agent helper`, launch refused `agent` before
+any spawn or SDK call. Both session previews named `maxSteps`. Reversing
+the flags made all three name `agent`. The approved rule gives statically
+unsupported agents priority after the shared launch checks. A launch may
+still reject a value such as an unknown skill before it reaches this check.
+
+The extended oracle failed 9 of 977 tests on unchanged 555e6b6 production
+before the fix. All 977 passed after it. The regression in
+`test/cli/session-option-names.test.ts` compares launch and both views with
+each flag order, asserting exit 2, the exact issue and option, and no spawn
+or SDK call.
+
+### ORC-012 update to the checklist above
+
+The model names the two harnesses independently of production descriptors.
+The existing pair grammar now includes agent with isolation and with native
+approvals, bounding the new priority from above. The calibration substitutes
+`maxSteps` for `agent` on Cursor. No states, observations or checks were
+removed. The 17 pairs in both orders and both views across five harnesses
+give 340 combined cases. Of 589 histories, 115 each cover Claude and Pi,
+119 Codex and 120 each Cursor and Antigravity. The generic option count is
+530. All other state counts and the earlier limits are unchanged.
+
+The gap check passed 1,645 tests across all three files with no
+nondeterminism. Of 2,931 mutations, 779 were killed. All nine new keys in
+`inspect-session.ts` were killed. Twelve old keys disappeared with the
+ranking code. All shared keys kept their outcomes, including the 2,152 gaps
+and the existing timeout in `session-json.ts` at M347.

@@ -718,7 +718,7 @@ session runtime inspection refuses it. For the system prompts, `--no-skills`,
 preview refuses with the launch's `issue`, `option` and `facet`. The runtime
 inspection refuses `--timeout` and those five options as `unsupported-option`
 with the option's name, and a native tail as `unsupported-passthrough` with no
-`option`. Sixteen more options name themselves: `--sandbox`,
+`option`. Fourteen more options (sixteen spellings) name themselves: `--sandbox`,
 `--write`/`--no-write`, `--shell`/`--no-shell`, `--isolation`,
 `--resume-last`, `--env` and `--native-settings-fingerprint` as
 `invalid-option-value`, as the launch refuses them, and `--skills`, `--agent`,
@@ -726,10 +726,12 @@ with the option's name, and a native tail as `unsupported-passthrough` with no
 `--prompt-file` as `unsupported-option`, each with the option's name
 (`resumeLast`, `nativeSettingsFingerprint`, `nativeApprovals`, `maxSteps`,
 `extensions`, `promptFile` for the compound ones). When flags overlap, the first
-nine take priority in launch order. On Codex, Cursor and Antigravity,
+nine spellings take priority in launch order. On Codex, Cursor and Antigravity,
 `--native-approvals` takes priority over all nine because the session has no
-approval channel. Otherwise, if none of the nine applies, the first unsupported
-flag in argument order wins. In a plain session preview without `--closed`,
+approval channel. On Codex and Cursor, `--agent` follows those nine and precedes
+the remaining flags. Otherwise the first unsupported flag in argument order
+wins. This order covers flag support. Launch can also reject values such as
+an unknown skill. In a plain session preview without `--closed`,
 combining `--native-approvals` and either view with one of `--capabilities`,
 `--models` or `--context` preserves the unnamed `invalid-option-value` refusal
 with `nativeApproval` preflight evidence.
