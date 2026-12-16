@@ -250,8 +250,9 @@ under `$HCN_STATE_DIR`, else `$XDG_STATE_HOME`, else `~/.local/state`.
 A start with no end is the trace of a killed invocation. This diagnostic
 ledger is not conversation state. `hcn session <harness> --closed` defers
 its start line until the closed checks pass, so a closed launch that
-refuses, or fails to parse, writes no ledger line (the state directory
-may lie in the dedicated home it refuses to write into).
+fails to parse or refuses before those checks pass writes no ledger line
+(the state directory may lie in the dedicated home it refuses to write
+into); a refusal after them, such as a failed catalog copy, writes both.
 
 ## Run lifecycle observer (0.9.0+)
 
