@@ -453,9 +453,12 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   }
 
   // memory resolution (ratified 2026-08-26): arg > project > user > profile
-  // default (false - sessions spawn memory-off like bare runs). Divergence
-  // on a harness without a memory spec is reported, never refused (no
-  // memory switch exists on Cursor or Antigravity).
+  // default (false - sessions spawn memory-off like bare runs). On a harness
+  // without a memory switch (Cursor, Antigravity) only the profile default
+  // falls back to native memory, reported as divergence; an explicit value
+  // from the flag or either config tier refuses as the session previews
+  // refuse it (issue #604): after the argv check, as the preview orders
+  // them, and before anything spawns.
   const memoryArg = memoryFlagOf(values);
   const { resolveSessionMemory } = await import("../interpretation/resolve-options.js");
   const { memory, tier: memoryTier } = resolveSessionMemory(
@@ -463,8 +466,26 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
     { user: userCfg, project: projectCfg },
     { closed: closed !== undefined },
   );
-  const memoryExpressible = h.turnOptions.memory !== undefined;
-  if (memoryExpressible) {
+  const memorySwitch = h.turnOptions.memory !== undefined;
+  const memoryApplies = memoryTier !== "profile" || memorySwitch;
+  const launchOptions = (resuming: boolean): OpenSessionOptions => ({
+    sessionId,
+    model,
+    cwd,
+    questions: questionMode,
+    provider,
+    agent,
+    effort,
+    ...(contextWindow !== undefined ? { contextWindow } : {}),
+    isResume: resuming,
+    ...(memoryApplies ? { memory } : {}),
+    ...(closed !== undefined ? { closed } : {}),
+    ...(skills !== undefined ? { skills } : {}),
+    ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
+    ...(settingSources === undefined ? {} : { settingSources }),
+    ...spawnOptions,
+  });
+  if (memoryApplies) {
     process.stderr.write(`provenance: memory = ${memory} (${memoryTier})\n`);
   } else {
     process.stderr.write(
@@ -503,13 +524,30 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       return;
     }
     isResume = true;
-  } else if (resumeId !== undefined) {
+  }
+
+  // The options' static checks run before the store lookup, in the session
+  // preview's order (argv, then memory), so a launch refuses what its preview
+  // refuses whatever the store holds (issue #604). Only the SDK id shape
+  // depends on resuming, and the branch above already checked it; the
+  // preview's rule (--resume resumes) stands in for the store's answer.
+  try {
+    buildSessionArgv(h, launchOptions(explicitResume));
+    if (memoryApplies) buildTurnEnv(h, { memory }, "launch");
+  } catch (err) {
+    if (!(err instanceof ArgvRefusalError)) throw err;
+    const { refusalOf, refuse } = await import("./refuse.js");
+    refuse(refusalOf(err), jsonMode, "closed");
+    return;
+  }
+
+  if (resumeId !== undefined && h.sdk == null) {
     const { effectiveGuardEnv, resumeStore: checkResumeStore } = await import("./resume-guard.js");
     // The guard reads the child's effective environment once (sessions take
     // no --env, but the descriptor turn env still overlays the child), and
     // home comes from that same env.
     const guardEnv = effectiveGuardEnv(process.env, launchEnv.env, {
-      ...(memoryExpressible ? buildTurnEnv(h, { memory }, "launch") : {}),
+      ...(memorySwitch ? buildTurnEnv(h, { memory }, "launch") : {}),
       ...(closed === undefined ? {} : closedSessionEnv(h, closed)),
     });
     const { path: storePath, exists } = checkResumeStore(h, {
@@ -551,7 +589,7 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
   // Issue #577: the memory switch governs threads this session starts; a
   // resumed thread on a harness that replays its start context keeps the
   // memory context it recorded then.
-  const resumeMemory = memoryExpressible ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
+  const resumeMemory = memoryApplies ? sessionResumeMemoryNote(h, memory, isResume) : undefined;
   if (resumeMemory !== undefined) process.stderr.write(`divergence: ${resumeMemory}\n`);
 
   delete (process.env as Record<string, string | undefined>).HERDR_ENV;
@@ -634,32 +672,8 @@ export const session = async (harnessName: string, rawArgs: string[]): Promise<v
       }
     : sessionDeps;
 
-  const sessionOptions: OpenSessionOptions = {
-    sessionId,
-    model,
-    cwd,
-    questions: questionMode,
-    provider,
-    agent,
-    effort,
-    ...(contextWindow !== undefined ? { contextWindow } : {}),
-    isResume,
-    ...(memoryExpressible ? { memory } : {}),
-    ...(closed !== undefined ? { closed } : {}),
-    ...(skills !== undefined ? { skills } : {}),
-    ...(values["native-approvals"] === true ? { nativeApprovals: true } : {}),
-    ...(settingSources === undefined ? {} : { settingSources }),
-    ...spawnOptions,
-  };
-  // Validate before extension probes, which themselves spawn a native process.
-  try {
-    buildSessionArgv(h, sessionOptions);
-  } catch (err) {
-    if (!(err instanceof ArgvRefusalError)) throw err;
-    const { refusalOf, refuse } = await import("./refuse.js");
-    refuse(refusalOf(err), jsonMode, "closed");
-    return;
-  }
+  // The options were validated before the store lookup.
+  const sessionOptions = launchOptions(isResume);
 
   let handle: ReturnType<typeof openSession>;
   // Map #300 (#302 decision 5): the session surface gates

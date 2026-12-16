@@ -735,8 +735,8 @@ Plain Claude and Pi session previews accept both system prompt flags, `--no-skil
 in whole seconds (0 disables it) and omits it from the native argv.
 With no memory option and no config `memory` value, Cursor and Antigravity
 session previews (argv and runtime) report on stderr that native memory
-defaults apply. An explicit memory flag or a config value makes them refuse
-with option `memory`, though the launch starts with the same divergence note
+defaults apply. An explicit memory flag or a config value makes the previews
+and the session launch refuse with option `memory` before anything spawns
 (issue #604).
 
 A preview without an id uses a fixed placeholder UUID. `--session-id` previews
