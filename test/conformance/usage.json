@@ -1,0 +1,467 @@
+{
+  "contract": "token-usage",
+  "revision": 1,
+  "cases": [
+    {
+      "id": "separate-cache",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "input": 200,
+          "inputIncludesCache": false,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-003"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "included-cache",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 1000,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": true,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "input": 1000,
+          "inputIncludesCache": true,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-003"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "freshInput": 100,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "measured-zero",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "input": 200,
+          "inputIncludesCache": false,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-002"],
+      "split": [
+        {
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "missing-count",
+      "records": [
+        {
+          "counts": {
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "input": 200,
+          "inputIncludesCache": false,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-001"],
+      "split": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "missing-overlap",
+      "records": [
+        {
+          "counts": {
+            "cacheWrite": 100,
+            "input": 1000,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": true,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "input": 1000,
+          "inputIncludesCache": true,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-001", "USE-003"],
+      "split": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "freshInput": null,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "invalid-count",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": -1,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "input": 200,
+          "inputIncludesCache": false,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-001"],
+      "split": [
+        {
+          "cacheRead": null,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "defaulted-zero",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 0,
+            "input": 1000,
+            "output": 50
+          },
+          "defaulted": ["cacheWrite"],
+          "final": true,
+          "inputIncludesCache": true,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 0,
+          "input": 1000,
+          "inputIncludesCache": true,
+          "output": 50,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-002"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": null,
+          "freshInput": null,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "two-responses",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        },
+        {
+          "counts": {
+            "cacheRead": 900,
+            "cacheWrite": 0,
+            "input": 300,
+            "output": 60
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r2",
+          "scope": "response"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "input": 200,
+          "inputIncludesCache": false,
+          "output": 50,
+          "scope": "response"
+        },
+        {
+          "cacheRead": 900,
+          "cacheWrite": 0,
+          "input": 300,
+          "inputIncludesCache": false,
+          "output": 60,
+          "scope": "response"
+        }
+      ],
+      "requirements": ["USE-004"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        },
+        {
+          "cacheRead": 900,
+          "cacheWrite": 0,
+          "freshInput": 300,
+          "output": 60
+        }
+      ]
+    },
+    {
+      "id": "revised-response",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 1
+          },
+          "defaulted": [],
+          "final": false,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        },
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": null,
+      "requirements": ["USE-004"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    },
+    {
+      "id": "running-total",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 1000,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": true,
+          "response": "r1",
+          "scope": "session"
+        },
+        {
+          "counts": {
+            "cacheRead": 2100,
+            "cacheWrite": 100,
+            "input": 2500,
+            "output": 120
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": true,
+          "response": "r2",
+          "scope": "session"
+        }
+      ],
+      "reported": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "input": 1000,
+          "inputIncludesCache": true,
+          "output": 50,
+          "scope": "session"
+        },
+        {
+          "cacheRead": 2100,
+          "cacheWrite": 100,
+          "input": 2500,
+          "inputIncludesCache": true,
+          "output": 120,
+          "scope": "session"
+        }
+      ],
+      "requirements": ["USE-004"],
+      "split": [
+        {
+          "cacheRead": 2100,
+          "cacheWrite": 100,
+          "freshInput": 300,
+          "output": 120
+        }
+      ]
+    },
+    {
+      "id": "replayed-response",
+      "records": [
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        },
+        {
+          "counts": {
+            "cacheRead": 800,
+            "cacheWrite": 100,
+            "input": 200,
+            "output": 50
+          },
+          "defaulted": [],
+          "final": true,
+          "inputIncludesCache": false,
+          "response": "r1",
+          "scope": "response"
+        }
+      ],
+      "reported": null,
+      "requirements": ["USE-005"],
+      "split": [
+        {
+          "cacheRead": 800,
+          "cacheWrite": 100,
+          "freshInput": 200,
+          "output": 50
+        }
+      ]
+    }
+  ]
+}
