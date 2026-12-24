@@ -17,12 +17,12 @@ import { describe, expect, test } from "vitest";
 import { ensureCurrentBuild } from "./build-state.js";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
-const vitestEntry = fileURLToPath(import.meta.resolve("vitest"));
+// Bun 1.5 resolves "vitest" itself to its built-in module, so the installed
+// package is found through its package.json.
+const vitestRoot = dirname(fileURLToPath(import.meta.resolve("vitest/package.json")));
+const vitestEntry = join(vitestRoot, "dist", "index.js");
 const vitestConfig = fileURLToPath(import.meta.resolve("vitest/config"));
-const vitestCli = join(
-  dirname(fileURLToPath(import.meta.resolve("vitest/package.json"))),
-  "vitest.mjs",
-);
+const vitestCli = join(vitestRoot, "vitest.mjs");
 
 type BuildState = "missing" | "stale" | "fresh" | "equal";
 

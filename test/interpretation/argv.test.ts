@@ -79,6 +79,18 @@ describe("buildLaunchArgv (claude)", () => {
     expect(session[session.indexOf("--model") + 1]).toBe("claude-opus-5-5");
   });
 
+  test("routes claude-opus-5-6 at medium effort, leaving the opus alias on Opus 5.5", () => {
+    const options = { model: "claude-opus-5-6", effort: "medium" } as const;
+    for (const argv of [
+      buildLaunchArgv(claudeCode, { ...options, prompt: "hello" }),
+      buildSessionArgv(claudeCode, { ...options, sessionId: "opus-check" }),
+    ]) {
+      expect(argv[argv.indexOf("--model") + 1]).toBe("claude-opus-5-6");
+      expect(argv[argv.indexOf("--effort") + 1]).toBe("medium");
+    }
+    expect(claudeCode.vocabulary.aliases.opus).toBe("claude-opus-5-5");
+  });
+
   test.each(["claude-haiku-5-5", "haiku"])("routes %s to Haiku 5.5", (model) => {
     for (const argv of [
       buildLaunchArgv(claudeCode, { model, prompt: "hello", effort: "medium" }),

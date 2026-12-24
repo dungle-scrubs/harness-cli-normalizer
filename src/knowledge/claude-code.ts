@@ -195,6 +195,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     modelFlag: "--model",
     // https://platform.claude.com/docs/en/models/fable-5-2/overview
     // https://platform.claude.com/docs/en/models/opus-5-5/overview
+    // claude-opus-5-6: accepted by Claude Code 2.1.357 on 2026-12-24.
     // claude-sonnet-5-5 (issue #333):
     // https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5
     // Haiku 5.5: https://code.claude.com/docs/en/model-config#model-aliases
@@ -202,6 +203,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       "claude-fable-5-2",
       "claude-fable-5-1",
       "claude-fable-5",
+      "claude-opus-5-6",
       "claude-opus-5-5",
       "claude-opus-5",
       "claude-sonnet-5-5",
