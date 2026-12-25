@@ -292,8 +292,10 @@ run never hits the trust gate or that keychain path.
 
 Antigravity uses `agy --print <prompt> --output-format stream-json` and
 maps `--sandbox workspace-write` to its boolean native `--sandbox` flag.
-Its model vocabulary is extensible. The listed models were captured on a
-free Individual plan and do not claim paid-plan eligibility. Native
+Its model vocabulary is extensible. The listed models are the roster
+`agy models` offered the verifying account; the roster depends on the plan,
+so a listed id claims no eligibility on another plan, and an unlisted clean id
+still passes through. Native
 non-success `result.status` values fail the turn even when the process
 exits 0. Structured `tool_info.error` permission failures emit
 non-terminal `error` events with `denial`; model prose never establishes
