@@ -307,6 +307,34 @@ describe("nightly harness agent", () => {
     expect(existsSync(join(worktree("muse"), "kept.txt"))).toBe(false);
   });
 
+  it("stops what the agent left running in its worktree, and nothing else", () => {
+    request("muse");
+    night({ result: outcome("waiting") });
+    const listing = join(dir, "lsof.out");
+    fake(
+      "hcn",
+      `while [ "$1" != --prompt-file ]; do shift; done
+at=$(sed -n 's/^- Worktree: //p' "$2")
+sleep 60 & echo "$!" > "${dir}/inside"; printf 'p%s\\nfcwd\\nn%s/test\\n' "$!" "$at" > "${listing}"
+sleep 60 & echo "$!" > "${dir}/outside"; printf 'p%s\\nfcwd\\nn%s-2\\n' "$!" "$at" >> "${listing}"
+echo '${outcome("waiting", null)}' > "$(sed -n 's/^- Result file: //p' "$2")"`,
+    );
+    fake("lsof", `cat "${listing}"`);
+    const run = spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts")], {
+      encoding: "utf8",
+      env: { PATH: `${dir}/bin:/usr/bin:/bin`, HOME: dir, XDG_STATE_HOME: join(dir, "state") },
+    });
+    const alive = (name: string) => {
+      const pid = readFileSync(join(dir, name), "utf8").trim();
+      const state = spawnSync("ps", ["-o", "state=", "-p", pid], { encoding: "utf8" }).stdout;
+      return state.trim() !== "" && !state.trim().startsWith("Z");
+    };
+    const left = { inside: alive("inside"), outside: alive("outside") };
+    process.kill(Number(readFileSync(join(dir, "outside"), "utf8")));
+    expect(run.stderr).toContain("muse: stopped 1 processes its agent left running");
+    expect(left).toEqual({ inside: false, outside: true });
+  });
+
   it("goes on to the next harness after one is blocked", () => {
     request("claude");
     request("muse");

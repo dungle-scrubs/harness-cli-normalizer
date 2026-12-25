@@ -215,6 +215,26 @@ function mergeOf(pr: number | null, branch: string): Merge | null {
   };
 }
 
+/**
+ * Stops what an ended agent left running in its worktree. A command it put in the
+ * background outlives it, and a hung test run would hold a core until a restart.
+ */
+function stopLeftovers(harness: string, path: string): void {
+  let pid = 0;
+  let stopped = 0;
+  for (const line of run(["lsof", "-a", "-d", "cwd", "-Fpn"]).stdout.split("\n")) {
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    if (line !== `n${path}` && !line.startsWith(`n${path}/`)) continue;
+    try {
+      process.kill(pid, "SIGKILL");
+      stopped += 1;
+    } catch {
+      // it ended by itself
+    }
+  }
+  if (stopped > 0) say(`${harness}: stopped ${stopped} processes its agent left running`);
+}
+
 /** Whether a usage limit ended the turn, from hcn's own events. */
 function stoppedByLimit(events: string): boolean {
   let limited = false;
@@ -271,6 +291,7 @@ function carryOut(harness: string, request: string, until: number): Result {
     );
     closeSync(out);
     closeSync(log);
+    stopLeftovers(harness, path);
     const result = readResult(resultFile);
     if (result !== null) return result;
     if (!stoppedByLimit(readFileSync(events, "utf8"))) {

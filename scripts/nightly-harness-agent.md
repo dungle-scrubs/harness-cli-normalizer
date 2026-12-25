@@ -33,7 +33,7 @@ room. Wait for it to finish in this same turn: ending the turn ends the night's
 work on this harness.
 
 Follow `AGENTS.md` and `docs/harness-updates.md`. Install dependencies and run
-`pnpm check` before changing anything, so an existing failure is not blamed on
+the checks below before changing anything, so an existing failure is not blamed on
 the update. Skip an item `origin/main` or another open pull request already
 covers. A Dependabot pull request covers nothing: it changes a version without
 verifying it.
@@ -71,9 +71,11 @@ not repeat what it already lists.
 
 1. `pnpm check`, `pnpm build` and `pnpm check:skill` pass on the final commit.
    When a check cannot run on this Mac because of a problem that also exists on
-   `origin/main`, such as the stuck combined Bun run in issue #629, run what it
-   covers in smaller parts, name the problem in the
+   `origin/main`, run what it covers in smaller parts, name the problem in the
    pull request, and rely on the same check in CI. Never weaken or skip a test.
+   While issue #629 is open, that holds for the combined Bun run inside
+   `pnpm check`: never start either here. Run the other steps of `pnpm check`
+   one by one, and the Bun files in parts. Leave nothing running when you finish.
 2. `skills/hcn` matches the change.
 3. Before every push, `bun scripts/check-capture-redaction.ts <base> <head>`
    finds nothing and you have read every outgoing fixture for operator
