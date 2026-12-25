@@ -33,10 +33,10 @@ room. Wait for it to finish in this same turn: ending the turn ends the night's
 work on this harness.
 
 Follow `AGENTS.md` and `docs/harness-updates.md`. Install dependencies and run
-the checks below before changing anything, so an existing failure is not blamed on
-the update. Skip an item `origin/main` or another open pull request already
-covers. A Dependabot pull request covers nothing: it changes a version without
-verifying it.
+the steps of `pnpm check` before changing anything, the way step 1 below says, so
+an existing failure is not blamed on the update. Skip an item `origin/main` or
+another open pull request already covers. A Dependabot pull request covers
+nothing: it changes a version without verifying it.
 
 **Version**, when the request has that section: run `bun run smoke:seven` and
 `bun run smoke:questions` for the harness, test each context contract its

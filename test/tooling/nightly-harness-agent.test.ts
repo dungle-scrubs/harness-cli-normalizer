@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
@@ -314,25 +314,32 @@ describe("nightly harness agent", () => {
     fake(
       "hcn",
       `while [ "$1" != --prompt-file ]; do shift; done
-at=$(sed -n 's/^- Worktree: //p' "$2")
-sleep 60 & echo "$!" > "${dir}/inside"; printf 'p%s\\nfcwd\\nn%s/test\\n' "$!" "$at" > "${listing}"
+at=$(cd "$(sed -n 's/^- Worktree: //p' "$2")" && pwd -P)
+sleep 60 & echo "$!" > "${dir}/inside"; printf 'p%s\\nfcwd\\nn%s\\n' "$!" "$at" > "${listing}"
 sleep 60 & echo "$!" > "${dir}/outside"; printf 'p%s\\nfcwd\\nn%s-2\\n' "$!" "$at" >> "${listing}"
 echo '${outcome("waiting", null)}' > "$(sed -n 's/^- Result file: //p' "$2")"`,
     );
-    fake("lsof", `cat "${listing}"`);
+    // A night cut short left this one; it is stopped before the next agent starts.
+    const earlier = spawn("sleep", ["60"], { stdio: "ignore" });
+    writeFileSync(listing, `p${earlier.pid}\nfcwd\nn${realpathSync(worktree("muse"))}/test\n`);
+    fake("lsof", `[ "$*" = "-a -d cwd -Fpn" ] && cat "${listing}"`);
     const run = spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts")], {
       encoding: "utf8",
       env: { PATH: `${dir}/bin:/usr/bin:/bin`, HOME: dir, XDG_STATE_HOME: join(dir, "state") },
     });
-    const alive = (name: string) => {
-      const pid = readFileSync(join(dir, name), "utf8").trim();
+    const running = (pid: string) => {
       const state = spawnSync("ps", ["-o", "state=", "-p", pid], { encoding: "utf8" }).stdout;
       return state.trim() !== "" && !state.trim().startsWith("Z");
     };
-    const left = { inside: alive("inside"), outside: alive("outside") };
+    const alive = (name: string) => running(readFileSync(join(dir, name), "utf8").trim());
+    const left = {
+      earlier: running(String(earlier.pid)),
+      inside: alive("inside"),
+      outside: alive("outside"),
+    };
     process.kill(Number(readFileSync(join(dir, "outside"), "utf8")));
     expect(run.stderr).toContain("muse: stopped 1 processes its agent left running");
-    expect(left).toEqual({ inside: false, outside: true });
+    expect(left).toEqual({ earlier: false, inside: false, outside: true });
   });
 
   it("goes on to the next harness after one is blocked", () => {

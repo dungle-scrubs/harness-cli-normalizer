@@ -21,6 +21,7 @@ import {
   openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -115,6 +116,7 @@ function must(argv: readonly string[], cwd = REPO): string {
 function worktree(harness: string): { path: string; branch: string } {
   const path = join(WORKTREES, harness);
   const branch = `chore/nightly-${harness}`;
+  if (existsSync(path)) stopLeftovers(harness, path); // from a night that was cut short
   const merged = existsSync(path) ? mergedAtHead(path, branch) : null;
   if (merged !== null) finish(harness, mergeOf(merged, branch));
   if (existsSync(path)) return { path, branch };
@@ -220,11 +222,14 @@ function mergeOf(pr: number | null, branch: string): Merge | null {
  * background outlives it, and a hung test run would hold a core until a restart.
  */
 function stopLeftovers(harness: string, path: string): void {
+  const listed = run(["lsof", "-a", "-d", "cwd", "-Fpn"]);
+  if (listed.stdout === "") say(`${harness}: lsof listed no process, so none could be stopped`);
+  const root = `n${realpathSync(path)}`; // lsof names folders without symlinks
   let pid = 0;
   let stopped = 0;
-  for (const line of run(["lsof", "-a", "-d", "cwd", "-Fpn"]).stdout.split("\n")) {
+  for (const line of listed.stdout.split("\n")) {
     if (line.startsWith("p")) pid = Number(line.slice(1));
-    if (line !== `n${path}` && !line.startsWith(`n${path}/`)) continue;
+    if (line !== root && !line.startsWith(`${root}/`)) continue;
     try {
       process.kill(pid, "SIGKILL");
       stopped += 1;
