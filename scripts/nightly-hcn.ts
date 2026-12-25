@@ -1,20 +1,11 @@
 #!/usr/bin/env bun
-/** Preview with no arguments. Fleet passes --upgrade to apply both checks. */
+/** Upgrades the installed hcn. Previews with no arguments; the nightly job passes --upgrade. */
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { lstatSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { compareVersions } from "../src/interpretation/versions.js";
-import { resolveModel } from "../src/interpretation/vocabulary.js";
-import { codexCli } from "../src/knowledge/codex.js";
 
 const PACKAGE = "@dungle-scrubs/harness-cli-normalizer";
-// The version check prunes pending/ independently of catalog changes.
-const REPORT_FILE = join(
-  process.env.XDG_STATE_HOME || join(homedir(), ".local/state"),
-  "hcn-nightly-harness-update",
-  "codex-models.md",
-);
 
 class CheckFailure extends Error {}
 
@@ -33,67 +24,6 @@ function run(command: string, args: string[], failure: string, timeout = 30_000)
     throw new CheckFailure(`${failure} (${reason})`);
   }
   return result.stdout.trim();
-}
-
-function visibleModels(): Set<string> {
-  const raw = run("codex", ["debug", "models"], "codex debug models failed");
-  let catalog: unknown;
-  try {
-    catalog = JSON.parse(raw);
-  } catch {
-    throw new CheckFailure("invalid catalog JSON");
-  }
-  if (
-    !catalog ||
-    typeof catalog !== "object" ||
-    !("models" in catalog) ||
-    !Array.isArray(catalog.models)
-  ) {
-    throw new CheckFailure("missing models array");
-  }
-  const visible = new Set<string>();
-  for (const entry of catalog.models) {
-    if (typeof entry?.slug !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(entry.slug)) {
-      throw new CheckFailure("invalid model slug");
-    }
-    if (entry.visibility === "hide" || entry.visibility === "none") continue;
-    if (entry.visibility !== "list") throw new CheckFailure("unknown model visibility");
-    visible.add(entry.slug);
-  }
-  if (!visible.size) throw new CheckFailure("no visible model in the catalog");
-  return visible;
-}
-
-function checkCodexModels(upgrade: boolean): void {
-  const missing = [...visibleModels()].filter((id) => !resolveModel(codexCli, id).curated).sort();
-  if (!missing.length) {
-    if (upgrade) rmSync(REPORT_FILE, { force: true });
-    console.log("codex models: current");
-    return;
-  }
-  console.log(
-    `codex models: ${missing.length} new model ID${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`,
-  );
-  if (!upgrade) {
-    console.log(`codex models: run with --upgrade to write ${REPORT_FILE}`);
-    return;
-  }
-
-  const request = `# Review new Codex models
-
-Codex lists these models, but hcn's descriptor does not recognize them.
-
-${missing.map((id) => `- \`${id}\``).join("\n")}
-
-Follow \`docs/harness-updates.md\` to verify each ID and its supported reasoning
-efforts before changing \`src/knowledge/codex.ts\`. A catalog change alone does
-not warrant a CLI version bump.
-`;
-  mkdirSync(dirname(REPORT_FILE), { recursive: true });
-  const temporary = `${REPORT_FILE}.${process.pid}.tmp`;
-  writeFileSync(temporary, request, { flag: "wx" });
-  renameSync(temporary, REPORT_FILE);
-  console.log(`codex models: review request written to ${REPORT_FILE}`);
 }
 
 function locateHcn() {
@@ -171,19 +101,14 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--upgrade")) {
   process.exit(2);
 }
 
-for (const [name, check] of [
-  ["codex models", checkCodexModels],
-  ["hcn", checkHcn],
-] as const) {
-  try {
-    check(args.length === 1);
-  } catch (error) {
-    // Native error messages can include part of the catalog or other child output.
-    const reason =
-      error instanceof CheckFailure
-        ? error.message
-        : ((error as NodeJS.ErrnoException)?.code ?? "check failed");
-    console.error(`problem: ${name}: ${reason}`);
-    process.exitCode = 1;
-  }
+try {
+  checkHcn(args.length === 1);
+} catch (error) {
+  // Native error messages can include part of the child's output.
+  const reason =
+    error instanceof CheckFailure
+      ? error.message
+      : ((error as NodeJS.ErrnoException)?.code ?? "check failed");
+  console.error(`problem: hcn: ${reason}`);
+  process.exitCode = 1;
 }
