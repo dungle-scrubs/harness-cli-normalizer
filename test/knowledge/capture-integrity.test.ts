@@ -244,7 +244,7 @@ describe("only operator configuration is redacted", () => {
       }
 
       expect(file, `${file} may not carry redactions`).toMatch(
-        /^pi-1\.(4\.0|6\.0|7\.0)\/.*\.ndjson$/,
+        /^pi-1\.(4\.0|6\.0|7\.0|11\.0)\/.*\.ndjson$/,
       );
       for (const line of text.trimEnd().split("\n")) {
         const record = JSON.parse(line) as {
