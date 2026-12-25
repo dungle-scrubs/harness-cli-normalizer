@@ -115,7 +115,8 @@ function must(argv: readonly string[], cwd = REPO): string {
 function worktree(harness: string): { path: string; branch: string } {
   const path = join(WORKTREES, harness);
   const branch = `chore/nightly-${harness}`;
-  if (existsSync(path) && mergedAtHead(path, branch) !== null) cleanUp(path, branch);
+  const merged = existsSync(path) ? mergedAtHead(path, branch) : null;
+  if (merged !== null) finish(harness, mergeOf(merged, branch));
   if (existsSync(path)) return { path, branch };
   must(["git", "worktree", "prune"]);
   mkdirSync(WORKTREES, { recursive: true });
@@ -128,6 +129,8 @@ function worktree(harness: string): { path: string; branch: string } {
   return { path, branch };
 }
 
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 /** Reads GitHub's REST API. Its quota is separate from the GraphQL one that agents use up. */
 function github<T>(path: string): T {
   return JSON.parse(must(["gh", "api", `repos/${SLUG}/${path}`])) as T;
@@ -138,22 +141,35 @@ function mergedAtHead(path: string, branch: string): number | null {
   const head = must(["git", "rev-parse", "HEAD"], path);
   try {
     const pulls = github<{ number: number; merged_at: string | null; head: { sha: string } }[]>(
-      `pulls?state=closed&head=${SLUG.split("/")[0]}:${branch}`,
+      `pulls?state=closed&base=main&head=${SLUG.split("/")[0]}:${branch}`,
     );
     return pulls.find((pull) => pull.merged_at !== null && pull.head.sha === head)?.number ?? null;
-  } catch {
-    return null; // unreadable: the worktree stays as it is
+  } catch (error) {
+    say(`${branch}: could not look for a merge: ${reason(error)}`);
+    return null;
   }
 }
 
-/** Removes a merged harness's worktree and branch. Uncommitted work keeps both. */
-function cleanUp(path: string, branch: string): void {
-  if (run(["git", "status", "--porcelain"], path).stdout.trim() !== "") {
+/**
+ * Reports a merge that went in without passing CI, then removes the harness's
+ * worktree and branch. Work the merge does not hold keeps both.
+ */
+function finish(harness: string, merge: Merge | null): void {
+  if (merge === null) return;
+  if (merge.unchecked.length > 0) {
+    problem(`${harness}: merged without passing CI: ${merge.unchecked.join(", ")}`);
+  }
+  const path = join(WORKTREES, harness);
+  if (must(["git", "rev-parse", "HEAD"], path) !== merge.sha) {
+    problem(`${harness}: ${path} holds commits the merge does not, so it was kept`);
+    return;
+  }
+  if (must(["git", "status", "--porcelain"], path) !== "") {
     say(`${path} holds uncommitted work, so it was kept`);
     return;
   }
   must(["git", "worktree", "remove", path]);
-  must(["git", "branch", "-D", branch]); // squash-merged, so git cannot see it as merged
+  must(["git", "branch", "-D", `chore/nightly-${harness}`]); // squash-merged, so git cannot see it as merged
 }
 
 function readResult(file: string): Result | null {
@@ -167,6 +183,12 @@ function readResult(file: string): Result | null {
   }
 }
 
+/** A merged pull request: its last commit, and the CI checks that had not passed. */
+interface Merge {
+  sha: string;
+  unchecked: string[];
+}
+
 interface Pull {
   merged: boolean;
   head: { ref: string; sha: string };
@@ -175,18 +197,18 @@ interface Pull {
 
 /**
  * What GitHub says about a pull request the agent reports merged; the agent's
- * word is not enough. Null means it is not merged, and `unchecked` names the CI
- * checks that had not passed. Throws when GitHub cannot be read.
+ * word is not enough. Null means it is not merged. Throws when GitHub cannot be read.
  */
-function mergeOf(pr: number | null, branch: string): { unchecked: string[] } | null {
+function mergeOf(pr: number | null, branch: string): Merge | null {
   if (pr === null) return null;
   const { merged, head, base } = github<Pull>(`pulls/${pr}`);
   if (!merged || head.ref !== branch || base.ref !== "main") return null;
   const { check_runs: checks } = github<{
     check_runs: { name: string; conclusion: string | null }[];
   }>(`commits/${head.sha}/check-runs?per_page=100`);
-  if (checks.length === 0) return { unchecked: ["no check ran"] };
+  if (checks.length === 0) return { sha: head.sha, unchecked: ["no check ran"] };
   return {
+    sha: head.sha,
     unchecked: checks
       .filter((check) => !["success", "skipped", "neutral"].includes(check.conclusion ?? ""))
       .map((check) => check.name),
@@ -316,20 +338,26 @@ for (const { harness, path } of requests) {
   attempts[harness] = { ...earlier, tries: tries + 1 };
   saveAttempts(attempts);
   let result: Result;
-  let merge: ReturnType<typeof mergeOf> = null;
-  const branch = `chore/nightly-${harness}`;
+  let merge: Merge | null = null;
+  let unread = false;
   try {
     result = carryOut(harness, path, until);
-    if (result.outcome === "merged") {
-      merge = mergeOf(result.pr, branch);
+  } catch (error) {
+    result = { outcome: "blocked", pr: null, summary: reason(error) };
+  }
+  if (result.outcome === "merged") {
+    try {
+      merge = mergeOf(result.pr, `chore/nightly-${harness}`);
       if (merge === null) {
         const summary = "reported a merge GitHub does not show";
         result = { ...result, outcome: "blocked", summary };
       }
+    } catch (error) {
+      // An unreadable GitHub says nothing about the work, so it costs no attempt.
+      unread = true;
+      const summary = `reported a merge that could not be confirmed: ${reason(error)}`;
+      result = { ...result, outcome: "waiting", summary };
     }
-  } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    result = { outcome: "blocked", pr: null, summary: why };
   }
   const link = result.pr === null ? "" : ` https://github.com/${SLUG}/pull/${result.pr}`;
   const line = `${harness}: ${result.outcome}${link} - ${result.summary}`;
@@ -337,17 +365,13 @@ for (const { harness, path } of requests) {
   if (result.outcome === "merged") delete attempts[harness];
   else if (result.outcome === "waiting") attempts[harness] = earlier;
   else attempts[harness] = { request, tries: tries + 1, last: result.outcome };
-  if (result.outcome === "open" || result.outcome === "blocked") problem(line);
+  if (unread || result.outcome === "open" || result.outcome === "blocked") problem(line);
   else say(line);
   saveAttempts(attempts);
-  if (merge === null) continue;
-  if (merge.unchecked.length > 0) {
-    problem(`${harness}: merged without passing CI: ${merge.unchecked.join(", ")}`);
-  }
   try {
-    cleanUp(join(WORKTREES, harness), branch);
+    finish(harness, merge);
   } catch (error) {
-    problem(`${harness}: ${error instanceof Error ? error.message : "cleanup failed"}`);
+    problem(`${harness}: cleanup failed: ${reason(error)}`);
   }
 }
 process.exit(failed ? 1 : 0);

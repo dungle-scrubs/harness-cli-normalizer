@@ -75,7 +75,7 @@ interface Night {
   /** The events each agent prints. */
   events?: Record<string, string>;
   /** What GitHub says about the pull request. */
-  pr?: { merged: boolean; branch?: string; checks?: unknown[]; unreadable?: boolean };
+  pr?: { merged: boolean; branch?: string; checks?: unknown[]; unreadable?: boolean; sha?: string };
   /** Whether GitHub lists a merged pull request at the worktree's own commit. */
   mergedAtHead?: boolean;
   args?: string[];
@@ -99,18 +99,21 @@ cat "${dir}/$agent.events"
 if grep -q '"limit"' "${dir}/$agent.events"; then exit 1; fi
 if [ -f "${dir}/result.json" ]; then cp "${dir}/result.json" "$target"; fi`,
   );
-  const head = { ref: pr?.branch ?? "", sha: "abc" };
+  const branch = pr?.branch ?? "chore/nightly-muse";
+  // The worktree's own commit, unless the test names another.
+  const tip = `$(git -C "${worktree(branch.replace("chore/nightly-", ""))}" rev-parse HEAD)`;
+  const head = { ref: branch, sha: pr?.sha ?? "TIP" };
   const view = { merged: pr?.merged ?? false, head, base: { ref: "main" } };
+  const say = (value: unknown) =>
+    `echo "${JSON.stringify(value).replaceAll('"', '\\"').replace("TIP", tip)}"`;
   const checks = pr?.checks ?? [{ name: "check", conclusion: "success" }];
-  const listed = mergedAtHead
-    ? `echo "[{\\"number\\":7,\\"merged_at\\":\\"2026-12-25\\",\\"head\\":{\\"sha\\":\\"$(git -C "${worktree("muse")}" rev-parse HEAD)\\"}}]"`
-    : "echo '[]'";
+  const listed = mergedAtHead ? [{ number: 7, merged_at: "2026-12-25", head: { sha: "TIP" } }] : [];
   fake(
     "gh",
     `case "$2" in
-*"pulls?"*) ${listed} ;;
-*/pulls/*) ${pr?.unreadable ? "echo 'API rate limit exceeded' >&2; exit 1" : `echo '${JSON.stringify(view)}'`} ;;
-*/check-runs*) echo '${JSON.stringify({ check_runs: checks })}' ;;
+*"pulls?"*) ${say(listed)} ;;
+*/pulls/*) ${pr?.unreadable ? "echo 'API rate limit exceeded' >&2; exit 1" : say(view)} ;;
+*/check-runs*) ${say({ check_runs: checks })} ;;
 esac`,
   );
   const run = spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts"), ...args], {
@@ -271,7 +274,19 @@ describe("nightly harness agent", () => {
     request("muse");
     const result = night({ result: outcome("merged"), pr: { merged: true, unreadable: true } });
     expect(result.log).toContain("API rate limit exceeded");
+    expect(result.log).toContain("/pull/7");
     expect(result.log).not.toContain("does not show");
+    expect(result.status).toBe(1);
+    expect(existsSync(worktree("muse"))).toBe(true);
+    // It says nothing about the work, so it never uses up the request's tries.
+    night({ result: outcome("merged"), pr: { merged: true, unreadable: true } });
+    expect(night({ result: outcome("open") }).turns).toHaveLength(1);
+  });
+
+  it("keeps a worktree whose last commits the merge does not hold", () => {
+    request("muse");
+    const result = night({ result: outcome("merged"), pr: { merged: true, sha: "abc" } });
+    expect(result.log).toContain("holds commits the merge does not");
     expect(result.status).toBe(1);
     expect(existsSync(worktree("muse"))).toBe(true);
   });
@@ -283,8 +298,11 @@ describe("nightly harness agent", () => {
     const git = (...argv: string[]) => spawnSync("git", ["-C", worktree("muse"), ...argv]);
     git("add", "kept.txt");
     git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "work");
-    const next = night({ result: outcome("open"), mergedAtHead: true });
+    const checks = [{ name: "check", conclusion: "failure" }];
+    const pr = { merged: true, checks };
+    const next = night({ result: outcome("open"), mergedAtHead: true, pr });
     expect(next.turns).toHaveLength(1);
+    expect(next.log).toContain("problem: muse: merged without passing CI: check");
     expect(existsSync(worktree("muse"))).toBe(true);
     expect(existsSync(join(worktree("muse"), "kept.txt"))).toBe(false);
   });
