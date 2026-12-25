@@ -17,7 +17,7 @@ typed transport failure, never permission to start an empty task.
 |---|---|---|
 | `--prompt <text>` / `--prompt-file <path\|->` | all | one prompt source; `-` reads stdin |
 | `--model <id>` | per-harness vocab | validated; aliases resolve; on cursor listed slugs, SDK base ids, and bare family stems all run - a stem or base id runs at the catalog's defaults, and the worker resolves slugs into a catalog id plus parameters against the account's model list; unknown ids fail natively; opencode curates no model list (its free roster rotates), so any `provider/model` selector passes and the harness owns the answer |
-| `--effort <level>` | all | ladder per harness; profile defaults medium; on cursor the level resolves into the model selection through per-family ladders and only arg-tier `--effort` enforces (profile/config values report divergence); parameter spelling varies by model (grok-4.7 uses `reasoning_effort`, older models may use `effort`) |
+| `--effort <level>` | all | ladder per harness, narrowed per model where the harness constrains it (codex, claude, muse); profile defaults medium; on cursor the level resolves into the model selection through per-family ladders and only arg-tier `--effort` enforces (profile/config values report divergence); parameter spelling varies by model (grok-4.7 uses `reasoning_effort`, older models may use `effort`) |
 | `--sandbox <mode>` | codex, antigravity | codex: read-only, workspace-write, danger-full-access; antigravity: normalized workspace-write renders its boolean `--sandbox`; profile: workspace-write; cursor refuses any value |
 | `--context-window <tokens>` | codex, claude (100000-1000000); run and session | integer 1-272000 on codex (launch default 272000); claude renders native `--autocompact` (builds whose run help lists it) - an auto-compact window; hcn adds no request-token or cost enforcement - with NO launch default (the profile window does not transfer; claude's native default applies unless a flag or config sets it); native env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides the flag; Claude also provides `DISABLE_AUTO_COMPACT` and `DISABLE_COMPACT` (interaction with the flag untested); native percentage controls can trigger compaction earlier; config key `contextWindow` on run launches only (resume and session spawns use explicit flags) |
 | `--provider <id>` | pi | pi routes providers; Pi 1.0 requires an accompanying model, or use a provider/model selector; provider-only failures stay native; others refuse with hint |
@@ -376,11 +376,9 @@ sends, and claude has been observed sending two `compacting` records for one
 compaction. A compaction can also arrive BETWEEN turns: pi checks its
 threshold before a new prompt, so in a session the event can reach the
 caller on a later turn than the one that triggered it. Muse compacts before
-the turn and blocking too, but on Muse 1.4.25 hcn receives no usable live
-compaction signal: the view read fails while a compaction is in flight or on
-a fresh session, and the one case that serves it - a held resumed session
-after an installed replacement - folds only the prior turn's failed
-compactions, late.
+the turn and blocking too, but on Muse 1.5.5 hcn receives no live
+compaction signal: the view read fails on every held session, including a
+resumed session after an installed replacement.
 
 Which harnesses report is `capabilities.compactionReporting` on the `identity`
 event, and `hcn inspect <harness> --json` prints the same field:
@@ -398,9 +396,7 @@ event, and `hcn inspect <harness> --json` prints the same field:
 **Null means the harness reports nothing, not that it never compacts.** Codex,
 cursor and muse all compact natively and none says so on any channel hcn
 reads; for muse the compaction itself is proven by its durable session log,
-but on 1.4.25 the view read fails while a compaction is in flight or on a
-fresh session, and its one succeeding case folds only prior failures late,
-so silence from them is absence of reporting, not absence of compaction. No
+but on 1.5.5 the view read fails on every held session, so silence from them is absence of reporting, not absence of compaction. No
 per-run `divergence:` line is written for this.
 
 **Compaction pauses the stream, so set `--stall` above these bands.** Measured:

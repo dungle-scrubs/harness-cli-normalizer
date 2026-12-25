@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-25T03:17:33.345Z",
+  "results": {
+    "muse": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "muse",
+        "model": "muse-spark-1.3",
+        "version": "1.5.5",
+        "date": "2026-12-25"
+      },
+      "detail": "question \"Which environment should deplo\""
+    }
+  },
+  "observations": {
+    "muse": {
+      "harness": "muse",
+      "model": "muse-spark-1.3",
+      "version": "1.5.5",
+      "date": "2026-12-25"
+    }
+  }
+}

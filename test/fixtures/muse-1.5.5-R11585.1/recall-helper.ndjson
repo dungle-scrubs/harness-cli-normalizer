@@ -1,0 +1,17 @@
+{"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"muse","version":"1.5.5"},"userAgent":"muse-build/1.5.5 (serve; macos-aarch64; build 97bcc8b0940365566df0f0c523e0b6eebed38c68)","museHome":"/Users/kevin/.local/share/muse","platformFamily":"unix","platformOs":"macos","schema":{"version":1,"fingerprint":"sha256:3021e84b1e324a9e5b68e24ad3434460aaee7c2c767f0bfe8fc862901f4b54d1","experimentalFingerprint":"sha256:845735969780366b80decce70a18c0a78ac69dee5123489489304354fae309a0","compatibilityEpoch":2},"grantedCapabilities":[],"experimentalApi":false,"sessionDurability":"durable","sandboxAvailability":"available"}}
+{"jsonrpc":"2.0","id":2,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v1","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":"v2","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":3,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v3","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":4,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v4","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":5,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v5","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":6,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v6","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":7,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v7","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":8,"result":{"approvals":[],"userInputs":[]}}
+{"jsonrpc":"2.0","id":"v8","error":{"code":-32603,"message":"view range read failed","data":{"kind":"internal","sessionId":"01a2ab34-63b3-7d82-8924-83774cc58b51"}}}
+{"jsonrpc":"2.0","id":9,"result":{"approvals":[],"userInputs":[]}}

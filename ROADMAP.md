@@ -217,8 +217,9 @@ named harness is next re-verified.
   select and input records. Pass it through once Pi sends it.
 - **Pi: codemode image generation (#524)** - unverified until an image model
   is set up.
-- **Muse: live compaction (#494)** - on Muse 1.4.24 and 1.4.25, `view/page`
-  fails on a held session, so `compactionReporting` stays `null`. Restore it
+- **Muse: live compaction (#494)** - on Muse 1.4.24, 1.4.25 and 1.5.5,
+  `view/page` fails on a held session (1.4.25 served one resumed case, and
+  1.5.5 fails that too), so `compactionReporting` stays `null`. Restore it
   from a fresh capture once a later Muse pages a held session without errors.
 
 ## Provider configurations

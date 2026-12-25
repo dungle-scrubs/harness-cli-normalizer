@@ -15,8 +15,7 @@ import { piCli } from "../../src/knowledge/pi.js";
  * ADR 0009 / #243. `compactionReporting` exists so silence is never read
  * as "no compaction happened". Codex, cursor and muse all compact natively
  * and all three say nothing hcn can use (muse's live view read fails on a
- * held session exactly while a compaction runs, and its one succeeding
- * case folds only prior failures, 1.4.25); a caller has to be able to tell that apart from a
+ * held session, on 1.5.5 in every case); a caller has to be able to tell that apart from a
  * quiet run on a harness that does report.
  */
 
@@ -40,15 +39,12 @@ describe("compactionReporting", () => {
         tokens: true,
       },
       antigravity: { source: "stream", states: ["compacted"], tokens: false },
-      // Muse 1.4.25 compacts natively, but no channel hcn reads carries a
-      // usable live signal: muse stdout says nothing (ADR 0009), every
-      // live view/page reply fails with -32603 "view range read failed"
-      // while a compaction is in flight or on a fresh session
-      // (muse-1.4.25-R9361.1/hcn-helper.ndjson), and the one case that
-      // serves the read - a held resumed session whose last compaction
-      // installed a replacement - folds only the prior turn's FAILED
-      // candidates, late (see tool-history-recall.ndjson). Not a claim
-      // that muse never compacts.
+      // Muse 1.5.5 compacts natively, but no channel hcn reads carries a
+      // live signal: muse stdout says nothing (ADR 0009), and every live
+      // view/page reply on a held session fails with -32603 "view range
+      // read failed" (muse-1.5.5-R11585.1/hcn-helper.ndjson), including
+      // the resumed-after-install case 1.4.25 served (see that anchor's
+      // tool-history-recall.ndjson). Not a claim that muse never compacts.
       muse: null,
       // All three compact natively. None reports it on a channel hcn
       // reads.
