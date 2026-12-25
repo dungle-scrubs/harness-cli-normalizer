@@ -40,6 +40,7 @@ export const coveredDirectories = [
   "claude-2.1.333",
   "claude-2.1.334",
   "claude-2.1.336",
+  "claude-2.1.358",
   "muse-1.4.24-R9131.1",
   "antigravity-1.5.21",
   "antigravity-1.5.24",
@@ -143,9 +144,20 @@ export const NATIVE_CLAUDE_SKILLS_2_1_333: readonly string[] = [
   "claude-approvals",
 ];
 
+/** The 2.1.358 generation no longer lists design, slides,
+ * artifact-diagramming, whiteboard or artifact-capabilities, and adds
+ * eval-builder (Claude Code 2.1.347 release notes). */
+export const NATIVE_CLAUDE_SKILLS_2_1_358: readonly string[] = [
+  ...NATIVE_CLAUDE_SKILLS.filter((name) => name !== "design"),
+  "claude-approvals",
+  "eval-builder",
+];
+
 /** Every bundled skill any covered Claude generation lists; masking one is
  * never approved on any capture, whichever generation lists it. */
-const NATIVE_CLAUDE_SKILLS_ANY: readonly string[] = [...new Set([...NATIVE_CLAUDE_SKILLS_2_1_333])];
+const NATIVE_CLAUDE_SKILLS_ANY: readonly string[] = [
+  ...new Set([...NATIVE_CLAUDE_SKILLS_2_1_333, ...NATIVE_CLAUDE_SKILLS_2_1_358]),
+];
 
 /** Claude init arrays whose contiguous operator entries collapse to one marker. */
 const CLAUDE_RUN_FIELDS = ["tools", "slash_commands", "agents", "skills"] as const;
@@ -2079,6 +2091,81 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     transform: snapshot,
   },
   { file: "claude-2.1.336/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  // The 2.1.358 sources live under the claude-reverify-2.1.358 evidence
+  // root's claude-358 symlink (its own claude tree).
+  {
+    file: "claude-2.1.358/fresh.ndjson",
+    scenario: "seven/01",
+    source: "claude-358/seven-captures/01.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.358/question.ndjson",
+    scenario: "questions/01",
+    source: "claude-358/questions-captures/01.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.358/compaction.ndjson",
+    scenario: "compaction/turn-05",
+    source: "claude-358/compaction/turn-05.ndjson",
+    transform: excerpt("claude-compaction"),
+  },
+  {
+    file: "claude-2.1.358/later-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "claude-358/compaction/later-recall.ndjson",
+    transform: excerpt("claude"),
+  },
+  {
+    file: "claude-2.1.358/accounting-fresh.native.ndjson",
+    scenario: "context/accounting-fresh",
+    source: "claude-358/context/accounting-fresh.native.ndjson",
+    transform: { kind: "native-line" },
+  },
+  {
+    file: "claude-2.1.358/accounting-resume.native.ndjson",
+    scenario: "context/accounting-resume",
+    source: "claude-358/context/accounting-resume.native.ndjson",
+    transform: { kind: "native-line" },
+  },
+  {
+    file: "claude-2.1.358/accounting-fresh.proof.snapshot.json",
+    scenario: "context/accounting-fresh",
+    source: "claude-358/context/accounting-fresh.proof.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.358/accounting-resume.proof.snapshot.json",
+    scenario: "context/accounting-resume",
+    source: "claude-358/context/accounting-resume.proof.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.358/accounting-source-hashes.snapshot.json",
+    scenario: "context/source-hashes",
+    source: "claude-358/context/accounting-source-hashes.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.358/seven.snapshot.json",
+    scenario: "seven",
+    source: "claude-358/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.358/questions.snapshot.json",
+    scenario: "questions",
+    source: "claude-358/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "claude-2.1.358/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "claude-358/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  { file: "claude-2.1.358/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
   {
     file: "muse-1.4.24-R9131.1/seven-01.ndjson",
     scenario: "seven/01",

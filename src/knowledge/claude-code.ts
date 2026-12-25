@@ -1,8 +1,9 @@
 /**
  * The claude-code descriptor: facts about the `claude` CLI as data, verified
- * against claude 2.1.336 (test/fixtures/claude-2.1.336), with prior-anchor
- * evidence in test/fixtures/claude-2.1.334, claude-2.1.333, claude-2.1.330,
- * claude-2.1.329 and test/fixtures/claude-2.1.312, and historical context/decode evidence
+ * against claude 2.1.358 (test/fixtures/claude-2.1.358), with prior-anchor
+ * evidence in test/fixtures/claude-2.1.336, claude-2.1.334, claude-2.1.333,
+ * claude-2.1.330, claude-2.1.329 and test/fixtures/claude-2.1.312, and
+ * historical context/decode evidence
  * in test/fixtures/claude-2.1.288, claude-2.1.296 and claude-2.1.304, and the
  * 00-chat-substrate spike evidence (A-001, A-002, A-005). No process logic
  * lives here.
@@ -31,7 +32,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   name: "claude",
   transcript: CLAUDE_TRANSCRIPT,
   bin: "claude",
-  verifiedAgainst: "2.1.336",
+  verifiedAgainst: "2.1.358",
   versionSource: { kind: "npm", package: "@anthropic-ai/claude-code" },
   launch: {
     baseFlags: ["-p"],
@@ -142,7 +143,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     // The session grammar IS the run grammar: the print-mode flag set the
     // one-shot lane drives, plus the stream-input flags and the session
     // id flag. Probed live on 2.1.337 (2026-12-08; the descriptor anchor
-    // stays 2.1.336) with the full run spawn configuration on one session
+    // was then 2.1.336) with the full run spawn configuration on one session
     // argv - the system-prompt pair, the extensions facet
     // (--setting-sources project) and the skills facet
     // (--disable-slash-commands, given twice: once as the facet render,
@@ -196,6 +197,9 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     // https://platform.claude.com/docs/en/models/fable-5-2/overview
     // https://platform.claude.com/docs/en/models/opus-5-5/overview
     // claude-opus-5-6: accepted by Claude Code 2.1.357 on 2026-12-24.
+    // claude-sonnet-5-6, claude-opus-4-8, claude-opus-4-7 and claude-opus-4-6:
+    // listed by Claude Code 2.1.358's initialize reply and answered live turns
+    // on 2026-12-25 (the native init and assistant records named each id).
     // claude-sonnet-5-5 (issue #333):
     // https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5
     // Haiku 5.5: https://code.claude.com/docs/en/model-config#model-aliases
@@ -206,6 +210,10 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       "claude-opus-5-6",
       "claude-opus-5-5",
       "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-sonnet-5",
       "claude-haiku-5-5",
@@ -218,6 +226,12 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       haiku: "claude-haiku-5-5",
     },
     efforts: ["low", "medium", "high", "xhigh", "max"],
+    // Claude Code 2.1.358's initialize reply lists supportedEffortLevels per
+    // model. Opus 4.6 lists no xhigh. Haiku 4.5 reports no effort support at
+    // all; its entry predates this listing and is left as it was.
+    effortsByModel: {
+      "claude-opus-4-6": ["low", "medium", "high", "max"],
+    },
     extensible: false,
   },
   store: {
@@ -249,8 +263,8 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // A failed compaction reports through the status record's
   // `compact_result`. Claude has been observed sending two `compacting`
   // records for one compaction, so a counting consumer counts ends.
-  // Re-probed on 2.1.312, 2.1.329, 2.1.330, 2.1.333, 2.1.334 and 2.1.336
-  // (test/fixtures/claude-2.1.336): the same sequence, status=compacting,
+  // Re-probed on 2.1.312, 2.1.329, 2.1.330, 2.1.333, 2.1.334, 2.1.336 and
+  // 2.1.358 (test/fixtures/claude-2.1.358): the same sequence, status=compacting,
   // compact_result=success, compact_boundary, then the summary and the
   // answer.
   compactionReporting: {
@@ -296,7 +310,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
   // re-emitted identity's observedOn from it.
   escalation: {
     supported: true,
-    observedOn: { harness: "claude", model: "sonnet", version: "2.1.336", date: "2026-12-04" },
+    observedOn: { harness: "claude", model: "sonnet", version: "2.1.358", date: "2026-12-25" },
   },
   turnOptions: {
     // CLAUDE_CODE_AUTO_COMPACT_WINDOW takes precedence over this flag.
@@ -428,14 +442,19 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     includeIsStrictAllowlist: false,
     builtins: [
       // New in the 2.1.329 init capture; artifacts surface alongside Task.
-      { name: "Artifact", defaultEnabled: true, canonical: null },
-      { name: "ArtifactComments", defaultEnabled: true, canonical: null },
-      { name: "ArtifactData", defaultEnabled: true, canonical: null },
+      // Absent, with DesignSync, from the 2.1.353 and 2.1.358 init captures
+      // (2026-12-25). The config directory that listed them on 2.1.336 no
+      // longer lists them on 2.1.358 either, but its account can no longer
+      // run a turn, so version and account gating are not separated.
+      // defaultEnabled false matches the captured init list.
+      { name: "Artifact", defaultEnabled: false, canonical: null },
+      { name: "ArtifactComments", defaultEnabled: false, canonical: null },
+      { name: "ArtifactData", defaultEnabled: false, canonical: null },
       { name: "Bash", defaultEnabled: true, canonical: "shell" },
       { name: "CronCreate", defaultEnabled: true, canonical: null },
       { name: "CronDelete", defaultEnabled: true, canonical: null },
       { name: "CronList", defaultEnabled: true, canonical: null },
-      { name: "DesignSync", defaultEnabled: true, canonical: null },
+      { name: "DesignSync", defaultEnabled: false, canonical: null },
       { name: "Edit", defaultEnabled: true, canonical: "edit" },
       { name: "EnterWorktree", defaultEnabled: true, canonical: null },
       { name: "ExitWorktree", defaultEnabled: true, canonical: null },
@@ -445,8 +464,8 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "Grep", defaultEnabled: false, canonical: "grep" },
       { name: "LSP", defaultEnabled: true, canonical: null },
       { name: "ListAgents", defaultEnabled: true, canonical: null },
-      // Absent from the authenticated 2.1.333, 2.1.334 and 2.1.336 init
-      // captures (two remote claude.ai MCP servers connected) where the 2.1.330 anchor
+      // Absent from the authenticated 2.1.333, 2.1.334, 2.1.336 and 2.1.358
+      // init captures (remote claude.ai MCP servers connected) where the 2.1.330 anchor
       // listed all three alongside nine mostly local servers. They follow the
       // MCP server set, not the version: a controlled 2.1.336 pair
       // (2026-12-04, .evidence/claude-followups), identical flags and cwd,
@@ -455,6 +474,8 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       // extension with directoryRead). defaultEnabled false matches a run
       // with no such server.
       { name: "ListMcpResourcesTool", defaultEnabled: false, canonical: null },
+      // New in the 2.1.358 init capture (also listed by 2.1.353).
+      { name: "McpTaskCheck", defaultEnabled: true, canonical: null },
       { name: "Monitor", defaultEnabled: true, canonical: null },
       { name: "NotebookEdit", defaultEnabled: true, canonical: null },
       { name: "PushNotification", defaultEnabled: true, canonical: null },
@@ -463,6 +484,11 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "ReadMcpResourceTool", defaultEnabled: false, canonical: null },
       { name: "RemoteTrigger", defaultEnabled: true, canonical: null },
       { name: "ReportFindings", defaultEnabled: true, canonical: null },
+      // New in the 2.1.358 init capture (also listed by 2.1.353). Absent
+      // under the 2.1.336 capture's config directory on 2.1.358, whose
+      // account can no longer run a turn, so it may follow the account.
+      // defaultEnabled true matches the authenticated anchor capture.
+      { name: "SavePlugin", defaultEnabled: true, canonical: null },
       { name: "ScheduleWakeup", defaultEnabled: true, canonical: null },
       { name: "SendMessage", defaultEnabled: true, canonical: null },
       { name: "Skill", defaultEnabled: true, canonical: "skill" },
@@ -472,7 +498,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "TaskStop", defaultEnabled: true, canonical: null },
       { name: "ToolSearch", defaultEnabled: true, canonical: null },
       // Absent from the init tool list on 2.1.329, 2.1.330, 2.1.333,
-      // 2.1.334 and 2.1.336 even with --setting-sources "" (so operator settings are not
+      // 2.1.334, 2.1.336 and 2.1.358 even with --setting-sources "" (so operator settings are not
       // the cause), and CLAUDE_CODE_DISABLE_WEB_FETCH is not set on the
       // capture machine.
       // `--tools WebFetch --allowedTools WebFetch` together restored a
