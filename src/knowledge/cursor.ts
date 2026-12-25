@@ -37,6 +37,66 @@ export const CURSOR_SDK_HISTORICAL_MODEL_ALIASES: Readonly<Record<string, string
   "cursor-grok-4.6": "grok-4.6",
 });
 
+/** Catalog base ids no native CLI slug names, which only the SDK's
+ * `Cursor.models.list()` offers, each with the hcn effort words its own
+ * effort parameter lists (`effort`, `reasoning_effort` or `reasoning` -
+ * the spelling varies by model; the SDK model mapper matches the value).
+ * Transcribed from test/fixtures/cursor-sdk-1.7.0/models.json. An empty
+ * ladder means the entry has no effort parameter, so the bare id is its
+ * only selector and an explicit effort refuses. Every other parameter
+ * (`thinking`, `fast`, `context`) stays at the catalog default. */
+const SDK_CATALOG_LADDERS: Readonly<Record<string, readonly string[]>> = {
+  "aws-bedrock-ergo-1-0": [],
+  "claude-fable-5-2": ["low", "medium", "high", "xhigh", "max"],
+  "claude-haiku-4-5": [],
+  "claude-haiku-5-5": ["low", "medium", "high", "xhigh", "max"],
+  "claude-opus-4-5": [],
+  "claude-opus-4-6": ["low", "medium", "high", "max"],
+  "claude-opus-5-6": ["low", "medium", "high", "xhigh", "max"],
+  "claude-sonnet-4": [],
+  "claude-sonnet-4-6": ["low", "medium", "high", "max"],
+  "claude-sonnet-5-6": ["low", "medium", "high", "xhigh", "max"],
+  "composer-2": [],
+  "deepseek-v41-flash-1017": ["none", "low", "medium", "high", "max"],
+  "gemini-2.5-flash": [],
+  "gemini-4-argon": ["low", "medium", "high"],
+  "gemini-4-carbon": ["low", "medium", "high"],
+  "gemini-4-hydrogen": ["low", "medium", "high", "xhigh"],
+  "gemini-4-neon": ["low", "medium", "high", "xhigh"],
+  "gemini-helium": ["minimal", "low", "medium", "high", "xhigh"],
+  "glm-5p3": ["low", "high", "max"],
+  "glm-5p3-flash": ["low", "high", "max"],
+  "gpt-6-astra": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6-luna": ["none", "low", "medium", "high", "xhigh", "max"],
+  "gpt-6-sol": ["none", "low", "medium", "high", "xhigh", "max"],
+  "gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6.1-terra": ["none", "low", "medium", "high", "xhigh", "max"],
+  "gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6.3-astra": ["low", "medium", "high", "xhigh", "max"],
+  "grok-4.5": ["low", "medium", "high"],
+  "grok-4.6": ["low", "medium", "high", "xhigh"],
+  "muse-ember-1.1": ["minimal", "low", "medium", "high", "xhigh", "max"],
+  "muse-wonder-1.0": ["minimal", "low", "medium", "high", "xhigh", "max"],
+};
+
+/** The SDK-only roster in the vocabulary's own shape: an id with a ladder
+ * contributes one `<id>-<effort>` slug per word and a stem row keyed by
+ * the id (on the SDK backend a bare stem is a selector of its own); an id
+ * without one contributes the bare id. */
+const sdkCatalogModels: readonly string[] = Object.entries(SDK_CATALOG_LADDERS).flatMap(
+  ([id, ladder]) => (ladder.length === 0 ? [id] : ladder.map((effort) => `${id}-${effort}`)),
+);
+const sdkCatalogEffortSlugs: Readonly<Record<string, Readonly<Record<string, string>>>> =
+  Object.fromEntries(
+    Object.entries(SDK_CATALOG_LADDERS)
+      .filter(([, ladder]) => ladder.length > 0)
+      .map(([id, ladder]) => [
+        id,
+        Object.fromEntries(ladder.map((effort) => [effort, `${id}-${effort}`])),
+      ]),
+  );
+
 export const cursorCli: HarnessDescriptor = deepFreeze({
   name: "cursor",
   transcript: CURSOR_TRANSCRIPT,
@@ -173,8 +233,10 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   autonomy: { flag: "--force" },
   vocabulary: {
     modelFlag: "--model",
-    // test/fixtures/cursor-2026.10.01-e373342/models.txt carries all 246
-    // slugs. The new Grok 4.7 and Claude 5.5 high variants ran natively.
+    // test/fixtures/cursor-2026.10.01-e373342/models.txt carries the 246
+    // native CLI slugs listed first. The new Grok 4.7 and Claude 5.5 high
+    // variants ran natively. The SDK-only catalog ids follow them
+    // (SDK_CATALOG_LADDERS above).
     models: [
       "grok-4.7-low",
       "grok-4.7-low-fast",
@@ -422,6 +484,7 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
       "kimi-k2.7-code",
       "glm-5.2-high",
       "glm-5.2-max",
+      ...sdkCatalogModels,
     ],
     aliases: {},
     // Union of hcn effort words offered anywhere; resolution runs through
@@ -666,6 +729,7 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
         xhigh: "muse-spark-1.3-xhigh",
         max: "muse-spark-1.3-max",
       },
+      ...sdkCatalogEffortSlugs,
     },
     // Unknown slugs are refused pre-flight with the full slug list on
     // stderr (probe 26).

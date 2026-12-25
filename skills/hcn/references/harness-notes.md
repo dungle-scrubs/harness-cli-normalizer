@@ -217,9 +217,15 @@ Models: hcn slugs keep working - `grok-4.7-high`, or `--model grok-4.7
 `Cursor.models.list()` catalog into a base id plus parameters (effort values,
 `fast`, context sizes), filling each other parameter with its default. A bare
 SDK base id (an exact catalog id) and a bare family stem both run at the
-catalog's defaults instead of refusing. Unknown ids pass through to the SDK
-and fail natively. Parameter spelling varies by model: grok-4.7 uses
-`reasoning_effort`, older models may use `effort` - never assume one spelling.
+catalog's defaults instead of refusing. The accepted ids are a closed list:
+the native CLI slugs plus the catalog ids only the SDK lists (such as
+`claude-opus-5-6`, `gpt-6-sol`, `composer-2`), each with the efforts its
+catalog entry offers. An id outside the list, or an effort its entry lacks
+(`--model claude-opus-4-6 --effort xhigh`, any `--effort` on `composer-2`),
+refuses with exit 2 before the worker starts; `hcn inspect cursor --json`
+prints the list. Parameter spelling varies by model: grok-4.7 uses
+`reasoning_effort`, older models may use `effort` or `reasoning` - never
+assume one spelling.
 
 Resume: SDK conversation ids are `agent-<uuid>` and survive process restarts;
 `--resume` reattaches through `Agent.resume`. A bare UUID names a CLI-chat

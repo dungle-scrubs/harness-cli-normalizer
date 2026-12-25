@@ -854,8 +854,11 @@ export interface HarnessDescriptor {
     readonly extensible: boolean;
     /** Stem to effort-to-slug table (cursor only in v1): effort resolves
      * into the `--model` slug by table lookup, never by concatenation.
-     * Keys are stems (never valid `--model` values on their own); values
-     * map hcn effort words to the exact slugs `agent models` lists.
+     * Keys are stems (never valid `--model` values on their own, except on
+     * an SDK-backed harness, where a bare stem is a catalog id); values
+     * map hcn effort words to the exact slugs `agent models` lists, or,
+     * for ids only the SDK catalog lists, to the `<id>-<effort>` slugs the
+     * SDK model mapper decomposes.
      * Absent on harnesses whose effort renders as its own flag. */
     readonly effortSlugs?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   };
