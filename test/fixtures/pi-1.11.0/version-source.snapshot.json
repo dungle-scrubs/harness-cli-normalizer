@@ -1,0 +1,10 @@
+{
+  "version": "1.11.0",
+  "latest": "1.11.0",
+  "versionSource": {
+    "kind": "npm",
+    "package": "@earendil-works/pi-coding-agent"
+  },
+  "install": "~/.pi/install/releases/1.11.0 (pi-managed launcher; npm latest 1.11.0 at capture)",
+  "checkedAt": "2026-12-25"
+}

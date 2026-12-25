@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-25T04:15:17.878Z",
+  "results": {
+    "pi": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "pi",
+        "model": "zai/glm-5.3",
+        "version": "1.11.0",
+        "date": "2026-12-25"
+      },
+      "detail": "question \"deploy-target.txt must name on\""
+    }
+  },
+  "observations": {
+    "pi": {
+      "harness": "pi",
+      "model": "zai/glm-5.3",
+      "version": "1.11.0",
+      "date": "2026-12-25"
+    }
+  }
+}

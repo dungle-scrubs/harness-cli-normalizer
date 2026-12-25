@@ -50,7 +50,7 @@ npm install -g @dungle-scrubs/harness-cli-normalizer
 $ hcn ls
 claude@2.1.358 (npm:@anthropic-ai/claude-code)
 codex@0.174.0 (npm:@openai/codex)
-pi@1.8.0 (npm:@earendil-works/pi-coding-agent)
+pi@1.11.0 (npm:@earendil-works/pi-coding-agent)
 muse@1.5.5 (installed:muse)
 cursor@1.5.4 (npm:@cursor/sdk)
 antigravity@1.6.4 (installed:agy)

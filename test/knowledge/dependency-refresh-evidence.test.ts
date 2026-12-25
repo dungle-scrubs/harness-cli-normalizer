@@ -165,6 +165,13 @@ const freshQuestionCaptures: {
     directory: "pi-1.8.0",
     version: "1.8.0",
     date: "2026-12-04",
+    current: false,
+  },
+  {
+    harness: piCli,
+    directory: "pi-1.11.0",
+    version: "1.11.0",
+    date: "2026-12-25",
     current: true,
   },
   {
@@ -301,6 +308,7 @@ test.each([
   { harness: piCli, directory: "pi-1.6.0", version: "1.6.0", marker: "HERON-PI-1121" },
   { harness: piCli, directory: "pi-1.7.0", version: "1.7.0", marker: "HERON-PI-1130" },
   { harness: piCli, directory: "pi-1.8.0", version: "1.8.0", marker: "HERON-PI-1204" },
+  { harness: piCli, directory: "pi-1.11.0", version: "1.11.0", marker: "HERON-PI-1225" },
   {
     harness: claudeCode,
     directory: "claude-2.1.329",
@@ -396,6 +404,7 @@ test.each([
   { directory: "pi-1.6.0", installed: true, marker: "HERON-PI-1121" },
   { directory: "pi-1.7.0", installed: true, marker: "HERON-PI-1130" },
   { directory: "pi-1.8.0", installed: true, marker: "HERON-PI-1204" },
+  { directory: "pi-1.11.0", installed: true, marker: "HERON-PI-1225" },
 ])("$directory RPC compaction still reports one completion", ({ directory, installed, marker }) => {
   const events = decoded(piCli, directory, "compaction-rpc.ndjson");
   expect(
@@ -409,6 +418,18 @@ test.each([
     expect(installedCompactions.length).toBeGreaterThanOrEqual(1);
     for (const entry of installedCompactions) expect(entry.summary).toContain(marker);
   }
+});
+
+test("pi 1.11.0 RPC replacement survives a later process", () => {
+  const directory = "pi-1.11.0";
+  const installed = JSON.parse(read(directory, "installed-compactions-rpc.snapshot.json"));
+  expect(installed).toHaveLength(1);
+  expect(installed[0]).toMatchObject({
+    type: "compaction",
+    firstKeptEntryId: expect.any(String),
+    summary: expect.stringContaining("HERON-PI-1225"),
+  });
+  expect(textOf(decoded(piCli, directory, "later-recall-rpc.ndjson"))).toBe("HERON-PI-1225");
 });
 
 test("pi 1.8.0 RPC replacement survives a later process", () => {

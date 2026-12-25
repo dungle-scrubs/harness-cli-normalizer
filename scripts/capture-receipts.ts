@@ -35,6 +35,7 @@ export const coveredDirectories = [
   "pi-1.6.0",
   "pi-1.7.0",
   "pi-1.8.0",
+  "pi-1.11.0",
   "claude-2.1.329",
   "claude-2.1.330",
   "claude-2.1.333",
@@ -89,6 +90,10 @@ export const APPROVED_PI_QUOTES: readonly { sha256: string; characters: number }
   { sha256: "36ace6cfbb7817aea28d512ab8fac7b30c9a937712efd8f8dac1fc9eab2f4aba", characters: 40 },
   { sha256: "9430aa1803e5eb1cea52c6c2eab5007729c4453288623949274d0408f481939c", characters: 40 },
   { sha256: "2c29d778a4de96f110e2f5209b3f14e9b770180236133cd2410b5eaada48a7a7", characters: 99 },
+  // Pi 1.11.0 question probe (test/fixtures/pi-1.11.0/question.ndjson).
+  { sha256: "9346af0c3892ab758a53726662fb4b8e60931b3d1a800cb88a0eb7157bad64f6", characters: 72 },
+  { sha256: "bafb4890656ada352cc9b5b2cddca2fafa97e690fca309ac414b6e74f71d4b34", characters: 54 },
+  { sha256: "56c27fb2dde8f25f4796da17bd6e4bdd791b5c932ff93254cf88cadbb4466252", characters: 24 },
 ];
 
 /**
@@ -1715,6 +1720,75 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     transform: snapshot,
   },
   { file: "pi-1.8.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  // The 1.11.0 sources live under the pi-1110 prefix of the nightly
+  // evidence root (.scratch/pi-reverify-1.11.0).
+  {
+    file: "pi-1.11.0/fresh.ndjson",
+    scenario: "seven/01",
+    source: "pi-1110/seven-captures/01.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.11.0/question.ndjson",
+    scenario: "questions/01",
+    source: "pi-1110/questions-captures/01.ndjson",
+    transform: excerpt("pi-last-assistant"),
+  },
+  {
+    file: "pi-1.11.0/compaction.ndjson",
+    scenario: "json/r985000-k50/turn-02",
+    source: "pi-1110/json/r985000-k50/turn-02.ndjson",
+    transform: excerpt("pi-compaction"),
+  },
+  {
+    file: "pi-1.11.0/later-recall.ndjson",
+    scenario: "json/r985000-k50/later-recall",
+    source: "pi-1110/json/r985000-k50/later-recall.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.11.0/compaction-rpc.ndjson",
+    scenario: "rpc/rpc-stream",
+    source: "pi-1110/rpc-final/rpc-stream.ndjson",
+    transform: excerpt("pi-compaction-rpc"),
+  },
+  {
+    file: "pi-1.11.0/later-recall-rpc.ndjson",
+    scenario: "rpc/later-recall",
+    source: "pi-1110/rpc-final/later-recall.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.11.0/installed-compactions.snapshot.json",
+    scenario: "json/installed-compactions",
+    source: "pi-1110/json/installed-compactions.snapshot.json",
+    transform: { kind: "snapshot", policy: "pi-installed-compactions" },
+  },
+  {
+    file: "pi-1.11.0/installed-compactions-rpc.snapshot.json",
+    scenario: "rpc/installed-compactions",
+    source: "pi-1110/rpc-final/installed-compactions.snapshot.json",
+    transform: { kind: "snapshot", policy: "pi-installed-compactions" },
+  },
+  {
+    file: "pi-1.11.0/seven.snapshot.json",
+    scenario: "seven",
+    source: "pi-1110/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.11.0/questions.snapshot.json",
+    scenario: "questions",
+    source: "pi-1110/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.11.0/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "pi-1110/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  { file: "pi-1.11.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
   // The 2.1.329 sources live under the harness-330 evidence root's
   // claude-329 symlink, which points at the earlier evidence/harness/claude
   // tree; the claude/ prefix beside it is the 2.1.330 capture.
