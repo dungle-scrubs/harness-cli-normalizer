@@ -108,10 +108,14 @@ function must(argv: readonly string[], cwd = REPO): string {
   return result.stdout.trim();
 }
 
-/** The harness's worktree, kept from an unfinished night or made from origin/main. */
+/**
+ * The harness's worktree, kept from an unfinished night or made from origin/main.
+ * One whose work has merged since is replaced, so an agent never builds on it.
+ */
 function worktree(harness: string): { path: string; branch: string } {
   const path = join(WORKTREES, harness);
   const branch = `chore/nightly-${harness}`;
+  if (existsSync(path) && mergedAtHead(path, branch) !== null) cleanUp(path, branch);
   if (existsSync(path)) return { path, branch };
   must(["git", "worktree", "prune"]);
   mkdirSync(WORKTREES, { recursive: true });
@@ -124,18 +128,21 @@ function worktree(harness: string): { path: string; branch: string } {
   return { path, branch };
 }
 
+/** Reads GitHub's REST API. Its quota is separate from the GraphQL one that agents use up. */
+function github<T>(path: string): T {
+  return JSON.parse(must(["gh", "api", `repos/${SLUG}/${path}`])) as T;
+}
+
 /** The merged pull request whose last commit is the worktree's own, if GitHub shows one. */
 function mergedAtHead(path: string, branch: string): number | null {
-  const listed = run([
-    ...["gh", "pr", "list", "--repo", SLUG, "--head", branch, "--state", "merged"],
-    ...["--json", "number,headRefOid"],
-  ]);
-  const head = run(["git", "rev-parse", "HEAD"], path).stdout.trim();
+  const head = must(["git", "rev-parse", "HEAD"], path);
   try {
-    const pulls: { number: number; headRefOid: string }[] = JSON.parse(listed.stdout);
-    return pulls.find((pull) => pull.headRefOid === head)?.number ?? null;
+    const pulls = github<{ number: number; merged_at: string | null; head: { sha: string } }[]>(
+      `pulls?state=closed&head=${SLUG.split("/")[0]}:${branch}`,
+    );
+    return pulls.find((pull) => pull.merged_at !== null && pull.head.sha === head)?.number ?? null;
   } catch {
-    return null;
+    return null; // unreadable: the worktree stays as it is
   }
 }
 
@@ -160,27 +167,30 @@ function readResult(file: string): Result | null {
   }
 }
 
+interface Pull {
+  merged: boolean;
+  head: { ref: string; sha: string };
+  base: { ref: string };
+}
+
 /**
  * What GitHub says about a pull request the agent reports merged; the agent's
- * word is not enough. `unchecked` names the CI checks that had not passed.
+ * word is not enough. Null means it is not merged, and `unchecked` names the CI
+ * checks that had not passed. Throws when GitHub cannot be read.
  */
 function mergeOf(pr: number | null, branch: string): { unchecked: string[] } | null {
   if (pr === null) return null;
-  const fields = "state,headRefName,baseRefName,statusCheckRollup";
-  const seen = run(["gh", "pr", "view", String(pr), "--repo", SLUG, "--json", fields]);
-  try {
-    const { state, headRefName, baseRefName, statusCheckRollup } = JSON.parse(seen.stdout);
-    if (state !== "MERGED" || headRefName !== branch || baseRefName !== "main") return null;
-    const checks = statusCheckRollup as Record<string, string | undefined>[];
-    if (checks.length === 0) return { unchecked: ["no check ran"] };
-    return {
-      unchecked: checks
-        .filter((c) => !["SUCCESS", "SKIPPED", "NEUTRAL"].includes(c.conclusion ?? c.state ?? ""))
-        .map((c) => c.name ?? c.context ?? "unnamed"),
-    };
-  } catch {
-    return null;
-  }
+  const { merged, head, base } = github<Pull>(`pulls/${pr}`);
+  if (!merged || head.ref !== branch || base.ref !== "main") return null;
+  const { check_runs: checks } = github<{
+    check_runs: { name: string; conclusion: string | null }[];
+  }>(`commits/${head.sha}/check-runs?per_page=100`);
+  if (checks.length === 0) return { unchecked: ["no check ran"] };
+  return {
+    unchecked: checks
+      .filter((check) => !["success", "skipped", "neutral"].includes(check.conclusion ?? ""))
+      .map((check) => check.name),
+  };
 }
 
 /** Whether a usage limit ended the turn, from hcn's own events. */

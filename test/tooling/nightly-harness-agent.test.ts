@@ -75,7 +75,7 @@ interface Night {
   /** The events each agent prints. */
   events?: Record<string, string>;
   /** What GitHub says about the pull request. */
-  pr?: { state: string; headRefName?: string; statusCheckRollup?: unknown[] };
+  pr?: { merged: boolean; branch?: string; checks?: unknown[]; unreadable?: boolean };
   /** Whether GitHub lists a merged pull request at the worktree's own commit. */
   mergedAtHead?: boolean;
   args?: string[];
@@ -99,16 +99,19 @@ cat "${dir}/$agent.events"
 if grep -q '"limit"' "${dir}/$agent.events"; then exit 1; fi
 if [ -f "${dir}/result.json" ]; then cp "${dir}/result.json" "$target"; fi`,
   );
-  const view = {
-    baseRefName: "main",
-    statusCheckRollup: [{ name: "check", conclusion: "SUCCESS" }],
-  };
+  const head = { ref: pr?.branch ?? "", sha: "abc" };
+  const view = { merged: pr?.merged ?? false, head, base: { ref: "main" } };
+  const checks = pr?.checks ?? [{ name: "check", conclusion: "success" }];
   const listed = mergedAtHead
-    ? `echo "[{\\"number\\":7,\\"headRefOid\\":\\"$(git -C "${worktree("muse")}" rev-parse HEAD)\\"}]"`
+    ? `echo "[{\\"number\\":7,\\"merged_at\\":\\"2026-12-25\\",\\"head\\":{\\"sha\\":\\"$(git -C "${worktree("muse")}" rev-parse HEAD)\\"}}]"`
     : "echo '[]'";
   fake(
     "gh",
-    `if [ "$2" = list ]; then ${listed}; else echo '${JSON.stringify({ ...view, ...pr })}'; fi`,
+    `case "$2" in
+*"pulls?"*) ${listed} ;;
+*/pulls/*) ${pr?.unreadable ? "echo 'API rate limit exceeded' >&2; exit 1" : `echo '${JSON.stringify(view)}'`} ;;
+*/check-runs*) echo '${JSON.stringify({ check_runs: checks })}' ;;
+esac`,
   );
   const run = spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts"), ...args], {
     encoding: "utf8",
@@ -139,7 +142,7 @@ describe("nightly harness agent", () => {
     request("muse");
     const result = night({
       result: outcome("merged"),
-      pr: { state: "MERGED", headRefName: "chore/nightly-muse" },
+      pr: { merged: true, branch: "chore/nightly-muse" },
     });
     expect(result.turns).toHaveLength(1);
     expect(result.turns[0]).toContain(`run claude --model claude-opus-5-5`);
@@ -150,8 +153,8 @@ describe("nightly harness agent", () => {
   });
 
   it.each([
-    ["is still open", { state: "OPEN", headRefName: "chore/nightly-muse" }],
-    ["is another branch's", { state: "MERGED", headRefName: "something-else" }],
+    ["is still open", { merged: false, branch: "chore/nightly-muse" }],
+    ["is another branch's", { merged: true, branch: "something-else" }],
   ])("fails a reported merge whose pull request %s", (_label, pr) => {
     request("muse");
     const result = night({ result: outcome("merged"), pr });
@@ -167,7 +170,7 @@ describe("nightly harness agent", () => {
     writeFileSync(join(worktree("muse"), "notes.txt"), "unsaved");
     const result = night({
       result: outcome("merged"),
-      pr: { state: "MERGED", headRefName: "chore/nightly-muse" },
+      pr: { merged: true, branch: "chore/nightly-muse" },
     });
     expect(result.log).toContain("holds uncommitted work, so it was kept");
     expect(existsSync(join(worktree("muse"), "notes.txt"))).toBe(true);
@@ -242,12 +245,12 @@ describe("nightly harness agent", () => {
   });
 
   it.each([
-    ["failed", [{ name: "check", conclusion: "FAILURE" }], "check"],
-    ["was still running", [{ name: "check", status: "IN_PROGRESS", conclusion: "" }], "check"],
+    ["failed", [{ name: "check", conclusion: "failure" }], "check"],
+    ["was still running", [{ name: "check", status: "in_progress", conclusion: null }], "check"],
     ["never ran", [], "no check ran"],
-  ])("reports a merge whose CI %s", (_label, statusCheckRollup, named) => {
+  ])("reports a merge whose CI %s", (_label, checks, named) => {
     request("muse");
-    const pr = { state: "MERGED", headRefName: "chore/nightly-muse", statusCheckRollup };
+    const pr = { merged: true, branch: "chore/nightly-muse", checks };
     const result = night({ result: outcome("merged"), pr });
     expect(result.log).toContain(`problem: muse: merged without passing CI: ${named}`);
     expect(result.status).toBe(1);
@@ -258,10 +261,32 @@ describe("nightly harness agent", () => {
     const result = night({
       events: { claude: LIMITED, codex: LIMITED },
       mergedAtHead: true,
-      pr: { state: "MERGED", headRefName: "chore/nightly-muse" },
+      pr: { merged: true, branch: "chore/nightly-muse" },
     });
     expect(result.log).toContain("muse: merged https://github.com/");
     expect(existsSync(worktree("muse"))).toBe(false);
+  });
+
+  it("says a merge could not be confirmed when GitHub cannot be read", () => {
+    request("muse");
+    const result = night({ result: outcome("merged"), pr: { merged: true, unreadable: true } });
+    expect(result.log).toContain("API rate limit exceeded");
+    expect(result.log).not.toContain("does not show");
+    expect(result.status).toBe(1);
+    expect(existsSync(worktree("muse"))).toBe(true);
+  });
+
+  it("starts over from main when a kept worktree's work has merged since", () => {
+    request("muse");
+    night({ result: outcome("open") });
+    writeFileSync(join(worktree("muse"), "kept.txt"), "merged work");
+    const git = (...argv: string[]) => spawnSync("git", ["-C", worktree("muse"), ...argv]);
+    git("add", "kept.txt");
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "work");
+    const next = night({ result: outcome("open"), mergedAtHead: true });
+    expect(next.turns).toHaveLength(1);
+    expect(existsSync(worktree("muse"))).toBe(true);
+    expect(existsSync(join(worktree("muse"), "kept.txt"))).toBe(false);
   });
 
   it("goes on to the next harness after one is blocked", () => {
