@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The leak check graybox runs before it publishes an unattended change: does
+ * The leak check the nightly agent runs before it publishes an unattended change: does
  * anything the change adds repeat this machine's own agent configuration?
  * Several harnesses echo their discovered context into the stream, and this
  * repository is public (AGENTS.md, "operator's own agent configuration").

@@ -1,29 +1,16 @@
 /**
- * Nightly harness update: find each harness whose latest release is newer
- * than its descriptor's `verifiedAgainst`, upgrade it on this machine, and
- * write its re-verification as one request per harness. Nothing is sent
- * anywhere unless `HCN_UPDATE_HANDOFF=graybox` says to hand the requests to
- * graybox, whose questions and results reach the owner through chat.
+ * Nightly harness update: upgrade each harness on this machine, then find what
+ * hcn has not caught up with - a release newer than its descriptor's
+ * `verifiedAgainst`, or a model the harness offers and hcn refuses - and write
+ * one request per harness. `nightly-harness-agent.ts` carries the requests out.
  *
  *   bun scripts/nightly-harness-update.ts             # report; save the requests
  *   bun scripts/nightly-harness-update.ts --upgrade   # upgrade the harnesses first
- *   bun scripts/nightly-harness-update.ts --dry-run   # print the requests, send nothing
+ *   bun scripts/nightly-harness-update.ts --dry-run   # print the requests, save nothing
  *
  * Every upgrade run logs one `<harness>: install:` result per harness, and
  * anything unreadable, short of its target or deferred too long makes the run
  * exit 1: an unattended job that skips something has to say so.
- *
- * With the handoff on, each request carries a push target, so graybox builds, verifies and merges a
- * routine one through a pull request without approval, after this repository's
- * leak check passes; the owner is asked about the noteworthy part and told
- * about anything that did not merge.
- *
- * The script decides nothing about the update itself. graybox's Specify reads
- * the request, sorts the release into a routine anchor bump or a noteworthy
- * change, and asks the Owner about the noteworthy part. A harness already
- * handed off at the same target version is skipped until its target moves. A
- * newer target waits while graybox still has the harness's earlier request
- * open, so one harness never has two waiting.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -40,23 +27,18 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const GRAYBOX = process.env.GRAYBOX_BIN ?? join(homedir(), "dev/graybox/bin/graybox");
 const STATE_DIR = join(
   process.env.XDG_STATE_HOME ?? join(homedir(), ".local/state"),
   "hcn-nightly-harness-update",
 );
-const STATE_FILE = join(STATE_DIR, "handed-off.json");
-/** Without the graybox handoff, each request waits here as `<harness>-<version>.md` for a session to carry out. */
+/** Each request waits here as `<harness>-<version>.md` until hcn has caught up. */
 const PENDING_DIR = join(STATE_DIR, "pending");
-const HANDOFF = process.env.HCN_UPDATE_HANDOFF === "graybox";
+/** The owner approved this folder for original captures; it outlasts every worktree. */
+const CAPTURES = join(homedir(), "dev/harness-cli-normalizer/.scratch");
 const DEFERRED_FILE = join(STATE_DIR, "deferred.json");
-/** Where a verified request lands, and the check graybox runs before publishing it. */
-const TARGET = { remote: "origin", branch: "main", guard: "scripts/check-capture-redaction.ts" };
 /** An upgrade deferred this many nights in a row fails the run. */
 const DEFERRED_MAX = 3;
-/** graybox refuses request text over 20,000 characters. */
-const TEXT_MAX = 19_000;
-/** The release-notes budget, spent newest release first; the rest of the request is about 3,000. */
+/** The release-notes budget, spent newest release first. */
 const NOTES_MAX = 14_000;
 /** The least a release's notes are cut to before older releases are left out instead. */
 const RELEASE_MIN = 1_500;
@@ -130,7 +112,12 @@ const HARNESSES: Record<
     notes: { repo: "anthropics/claude-code", tag: (v) => `v${v}` },
   },
   codex: {
-    install: { kind: "upgrade", argv: () => ["brew", "upgrade", "--cask", "codex"] },
+    // The standalone installer keeps each version in its own folder.
+    install: {
+      kind: "upgrade",
+      argv: () => ["/bin/bash", "scripts/update-standalone-codex.sh"],
+      whileRunning: true,
+    },
     notes: { repo: "openai/codex", tag: (v) => `rust-v${v}` },
   },
   pi: {
@@ -206,6 +193,36 @@ function versionRows(): Row[] {
   }
   return rows;
 }
+
+/** The models each closed-list harness offers and hcn refuses. A failed listing is a problem, not a pass. */
+function missingModels(): Map<string, string[]> {
+  // check-models exits 1 when a listing failed; the JSON is still whole.
+  const result = run(["bun", "scripts/check-models.ts", "--json"]);
+  let found: { harness: string; missing: string[]; error: string | null }[] | undefined;
+  try {
+    found = JSON.parse(result.stdout).rows;
+  } catch {
+    // reported below
+  }
+  const missing = new Map<string, string[]>();
+  if (!Array.isArray(found)) {
+    problem("models: check-models gave no rows");
+    for (const row of rows) unlisted.add(row.harness);
+    return missing;
+  }
+  for (const { harness, missing: ids, error } of found) {
+    if (ONLY !== undefined && harness !== ONLY) continue;
+    if (error !== null) {
+      problem(`${harness}: its models could not be listed (${error})`);
+      unlisted.add(harness);
+    } else say(`${harness}: models: ${ids.length === 0 ? "current" : `new: ${ids.join(", ")}`}`);
+    missing.set(harness, ids);
+  }
+  return missing;
+}
+
+/** Harnesses whose models could not be listed, so nothing about them is known to be done. */
+const unlisted = new Set<string>();
 
 /** An unreadable version is a problem, not a pass: nothing can be decided from it. */
 function reportUnreadable(rows: Row[]): void {
@@ -370,46 +387,49 @@ function budgetNotes(inRange: { version: string; body: string }[], where: string
   return sections.join("\n\n");
 }
 
-function requestText(row: Row, target: string, notes: string): string {
-  const installedLine =
-    row.harness === "cursor"
-      ? `hcn runs Cursor through the \`@cursor/sdk\` dependency, so the update is that dependency: pin it to exactly ${target} in this repository and verify against it.`
-      : `The installed \`${row.bin}\` on this machine is ${row.installed}. Verify against the installed version.${
-          row.installed !== null && row.latest !== null && compare(row.installed, row.latest) < 0
-            ? ` Its installer has not reached ${row.latest} yet; verify ${row.installed} and say so.`
-            : ""
-        }`;
-  return `A scheduled job, not the Owner, sent this request. It runs nightly and found that ${row.harness} has moved past what hcn has verified.
+function requestText(row: Row, target: string, models: string[]): string {
+  const behind = compare(target, row.verifiedAgainst) > 0;
+  const parts = [
+    `# Update hcn's ${row.harness}: ${[
+      ...(behind ? [`${row.verifiedAgainst} -> ${target}`] : []),
+      ...(models.length > 0 ? [`new models ${models.join(", ")}`] : []),
+    ].join("; ")}`,
+  ];
+  if (behind) {
+    const verify =
+      row.harness === "cursor"
+        ? `hcn runs Cursor through the \`@cursor/sdk\` dependency: pin it to exactly ${target} and verify against it.`
+        : `The installed \`${row.bin}\` is ${row.installed}. Verify against the installed version.${
+            row.installed !== null && row.latest !== null && compare(row.installed, row.latest) < 0
+              ? ` Its installer has not reached ${row.latest} yet; verify ${row.installed} and say so.`
+              : ""
+          }`;
+    parts.push(`## Version
 
-hcn's ${row.harness} descriptor is verified against ${row.verifiedAgainst}. The latest published release is ${row.latest ?? "unknown"} (${row.source}). ${installedLine}
+hcn's ${row.harness} descriptor is verified against ${row.verifiedAgainst}. The latest published release is ${row.latest ?? "unknown"} (${row.source}). ${verify}`);
+  }
+  if (models.length > 0) {
+    parts.push(`## Models
 
-## What to do
+${row.harness} offers these models and hcn refuses them:
 
-Re-verify the ${row.harness} descriptor against ${target}, following docs/harness-updates.md and the rules in AGENTS.md: run \`bun run smoke:seven\` and \`bun run smoke:questions\` for ${row.harness}, test each context contract the descriptor declares, then update \`verifiedAgainst\`, \`versionSource\` and \`escalation.observedOn\` together from the probe output, capture new fixtures beside the old ones, audit skills/hcn, and finish with \`pnpm check\`, \`pnpm build\` and \`pnpm check:skill\`. Before committing a capture, grep it for the operator's own agent configuration and redact only that, as AGENTS.md says. graybox runs \`${TARGET.guard} <base> <head>\` over the change before publishing it, and a finding stops it: run it yourself before finishing and redact what it names. Commit with a Conventional Commit message such as \`fix: re-verify ${row.harness} against ${target}\`.
+${models.map((id) => `- \`${id}\``).join("\n")}`);
+  }
+  parts.push(`## Original captures
 
-## Original captures
+Keep the unredacted native recordings and probe reports under \`${CAPTURES}/${row.harness}-reverify-${target}/\`. Nothing from that folder is committed.`);
+  if (behind) {
+    parts.push(`## Release notes (${row.verifiedAgainst} to ${target})
 
-The Owner approved on 2026-12-01 one write outside the build's work copy, so no phase has to ask for it: keep the unredacted native recordings and probe reports under \`${REPO}/.scratch/${row.harness}-reverify-${target}/\`, which git ignores, because the work copy does not outlast the build. Nothing from that folder is committed. Every other change stays in the work copy. State this permission in the Ticket.
-
-## Routine or noteworthy
-
-Read the release notes below and sort what changed:
-
-- Routine: bug fixes, model-catalog changes, and anything hcn does not normalize. The anchor bump above is the whole ticket.
-- Noteworthy: a new flag, mode, event, session, resume, approval or context feature that hcn could express in its one vocabulary; or a tripwire that fails, or native behaviour that no longer matches the descriptor.
-
-If anything is noteworthy, ask the Owner in Specify before drafting: list each noteworthy item with the release-note line it comes from and what hcn could do with it, and recommend keeping this ticket to the anchor bump with the rest as later tickets. A failed tripwire is never papered over: keep the previous anchor and report the failure. Apply AGENTS.md's scope test to any proposed capability.
-
-## Release notes (${row.verifiedAgainst} to ${target})
-
-${notes}`;
+${releaseNotes(row.harness, row.verifiedAgainst, target)}`);
+  }
+  return `${parts.join("\n\n")}\n`;
 }
 
-type HandedOff = Record<string, string>;
 /** Nights in a row each harness's upgrade has waited, and the last of them. */
 type Deferred = Record<string, { nights: number; last: string }>;
 
-/** A missing state file is a first run; an unreadable one stops the run, so no handoff repeats. */
+/** A missing state file is a first run; an unreadable one stops the run. */
 function readState<T extends object>(file: string): T {
   let text: string;
   try {
@@ -518,11 +538,6 @@ if (ONLY !== undefined && !rows.some((r) => r.harness === ONLY)) {
   say(`--only ${ONLY}: no such harness (${rows.map((r) => r.harness).join(", ")})`);
   process.exit(2);
 }
-const behind = () =>
-  rows.filter(
-    (r) => r.status === "behind" && r.latest !== null && (ONLY === undefined || r.harness === ONLY),
-  );
-
 // Both reads are checked: a value missing from the first would otherwise skip
 // an upgrade that the second read never mentions.
 reportUnreadable(rows);
@@ -553,98 +568,48 @@ if (UPGRADE) {
   }
 }
 
-/** A request whose harness has moved on is stale. A run limited by --only sees only part of the list. */
-function dropStalePending(keep: Set<string>): void {
-  if (HANDOFF || DRY_RUN || ONLY !== undefined || !existsSync(PENDING_DIR)) return;
-  for (const file of readdirSync(PENDING_DIR)) {
-    if (!keep.has(file)) rmSync(join(PENDING_DIR, file), { force: true });
-  }
-}
-
-if (behind().length === 0) {
-  dropStalePending(new Set());
-  say(
-    problems.size > 0
-      ? "no harness with a readable latest release is past its anchor"
-      : "every harness is at its verified anchor; nothing to hand off",
-  );
-  finish();
-}
-
-const state = readState<HandedOff>(STATE_FILE);
+const models = missingModels();
 const pending = new Set<string>();
-for (const row of behind()) {
-  // Already reported as a problem; a later run hands it off once it reads.
-  if (row.harness !== "cursor" && row.installed === null) continue;
-  const target = row.harness === "cursor" ? (row.latest as string) : (row.installed as string);
-  if (compare(target, row.verifiedAgainst) <= 0) {
+/** Harnesses whose state could not be read keep the request they have. */
+const unknown = new Set<string>(unlisted);
+const saved = new Set<string>();
+for (const row of rows) {
+  if (ONLY !== undefined && row.harness !== ONLY) continue;
+  const reached = row.harness === "cursor" ? row.latest : row.installed;
+  if (row.latest === null || reached === null) {
+    unknown.add(row.harness); // already reported as a problem
+    continue;
+  }
+  const moved = row.status === "behind" && compare(reached, row.verifiedAgainst) > 0;
+  if (row.status === "behind" && !moved) {
     say(
-      `${row.harness}: ${row.latest} is out, but the installed ${row.installed} is not past the anchor; skipped`,
+      `${row.harness}: ${row.latest} is out, but the installed ${row.installed} is not past the anchor`,
     );
-    continue;
   }
-  if (HANDOFF && state[row.harness] === target) {
-    say(`${row.harness}: already handed off at ${target}; skipped`);
-    continue;
-  }
-  let text = requestText(row, target, releaseNotes(row.harness, row.verifiedAgainst, target));
-  if (text.length > TEXT_MAX) text = `${text.slice(0, TEXT_MAX)}\n\n[truncated]`;
-  const title = `Re-verify ${row.harness} ${row.verifiedAgainst} -> ${target}`;
+  const missing = models.get(row.harness) ?? [];
+  if (!moved && missing.length === 0) continue;
+  const target = moved ? reached : row.verifiedAgainst;
+  const text = requestText(row, target, missing);
   if (DRY_RUN) {
-    process.stdout.write(`===== ${title}\n${text}\n\n`);
+    process.stdout.write(`${text}\n`);
     continue;
   }
-  if (!HANDOFF) {
-    const file = `${row.harness}-${target}.md`;
-    pending.add(file);
-    mkdirSync(PENDING_DIR, { recursive: true });
-    const fresh = !existsSync(join(PENDING_DIR, file));
-    writeFileSync(join(PENDING_DIR, file), `# ${title}\n\n${text}\n`);
-    say(
-      `${row.harness}: re-verification pending (${title}); request saved to ${join(PENDING_DIR, file)}${fresh ? "" : " (already there)"}`,
-    );
-    continue;
-  }
-  // The key stays the same across versions; graybox exits 3 while a request with it is open.
-  const key = `reverify-${row.harness}`;
-  const tracking = `refs/remotes/${TARGET.remote}/${TARGET.branch}`;
-  const base = run(["git", "rev-parse", "--verify", tracking]);
-  if (!base.ok) {
-    problem(`${row.harness}: ${tracking} could not be read: ${base.stderr.trim()}`);
-    continue;
-  }
-  const result = run(
-    [
-      GRAYBOX,
-      "handoff",
-      "--project",
-      REPO,
-      "--title",
-      title,
-      "--key",
-      key,
-      "--push",
-      `${TARGET.remote}/${TARGET.branch}`,
-      "--contains",
-      base.stdout.trim(),
-      "--via",
-      "pr",
-      "--guard",
-      TARGET.guard,
-    ],
-    text,
-  );
-  if (result.status === 3) {
-    say(`${row.harness}: not handed off, graybox still has its earlier request open`);
-    continue;
-  }
-  if (!result.ok) {
-    problem(`${row.harness}: graybox handoff failed: ${result.stderr.trim()}`);
-    continue;
-  }
-  say(`${row.harness}: handed off (${title})`);
-  state[row.harness] = target;
-  writeState(STATE_FILE, state);
+  const file = `${row.harness}-${target}.md`;
+  pending.add(file);
+  saved.add(row.harness);
+  mkdirSync(PENDING_DIR, { recursive: true });
+  writeFileSync(join(PENDING_DIR, file), text);
+  say(`${row.harness}: request saved to ${join(PENDING_DIR, file)}`);
 }
-dropStalePending(pending);
+
+// A request hcn has caught up with is stale. A run limited by --only sees only part of the list.
+if (!DRY_RUN && ONLY === undefined && existsSync(PENDING_DIR)) {
+  for (const file of readdirSync(PENDING_DIR)) {
+    // A new request replaces the harness's older one, so a harness never has two.
+    const kept = [...unknown].some((name) => !saved.has(name) && file.startsWith(`${name}-`));
+    if (pending.has(file) || kept) continue;
+    rmSync(join(PENDING_DIR, file), { force: true });
+  }
+}
+if (pending.size === 0 && !DRY_RUN) say("no request to carry out");
 finish();

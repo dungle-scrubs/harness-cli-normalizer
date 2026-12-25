@@ -7,28 +7,55 @@ truncate the request, or replay it automatically to conceal an incompatibility.
 
 ## Detect and reproduce
 
-`scripts/nightly-harness-update.ts` runs this detection unattended. With
-`--upgrade` it first brings each installed harness to its latest release and
-logs one `<harness>: install:` result for each. Codex, Antigravity, and
-OpenCode wait for a night when they are not running; Claude and pi keep releases
-side by side and do not wait. OpenCode comes from the npm package hcn verifies,
-installed under `~/.local`, not from Homebrew, whose formula follows a different
-release line. Cursor and Muse are updated elsewhere.
-It then writes one request for each harness still past its anchor, carrying
-the release notes, to `~/.local/state/hcn-nightly-harness-update/pending/`, and a
-session carries out the steps below from it. The folder drops a request once
-its harness is no longer past its anchor. With `HCN_UPDATE_HANDOFF=graybox` the
-job hands each request to graybox instead. Each request then carries a push
-target: graybox builds and verifies a routine one, merges it through a pull
-request once CI passes and the check under "Publish unattended" finds nothing,
-and asks about anything noteworthy through chat. A harness already handed off at
-the same version is skipped, and a newer version waits while graybox still has
-the harness's earlier request open. `--dry-run` prints the requests instead,
-and `--only <harness>` limits the run to one harness.
+Fleet runs `scripts/nightly-harness-update.sh` on the Mini every night, from a
+clone nobody develops in. It covers every harness in one job, in three steps.
+Each step runs whatever the one before it did, and any failure makes the job
+exit 1.
 
-The run exits 1 on any failed lookup, upgrade or handoff, on an unreadable
-version, on an upgrade that leaves another version than the one wanted, and on
-an upgrade deferred for three nights.
+1. `scripts/nightly-harness-update.ts --upgrade` brings each installed harness
+   to its latest release and logs one `<harness>: install:` result for each.
+   Antigravity and OpenCode wait for a night when they are not running; Claude,
+   Codex and pi keep releases side by side and do not wait. OpenCode comes from
+   the npm package hcn verifies, installed under `~/.local`, not from Homebrew,
+   whose formula follows a different release line. Codex goes through its
+   standalone installer. Cursor and Muse are updated elsewhere.
+
+   It then writes one request per harness that hcn has not caught up with to
+   `~/.local/state/hcn-nightly-harness-update/pending/`: a release past the
+   anchor with its release notes, models the harness offers and hcn refuses, or
+   both. The folder drops a request once hcn has caught up. `--dry-run` prints
+   the requests instead, and `--only <harness>` limits the run to one harness.
+   A failed lookup, listing or upgrade, an unreadable version, an upgrade that
+   leaves another version than the one wanted, and an upgrade deferred for three
+   nights are failures.
+2. `scripts/nightly-hcn.ts --upgrade` installs a newer stable `hcn` from npm
+   into the prefix of the npm-global copy on PATH and verifies it with
+   `hcn --version`. It leaves linked checkouts and mise-managed installs alone.
+   Omit `--upgrade` to preview.
+3. `scripts/nightly-harness-agent.ts` starts one agent per request, one at a
+   time, in a worktree beside the clone. `scripts/nightly-harness-agent.md` is
+   the agent's brief: it carries out the steps below, opens one pull request per
+   harness and merges it once every check, the review and CI pass. The script
+   confirms each merge with GitHub. Claude does the work, and Codex takes over
+   when Claude reaches a usage limit. All agents together get five hours and one
+   gets two. Unfinished work stays in its worktree for the next night. A request
+   tried twice without a merge waits until it changes, and the job fails until
+   then, unless another change already covers it. The job also fails when a merge
+   went in without every CI check passing. Each run's brief, result and events are in `runs/` beside `pending/`.
+
+The agent never publishes a release. New harness features are the owner's
+decision; the agent collects them in the issue `Harness features to consider`.
+
+### New models
+
+`bun scripts/check-models.ts` asks each harness with a closed model list for the
+models it offers, without running a turn: Claude's initialize reply, `codex
+debug models`, the model picker of a new Muse ACP session, and the Cursor SDK's
+catalog. It reports every id hcn refuses. pi, Antigravity and OpenCode accept
+any clean id, so they have nothing to compare. A listed id that hcn leaves out
+on purpose goes into `scripts/skipped-models.json` with the reason.
+
+### Reproduce
 
 Run `bun run check:versions` on the machine with the updated harness installed.
 The weekly CI check covers published npm versions; Muse requires the local check.
@@ -39,28 +66,6 @@ in the reproduction. Use a disposable workspace and synthetic sessions.
 An update is a verification trigger, not proof of incompatibility. If a native
 operation fails, retain its output and identify the changed interface before
 editing a descriptor. An unchanged version is not proof that an operation works.
-
-## Nightly Codex catalog and hcn installation
-
-Fleet runs `bun scripts/nightly-hcn.ts --upgrade` after the harness upgrades
-on the Mini, even if a harness failed. Omit `--upgrade` to preview both checks
-without changing the installation or writing a request.
-
-- Each night, compare the visible models in `codex debug models` with the
-  checkout's Codex descriptor, even when the CLI version stayed the same.
-  New IDs appear in the job output and in
-  `~/.local/state/hcn-nightly-harness-update/codex-models.md` (under
-  `XDG_STATE_HOME` when set). Verify the IDs and their supported efforts
-  before adding them. A successful check with no additions clears the
-  request. A failed lookup leaves the previous request in place.
-- Check the existing npm-global `hcn` on PATH against the package's
-  `latest` tag. Install a newer stable version into the same prefix and
-  verify it with `hcn --version`. The job leaves linked checkouts and
-  mise-managed installs alone.
-
-Either check can fail the job without preventing the other check from running.
-Finding a new model counts as a successful check. Installing a release only
-enables models already supported by that release.
 
 ## Re-verify the declared contracts
 
@@ -100,13 +105,13 @@ anchor; it does not impose a blanket version refusal on unrelated operations.
 
 Redaction rewrites a committed fixture, so keep each unredacted recording and
 probe report under `.scratch/<harness>-reverify-<version>/` in the main checkout.
-Git ignores it. A build that runs in a work copy writes there too, and the
-nightly request grants that one write outside the work copy.
+Git ignores it. The nightly agent writes there too, the one place outside its
+worktree the owner approved.
 
 ## Publish unattended
 
-Before graybox publishes a change nobody reviewed, it runs
-`scripts/check-capture-redaction.ts <base> <head>` from the main checkout. The
+Before the nightly agent publishes a change the owner has not seen, it runs
+`scripts/check-capture-redaction.ts <base> <head>`. The
 check compares what the change adds, streamed text rejoined, with this machine's
 instruction files and skills, and looks for MCP tool names, email addresses and unredacted hook
 output. A finding keeps the change on the machine and tells the owner. It knows

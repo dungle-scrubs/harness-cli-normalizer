@@ -9,12 +9,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-// The script runs under bun against fake `bun` (its version reader), `gh`,
-// `pgrep`, installers and graybox, so no case touches this machine's CLIs.
+// The script runs under bun against fake `bun` (its version and model
+// readers), `gh`, `pgrep` and installers, so no case touches this machine's CLIs.
 const script = fileURLToPath(new URL("../../scripts/nightly-harness-update.ts", import.meta.url));
 const bun = spawnSync("sh", ["-c", "command -v bun"], { encoding: "utf8" }).stdout.trim();
 
@@ -66,10 +66,8 @@ interface Options {
   /** A non-zero exit for the fake `agy changelog`. */
   changelogExit?: number;
   args?: string[];
-  /** graybox's exit code; 3 says an earlier request with the key is open. */
-  grayboxExit?: number;
-  /** Where the requests go; graybox unless a test says otherwise. */
-  handoff?: "graybox" | "off";
+  /** What the model reader prints; every listing is current when omitted. */
+  models?: { harness: string; missing: string[]; error: string | null }[] | "garbage";
 }
 
 function pendingFiles(): string[] {
@@ -82,12 +80,17 @@ function runJob(options: Options) {
   writeFileSync(join(dir, "rows1.json"), JSON.stringify({ rows: first }));
   writeFileSync(join(dir, "rows2.json"), JSON.stringify({ rows: second }));
   rmSync(join(dir, "read-once"), { force: true });
+  const { models = [] } = options;
+  writeFileSync(
+    join(dir, "models.json"),
+    models === "garbage" ? "not json" : JSON.stringify({ rows: models }),
+  );
   fake(
     "bun",
-    `if [ -f "${dir}/read-once" ]; then cat "${dir}/rows2.json"; else : > "${dir}/read-once"; cat "${dir}/rows1.json"; fi`,
+    `if [ "$1" = scripts/check-models.ts ]; then cat "${dir}/models.json"; exit; fi
+if [ -f "${dir}/read-once" ]; then cat "${dir}/rows2.json"; else : > "${dir}/read-once"; cat "${dir}/rows1.json"; fi`,
   );
   fake("pgrep", options.running ? "exit 0" : "exit 1");
-  fake("git", `echo ${"a".repeat(40)}`);
   if (options.changelog !== undefined) {
     writeFileSync(join(dir, "changelog.txt"), options.changelog);
   }
@@ -105,7 +108,7 @@ function runJob(options: Options) {
       `echo "agy $*" >> "${dir}/installs"`,
     ].join("\n"),
   );
-  for (const installer of ["brew", "claude", "pi", "npm"]) {
+  for (const installer of ["brew", "claude", "pi", "npm", "codex"]) {
     fake(installer, `echo "${installer} $*" >> "${dir}/installs"`);
   }
   const pages = options.releasePages ?? [[]];
@@ -113,18 +116,12 @@ function runJob(options: Options) {
     writeFileSync(join(dir, `page${i + 1}.json`), JSON.stringify(page));
   });
   fake("gh", `page=\${2##*&page=}; cat "${dir}/page$page.json" 2>/dev/null || echo '[]'`);
-  fake(
-    "graybox",
-    `cat > "${dir}/request"; echo "$*" >> "${dir}/handoffs"; exit ${options.grayboxExit ?? 0}`,
-  );
   const result = spawnSync(bun, [script, ...(options.args ?? ["--upgrade"])], {
     encoding: "utf8",
     env: {
       PATH: `${dir}:/usr/bin:/bin`,
       HOME: dir,
       XDG_STATE_HOME: join(dir, "state"),
-      GRAYBOX_BIN: join(dir, "graybox"),
-      ...(options.handoff === "off" ? {} : { HCN_UPDATE_HANDOFF: "graybox" }),
     },
   });
   const read = (name: string) =>
@@ -133,9 +130,10 @@ function runJob(options: Options) {
     status: result.status,
     log: result.stderr,
     installs: read("installs"),
-    handoffs: read("handoffs"),
-    request: read("request"),
-    pending: (name: string) => read(join("state", "hcn-nightly-harness-update", "pending", name)),
+    /** Every saved request, joined. */
+    request: pendingFiles()
+      .map((name) => read(join("state", "hcn-nightly-harness-update", "pending", name)))
+      .join("\n"),
     pendingFiles: pendingFiles(),
   };
 }
@@ -145,7 +143,7 @@ describe("Fleet nightly entry point", () => {
   const run = () =>
     spawnSync("/bin/sh", [entry], { cwd: dir, encoding: "utf8", env: { PATH: dir } });
 
-  it("stops before both upgrades when checkout preparation fails", () => {
+  it("stops before every step when checkout preparation fails", () => {
     fake("git", 'if [ "$1" = branch ]; then echo main; else exit 1; fi');
     fake("pnpm", "echo unexpected");
     fake("bun", "echo unexpected");
@@ -155,23 +153,28 @@ describe("Fleet nightly entry point", () => {
   });
 
   it.each([
-    [0, 0, 0],
-    [7, 0, 7],
-    [0, 1, 1],
-    [7, 1, 7],
-  ])("runs both checks and keeps the first failure (%i, %i)", (harness, hcn, status) => {
+    [0, 0, 0, 0],
+    [7, 0, 0, 7],
+    [0, 1, 0, 1],
+    [0, 0, 3, 3],
+    [7, 1, 3, 7],
+  ])("runs every step and keeps the first failure (%i, %i, %i)", (update, hcn, agent, status) => {
     fake("git", 'if [ "$1" = branch ]; then echo main; fi');
     fake("pnpm", "exit 0");
     fake(
       "bun",
       `echo "$*"
-if [ "$1" = scripts/nightly-harness-update.ts ]; then exit ${harness}; fi
-exit ${hcn}`,
+case "$1" in
+  scripts/nightly-harness-update.ts) exit ${update} ;;
+  scripts/nightly-hcn.ts) exit ${hcn} ;;
+esac
+exit ${agent}`,
     );
     const result = run();
     expect(result.stdout.trim().split("\n")).toEqual([
       "scripts/nightly-harness-update.ts --upgrade",
       "scripts/nightly-hcn.ts --upgrade",
+      "scripts/nightly-harness-agent.ts",
     ]);
     expect(result.status).toBe(status);
   });
@@ -359,40 +362,41 @@ describe("nightly harness update", () => {
     ["overshoots", "2.0.0"],
   ])("fails the run when an upgrade %s the intended version", (_label, got) => {
     const result = runJob({
-      reads: [[row("codex", { installed: "0.9.0" })], [row("codex", { installed: got })]],
+      reads: [[row("pi", { installed: "0.9.0" })], [row("pi", { installed: got })]],
     });
 
-    expect(result.log).toContain(`codex: install: wanted 1.0.0 but ${got} is installed`);
+    expect(result.log).toContain(`pi: install: wanted 1.0.0 but ${got} is installed`);
     expect(result.status).toBe(1);
   });
 
   it("fails the run once an upgrade has been deferred for three nights", () => {
-    const night = () => runJob({ reads: [[row("codex", { installed: "0.9.0" })]], running: true });
+    const night = () =>
+      runJob({ reads: [[row("opencode", { installed: "0.9.0" })]], running: true });
     const statePath = join(dir, "state/hcn-nightly-harness-update/deferred.json");
     const backdate = () => {
       const state = JSON.parse(readFileSync(statePath, "utf8"));
-      state.codex.last = "2000-01-01";
+      state.opencode.last = "2000-01-01";
       writeFileSync(statePath, JSON.stringify(state));
     };
 
     const first = night();
-    expect(first.log).toContain("codex: install: deferred, codex is running (night 1)");
+    expect(first.log).toContain("opencode: install: deferred, opencode is running (night 1)");
     expect(first.status).toBe(0);
     expect(night().log).toContain("(night 1)");
     backdate();
     expect(night().status).toBe(0);
     backdate();
     const third = night();
-    expect(third.log).toContain("codex: install has been deferred for 3 nights");
+    expect(third.log).toContain("opencode: install has been deferred for 3 nights");
     expect(third.status).toBe(1);
   });
 
-  it("does not hand off a harness whose installed version is unreadable", () => {
+  it("saves no request for a harness whose installed version is unreadable", () => {
     const result = runJob({
       reads: [[row("codex", { installed: null, latest: "1.1.0", status: "behind" })]],
     });
 
-    expect(result.handoffs).toBe("");
+    expect(result.pendingFiles).toEqual([]);
     expect(result.status).toBe(1);
   });
 
@@ -414,53 +418,95 @@ describe("nightly harness update", () => {
     expect(result.request).toContain("notes for 1.2.0");
     expect(result.request).toContain("notes for 1.1.0");
     expect(result.request).not.toContain("alpha");
-    // A build that has to ask for this stops an unattended run.
-    expect(result.request).toContain(`${resolve(".")}/.scratch/codex-reverify-1.2.0/`);
+    expect(result.request).toContain(
+      `${dir}/dev/harness-cli-normalizer/.scratch/codex-reverify-1.2.0/`,
+    );
     expect(result.status).toBe(0);
   });
 
-  it("keys each handoff by harness and retries one graybox still has open", () => {
+  describe("requests", () => {
     const behind = row("muse", {
       installed: "1.1.0",
       latest: "1.1.0",
       source: "installed:muse",
       status: "behind",
     });
+    const offers = (harness: string, ...missing: string[]) => ({ harness, missing, error: null });
 
-    const covered = runJob({ reads: [[behind]], grayboxExit: 3 });
-    const later = runJob({ reads: [[behind]] });
+    it("puts a harness's version and new models in one request", () => {
+      const result = runJob({ reads: [[behind]], models: [offers("muse", "muse-next", "muse-x")] });
 
-    expect(covered.handoffs).toContain("--key reverify-muse");
-    expect(covered.handoffs).toContain(
-      `--push origin/main --contains ${"a".repeat(40)} --via pr --guard scripts/check-capture-redaction.ts`,
-    );
-    expect(covered.log).toContain(
-      "muse: not handed off, graybox still has its earlier request open",
-    );
-    expect(covered.status).toBe(0);
-    expect(later.log).toContain("muse: handed off");
-  });
-
-  it("saves each request for a session and sends nothing unless the handoff is on", () => {
-    const behind = row("muse", {
-      installed: "1.1.0",
-      latest: "1.1.0",
-      source: "installed:muse",
-      status: "behind",
+      expect(result.pendingFiles).toEqual(["muse-1.1.0.md"]);
+      expect(result.request).toContain(
+        "# Update hcn's muse: 1.0.0 -> 1.1.0; new models muse-next, muse-x\n",
+      );
+      expect(result.request).toContain("- `muse-next`\n- `muse-x`");
+      expect(result.request).toContain("## Release notes (1.0.0 to 1.1.0)");
+      expect(result.status).toBe(0);
     });
 
-    const first = runJob({ reads: [[behind]], handoff: "off" });
-    const saved = first.pending("muse-1.1.0.md");
-    const again = runJob({ reads: [[behind]], handoff: "off" });
-    const moved = runJob({ reads: [[row("muse")]], handoff: "off" });
+    it("saves a request for new models when the version has not moved", () => {
+      const result = runJob({
+        reads: [[row("claude"), row("codex")]],
+        models: [offers("claude", "claude-next"), offers("codex")],
+      });
 
-    expect(first.handoffs).toBe("");
-    expect(first.pendingFiles).toEqual(["muse-1.1.0.md"]);
-    expect(saved).toContain("# Re-verify muse 1.0.0 -> 1.1.0");
-    expect(saved).toContain("verifiedAgainst");
-    expect(first.log).toContain("muse: re-verification pending");
-    expect(first.status).toBe(0);
-    expect(again.log).toContain("(already there)");
-    expect(moved.pendingFiles).toEqual([]);
+      expect(result.pendingFiles).toEqual(["claude-1.0.0.md"]);
+      expect(result.request).toContain("# Update hcn's claude: new models claude-next\n");
+      expect(result.request).not.toContain("## Version");
+      expect(result.request).not.toContain("## Release notes");
+      expect(result.log).toContain("codex: models: current");
+    });
+
+    it("drops a request once hcn has caught up", () => {
+      expect(runJob({ reads: [[behind]] }).pendingFiles).toEqual(["muse-1.1.0.md"]);
+
+      const caughtUp = runJob({ reads: [[row("muse")]], models: [offers("muse")] });
+
+      expect(caughtUp.pendingFiles).toEqual([]);
+      expect(caughtUp.status).toBe(0);
+    });
+
+    it("fails the run and keeps the earlier request when models cannot be listed", () => {
+      runJob({ reads: [[row("muse")]], models: [offers("muse", "muse-next")] });
+
+      const result = runJob({
+        reads: [[row("muse")]],
+        models: [{ harness: "muse", missing: [], error: "timed out" }],
+      });
+
+      expect(result.log).toContain("problem: muse: its models could not be listed (timed out)");
+      expect(result.pendingFiles).toEqual(["muse-1.0.0.md"]);
+      expect(result.status).toBe(1);
+    });
+
+    it("replaces a harness's older request even when its models cannot be listed", () => {
+      runJob({ reads: [[row("muse")]], models: [offers("muse", "muse-next")] });
+
+      const result = runJob({
+        reads: [[behind]],
+        models: [{ harness: "muse", missing: [], error: "timed out" }],
+      });
+
+      expect(result.pendingFiles).toEqual(["muse-1.1.0.md"]);
+      expect(result.status).toBe(1);
+    });
+
+    it("fails the run and drops nothing when the model reader prints no rows", () => {
+      runJob({ reads: [[row("muse")]], models: [offers("muse", "muse-next")] });
+
+      const result = runJob({ reads: [[row("muse")]], models: "garbage" });
+
+      expect(result.log).toContain("problem: models: check-models gave no rows");
+      expect(result.pendingFiles).toEqual(["muse-1.0.0.md"]);
+      expect(result.status).toBe(1);
+    });
+
+    it("saves nothing in a dry run", () => {
+      const result = runJob({ reads: [[behind]], args: ["--dry-run"] });
+
+      expect(result.pendingFiles).toEqual([]);
+      expect(result.status).toBe(0);
+    });
   });
 });
