@@ -15,9 +15,10 @@ native defaults, and a separate resumed process recalled LANTERN-1225.
   `/Users/kevin/.local/bin/agy` (1.6.4).
 - One machine: the mini ran the seven and question captures, `models.txt`, the
   version-source snapshot and the compaction probe (capture root
-  `.scratch/antigravity-reverify-1.6.4/`, git-ignored). `agy usage` reported
-  100% of the weekly and five-hour limits for both quota groups ("Gemini
-  Models" and "Claude and GPT models") before the runs.
+  `.scratch/antigravity-reverify-1.6.4/`, git-ignored). `agy usage` showed
+  two quota groups, "Gemini Models" and "Claude and GPT models". The reading
+  kept after the runs shows 98% of the Gemini weekly limit and 95% of its
+  five-hour limit remaining, and 100% of both Claude and GPT limits.
 - Compaction was exercised at native defaults (no
   `AGY_CLI_AUTO_COMPACT_OVERRIDE`, no threshold override): one persistent
   `--input-format stream-json` session planted the marker, twenty-four inert

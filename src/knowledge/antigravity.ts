@@ -46,7 +46,8 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     // installed 1.5.23, 2026-12-04: exit 1, a result record with status
     // ERROR, num_turns 0, zero usage). "error" is qualified within the
     // 1.6.4 anchor (re-observed 2026-12-25 for all three spellings: exit 1,
-    // the same result record); the stream-reported failure classifies native via
+    // the same result record, and the same message on stderr as an `error:`
+    // line); the stream-reported failure classifies native via
     // resumeRefusalMatchers below, matching codex and opencode, whose
     // unknown-id errors arrive through the process exit instead.
     onMissing: "error",
@@ -79,8 +80,9 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     { pattern: "sign in", flags: "i", kind: "not-logged-in" },
     ...SHARED_AUTH_MATCHERS,
   ],
-  // The unknown-conversation-id refusal (onMissing: "error" above) arrives
-  // as a stream terminal error, not a process-exit stderr line, so without
+  // The unknown-conversation-id refusal (onMissing: "error" above) is
+  // classified from the stream's terminal error (1.6.4 also prints it on
+  // stderr, but the stream decides), so without
   // this it would classify as a work verdict (task) although num_turns is 0
   // and no model ran. Codex ("no rollout found for thread id") and opencode
   // ("Session not found") reach the same native class through their process
