@@ -12,6 +12,7 @@ import {
   NATIVE_CLAUDE_SKILLS,
   NATIVE_CLAUDE_SKILLS_2_1_325,
   NATIVE_CLAUDE_SKILLS_2_1_333,
+  NATIVE_CLAUDE_SKILLS_2_1_358,
   type OwnerLookup,
   PI_NATIVE_TOOL_DESCRIPTIONS,
   PI_QUOTE_LABEL,
@@ -189,11 +190,13 @@ describe("only operator configuration is redacted", () => {
         // Each covered generation must keep every bundled skill its own
         // CLI version lists: 2.1.329 and 2.1.330 add four to the 2.1.312 set,
         // and 2.1.333 adds claude-approvals to those (2.1.334 and 2.1.336
-        // list it too).
-        const nativeSkills =
-          file.startsWith("claude-2.1.333/") ||
-          file.startsWith("claude-2.1.334/") ||
-          file.startsWith("claude-2.1.336/")
+        // list it too). 2.1.358 drops design and the four 2.1.325 additions
+        // and adds eval-builder.
+        const nativeSkills = file.startsWith("claude-2.1.358/")
+          ? NATIVE_CLAUDE_SKILLS_2_1_358
+          : file.startsWith("claude-2.1.333/") ||
+              file.startsWith("claude-2.1.334/") ||
+              file.startsWith("claude-2.1.336/")
             ? NATIVE_CLAUDE_SKILLS_2_1_333
             : file.startsWith("claude-2.1.329/") || file.startsWith("claude-2.1.330/")
               ? NATIVE_CLAUDE_SKILLS_2_1_325

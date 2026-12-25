@@ -29,6 +29,7 @@ describe("inspect family display", () => {
     expect(await dumpVocabularyKeys("claude")).toEqual([
       "aliases",
       "efforts",
+      "effortsByModel",
       "extensible",
       "modelFlag",
       "models",

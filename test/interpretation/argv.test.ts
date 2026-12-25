@@ -91,6 +91,50 @@ describe("buildLaunchArgv (claude)", () => {
     expect(claudeCode.vocabulary.aliases.opus).toBe("claude-opus-5-5");
   });
 
+  // Claude Code 2.1.358's initialize reply: Opus 4.8, Opus 4.7 and Sonnet 5.6
+  // offer the whole ladder; Opus 4.6 offers every effort but xhigh.
+  test.each([
+    ["claude-opus-4-8", ["low", "medium", "high", "xhigh", "max"]],
+    ["claude-opus-4-7", ["low", "medium", "high", "xhigh", "max"]],
+    ["claude-opus-4-6", ["low", "medium", "high", "max"]],
+    ["claude-sonnet-5-6", ["low", "medium", "high", "xhigh", "max"]],
+  ] as const)("routes %s on turns and sessions at each effort it offers", (model, efforts) => {
+    for (const effort of efforts) {
+      for (const argv of [
+        buildLaunchArgv(claudeCode, { model, effort, prompt: "hello" }),
+        buildSessionArgv(claudeCode, { model, effort, sessionId: "model-check" }),
+      ]) {
+        expect(argv[argv.indexOf("--model") + 1]).toBe(model);
+        expect(argv[argv.indexOf("--effort") + 1]).toBe(effort);
+      }
+    }
+  });
+
+  test("refuses xhigh on Opus 4.6 for turns and sessions", () => {
+    const options = { model: "claude-opus-4-6", effort: "xhigh" } as const;
+    expect(() => buildLaunchArgv(claudeCode, { ...options, prompt: "hello" })).toThrow(
+      ArgvRefusalError,
+    );
+    expect(() => buildSessionArgv(claudeCode, { ...options, sessionId: "opus-check" })).toThrow(
+      ArgvRefusalError,
+    );
+  });
+
+  test("leaves the opus and sonnet aliases on their 5.5 models", () => {
+    expect(claudeCode.vocabulary.aliases.opus).toBe("claude-opus-5-5");
+    expect(claudeCode.vocabulary.aliases.sonnet).toBe("claude-sonnet-5-5");
+  });
+
+  test.each(["claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-5-6"])(
+    "keeps the read preset's tool limits on %s",
+    (model) => {
+      const argv = buildLaunchArgv(claudeCode, { model, prompt: "hello", access: "read" });
+      expect(argv[argv.indexOf("--model") + 1]).toBe(model);
+      expect(argv[argv.indexOf("--tools") + 1]).toBe("Read,Grep,Glob,WebFetch,WebSearch");
+      expect(argv[argv.indexOf("--permission-mode") + 1]).toBe("dontAsk");
+    },
+  );
+
   test.each(["claude-haiku-5-5", "haiku"])("routes %s to Haiku 5.5", (model) => {
     for (const argv of [
       buildLaunchArgv(claudeCode, { model, prompt: "hello", effort: "medium" }),

@@ -107,6 +107,10 @@
             "claude-opus-5-6",
             "claude-opus-5-5",
             "claude-opus-5",
+            "claude-opus-4-8",
+            "claude-opus-4-7",
+            "claude-opus-4-6",
+            "claude-sonnet-5-6",
             "claude-sonnet-5-5",
             "claude-sonnet-5",
             "claude-haiku-5-5",
@@ -116,7 +120,7 @@
             "sonnet",
             "haiku"
           ],
-          "message": "unknown claude model \"no-such-model\"; supported: claude-fable-5-2, claude-fable-5-1, claude-fable-5, claude-opus-5-6, claude-opus-5-5, claude-opus-5, claude-sonnet-5-5, claude-sonnet-5, claude-haiku-5-5, claude-haiku-4-5-20251001, fable, opus, sonnet, haiku - use one of the supported models"
+          "message": "unknown claude model \"no-such-model\"; supported: claude-fable-5-2, claude-fable-5-1, claude-fable-5, claude-opus-5-6, claude-opus-5-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-sonnet-5-6, claude-sonnet-5-5, claude-sonnet-5, claude-haiku-5-5, claude-haiku-4-5-20251001, fable, opus, sonnet, haiku - use one of the supported models"
         }
       },
       "sandbox-read-only": {
@@ -428,7 +432,7 @@
           "--allowedTools",
           "Read,Bash",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-include-native": {
@@ -443,7 +447,7 @@
           "--allowedTools",
           "Read,web_search",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-include-empty": {
@@ -456,7 +460,7 @@
           "--verbose",
           "--include-partial-messages",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-exclude": {
@@ -508,7 +512,7 @@
           "--allowedTools",
           "WebSearch",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,Workflow,Write"
         ]
       },
       "tools-unknown-name": {
@@ -4402,6 +4406,10 @@
             "claude-opus-5-6",
             "claude-opus-5-5",
             "claude-opus-5",
+            "claude-opus-4-8",
+            "claude-opus-4-7",
+            "claude-opus-4-6",
+            "claude-sonnet-5-6",
             "claude-sonnet-5-5",
             "claude-sonnet-5",
             "claude-haiku-5-5",
@@ -4411,7 +4419,7 @@
             "sonnet",
             "haiku"
           ],
-          "message": "unknown claude model \"no-such-model\"; supported: claude-fable-5-2, claude-fable-5-1, claude-fable-5, claude-opus-5-6, claude-opus-5-5, claude-opus-5, claude-sonnet-5-5, claude-sonnet-5, claude-haiku-5-5, claude-haiku-4-5-20251001, fable, opus, sonnet, haiku - use one of the supported models"
+          "message": "unknown claude model \"no-such-model\"; supported: claude-fable-5-2, claude-fable-5-1, claude-fable-5, claude-opus-5-6, claude-opus-5-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-sonnet-5-6, claude-sonnet-5-5, claude-sonnet-5, claude-haiku-5-5, claude-haiku-4-5-20251001, fable, opus, sonnet, haiku - use one of the supported models"
         }
       },
       "sandbox-read-only": {
@@ -4743,7 +4751,7 @@
           "--allowedTools",
           "Read,Bash",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-include-native": {
@@ -4760,7 +4768,7 @@
           "--allowedTools",
           "Read,web_search",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-include-empty": {
@@ -4775,7 +4783,7 @@
           "--verbose",
           "--include-partial-messages",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "tools-exclude": {
@@ -4833,7 +4841,7 @@
           "--allowedTools",
           "WebSearch",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,Workflow,Write"
         ]
       },
       "tools-unknown-name": {
@@ -8339,7 +8347,7 @@
           "--allowedTools",
           "Read,Bash",
           "--disallowedTools",
-          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
+          "Artifact,ArtifactComments,ArtifactData,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,Glob,Grep,LSP,ListAgents,ListMcpResourcesTool,McpTaskCheck,Monitor,NotebookEdit,PushNotification,ReadMcpResourceDirTool,ReadMcpResourceTool,RemoteTrigger,ReportFindings,SavePlugin,ScheduleWakeup,SendMessage,Skill,Task,TaskOutput,TaskStop,ToolSearch,WebFetch,WebSearch,Workflow,Write"
         ]
       },
       "autonomy": {
