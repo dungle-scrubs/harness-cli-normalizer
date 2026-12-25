@@ -231,6 +231,16 @@ describe("nightly harness agent", () => {
     expect(third.status).toBe(0);
   });
 
+  it("remembers a request is covered elsewhere after a night cut short", () => {
+    request("muse");
+    night({ result: outcome("nothing", null) });
+    fake("hcn", "kill -9 $PPID");
+    spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts")], {
+      env: { PATH: `${dir}/bin:/usr/bin:/bin`, HOME: dir, XDG_STATE_HOME: join(dir, "state") },
+    });
+    expect(night()).toMatchObject({ turns: [], status: 0 });
+  });
+
   it.each([
     ["failed", [{ name: "check", conclusion: "FAILURE" }], "check"],
     ["was still running", [{ name: "check", status: "IN_PROGRESS", conclusion: "" }], "check"],

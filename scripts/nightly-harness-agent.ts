@@ -282,8 +282,9 @@ const until = Date.now() + NIGHT_MS;
 for (const { harness, path } of requests) {
   const request = createHash("sha256").update(readFileSync(path)).digest("hex");
   const before = attempts[harness];
-  const tries = before?.request === request ? before.tries : 0;
-  if (tries >= ATTEMPTS_MAX && before?.last === "nothing") {
+  const earlier: Attempts[string] = before?.request === request ? before : { request, tries: 0 };
+  const { tries } = earlier;
+  if (tries >= ATTEMPTS_MAX && earlier.last === "nothing") {
     say(`${harness}: already covered elsewhere; waiting for a new request (${path})`);
     continue;
   }
@@ -302,7 +303,7 @@ for (const { harness, path } of requests) {
     continue;
   }
   // Counted before the agent starts, so a night that is cut short counts too.
-  attempts[harness] = { request, tries: tries + 1 };
+  attempts[harness] = { ...earlier, tries: tries + 1 };
   saveAttempts(attempts);
   let result: Result;
   let merge: ReturnType<typeof mergeOf> = null;
@@ -324,7 +325,7 @@ for (const { harness, path } of requests) {
   const line = `${harness}: ${result.outcome}${link} - ${result.summary}`;
   // Waiting costs no attempt: quota and sign-ins come back without a new request.
   if (result.outcome === "merged") delete attempts[harness];
-  else if (result.outcome === "waiting") attempts[harness] = { request, tries };
+  else if (result.outcome === "waiting") attempts[harness] = earlier;
   else attempts[harness] = { request, tries: tries + 1, last: result.outcome };
   if (result.outcome === "open" || result.outcome === "blocked") problem(line);
   else say(line);
