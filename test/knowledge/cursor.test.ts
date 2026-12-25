@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { cursorCli } from "../../src/knowledge/cursor.js";
+import { cliRosterOf, SDK_ONLY_IDS, sdkOnlySlugs } from "./cursor-sdk-roster.js";
 import { checkEffortTable, stemKeyOfSlug } from "./cursor-stem-check.js";
 
 /** The current native roster capture that the descriptor transcribes from.
@@ -38,25 +39,28 @@ describe("cursor descriptor identity", () => {
 });
 
 describe("cursor model vocabulary", () => {
-  test("transcribes the 246 slugs from out/models.txt", () => {
-    expect(cursorCli.vocabulary.models.length).toBe(246);
-    expect(new Set(cursorCli.vocabulary.models).size).toBe(246);
+  test("transcribes the 246 slugs from out/models.txt plus the 79 SDK-only slugs", () => {
+    expect(cursorCli.vocabulary.models.length).toBe(325);
+    expect(new Set(cursorCli.vocabulary.models).size).toBe(325);
+    expect(cliRosterOf(cursorCli.vocabulary.models)).toHaveLength(246);
+    expect(sdkOnlySlugs()).toHaveLength(79);
   });
 
-  test("matches the models.txt slug set byte for byte", () => {
-    const bytes = `${[...cursorCli.vocabulary.models].sort().join("\n")}\n`;
+  test("the CLI part matches the models.txt slug set byte for byte", () => {
+    const bytes = `${[...cliRosterOf(cursorCli.vocabulary.models)].sort().join("\n")}\n`;
     const digest = createHash("sha256").update(bytes, "utf8").digest("hex");
     expect(digest).toBe("aafc1543ff180aff388579970c658dbc7a82f71dcae4e53bc973fa6ce3837612");
   });
 
   test("the current native models.txt capture pins the full roster and effort table", () => {
     // The fixture directory's `models.txt` is the independent ground
-    // truth: every listed slug is in the descriptor and vice versa, and
-    // `checkEffortTable` validates the table against the same set.
+    // truth for the CLI part, and the 1.7.0 catalog capture for the
+    // SDK-only part: every listed slug is in the descriptor and vice
+    // versa, and `checkEffortTable` validates the table against the set.
     const entries = entriesFromModelsTxt();
     expect(entries).toHaveLength(246);
     expect(new Set(entries).size).toBe(246);
-    expect([...cursorCli.vocabulary.models].sort()).toEqual([...entries].sort());
+    expect([...cursorCli.vocabulary.models].sort()).toEqual([...entries, ...sdkOnlySlugs()].sort());
     expect(() =>
       checkEffortTable(cursorCli.vocabulary.models, cursorCli.vocabulary.effortSlugs ?? {}),
     ).not.toThrow();
@@ -114,7 +118,18 @@ describe("cursor effortSlugs stem rows", () => {
     expect(rows["claude-4.6-sonnet-thinking"]).toEqual({
       medium: "claude-4.6-sonnet-medium-thinking",
     });
-    expect(Object.keys(rows).length).toBe(39);
+    expect(Object.keys(rows).length).toBe(39 + 17);
+    expect(rows["claude-opus-4-6"]).toEqual({
+      low: "claude-opus-4-6-low",
+      medium: "claude-opus-4-6-medium",
+      high: "claude-opus-4-6-high",
+      max: "claude-opus-4-6-max",
+    });
+    expect(rows["gpt-6-sol"]?.none).toBe("gpt-6-sol-none");
+    expect(rows["gemini-helium"]?.minimal).toBe("gemini-helium-minimal");
+    for (const bare of SDK_ONLY_IDS.filter((id) => rows[id] === undefined)) {
+      expect(cursorCli.vocabulary.models).toContain(bare);
+    }
   });
 
   test("every slug is reachable from exactly one key or is bare-only", () => {

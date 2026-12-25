@@ -19,6 +19,7 @@ import {
 import { detectTrustRefusal } from "../../src/interpretation/limits.js";
 import { resolveEffortSlug } from "../../src/interpretation/vocabulary.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
+import { cliRosterOf } from "./cursor-sdk-roster.js";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "cursor-2026.09.15-d2fe57e");
 const SNAPSHOT_DIR = join(import.meta.dirname, "..", "fixtures", "cursor-2026.10.01-e373342");
@@ -235,6 +236,6 @@ describe("cursor re-captured non-stream evidence", () => {
       .filter((line) => line.includes(" - "))
       .map((line) => (line.split(" - ")[0] as string).trim());
     expect(entries).toHaveLength(246);
-    expect([...cursorCli.vocabulary.models].sort()).toEqual([...entries].sort());
+    expect(cliRosterOf(cursorCli.vocabulary.models).sort()).toEqual([...entries].sort());
   });
 });

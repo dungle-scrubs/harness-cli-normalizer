@@ -1,5 +1,6 @@
 {
   "cursor": {
-    "default": "Cursor's automatic choice, not a model. Omit --model to use it."
+    "default": "Cursor's automatic choice, not a model. Omit --model to use it.",
+    "composer-2": "Cursor reports it retired: a turn selecting it ends with \"Composer 2 is retired\" and points to Composer 2.5 (observed 2026-12-25, SDK 1.7.0)."
   }
 }

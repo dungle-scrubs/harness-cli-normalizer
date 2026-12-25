@@ -17,6 +17,7 @@ import {
 } from "../../src/interpretation/content.js";
 import { detectTrustRefusal } from "../../src/interpretation/limits.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
+import { cliRosterOf } from "../knowledge/cursor-sdk-roster.js";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "cursor-2026.09.10-fd3934a");
 // Current native capture (test/fixtures/cursor-2026.10.01-e373342/) carries
@@ -204,7 +205,7 @@ describe("cursor non-stream fixture evidence", () => {
     const entries = lines.filter((l) => l.includes(" - "));
     expect(entries).toHaveLength(246);
     expect(new Set(entries.map((l) => l.split(" - ")[0])).size).toBe(246);
-    expect([...cursorCli.vocabulary.models].sort()).toEqual(
+    expect(cliRosterOf(cursorCli.vocabulary.models).sort()).toEqual(
       entries.map((l) => (l.split(" - ")[0] as string).trim()).sort(),
     );
   });
