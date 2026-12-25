@@ -12172,6 +12172,124 @@
       ]
     },
     {
+      "file": "muse-1.5.5-R11585.1/recall-helper.ndjson",
+      "harness": "muse",
+      "version": "1.5.5-R11585.1",
+      "scenario": "compaction/resumed-session-helper",
+      "transform": "excerpt:muse-helper",
+      "sha256": "4cf75ca5fd65b4605c0ed6ecf679ea83c7c9f0e9403a7f682f090136b598d4ef",
+      "bytes": 2477,
+      "source": {
+        "sha256": "4cf75ca5fd65b4605c0ed6ecf679ea83c7c9f0e9403a7f682f090136b598d4ef",
+        "bytes": 2477,
+        "lines": 17
+      },
+      "records": [
+        {
+          "sourceLine": 1,
+          "type": "reply/1",
+          "sourceSha256": "64deb8565dcc730e287b80807b26eff996fcbeb13dbfada20d0caad7e61da26d",
+          "sha256": "64deb8565dcc730e287b80807b26eff996fcbeb13dbfada20d0caad7e61da26d"
+        },
+        {
+          "sourceLine": 2,
+          "type": "reply/2",
+          "sourceSha256": "6bf2c59f4b58578484a2a17ad0debcc9636f8fd81da2f429d217408cfac35895",
+          "sha256": "6bf2c59f4b58578484a2a17ad0debcc9636f8fd81da2f429d217408cfac35895"
+        },
+        {
+          "sourceLine": 3,
+          "type": "error/v1",
+          "sourceSha256": "c1a37b5be81faa6d9e93cac823a04fe5f331061433e8e473dae0225387f778ea",
+          "sha256": "c1a37b5be81faa6d9e93cac823a04fe5f331061433e8e473dae0225387f778ea"
+        },
+        {
+          "sourceLine": 4,
+          "type": "error/v2",
+          "sourceSha256": "955cf4421a628b45ebc7b1d888ea3921c366719fc93ddc032d9a9c5f5873bdf1",
+          "sha256": "955cf4421a628b45ebc7b1d888ea3921c366719fc93ddc032d9a9c5f5873bdf1"
+        },
+        {
+          "sourceLine": 5,
+          "type": "reply/3",
+          "sourceSha256": "75d2a875e22539ea7a8f1d7d01ea8abe3f80ba74e743f111a4e20abee9d2cbf2",
+          "sha256": "75d2a875e22539ea7a8f1d7d01ea8abe3f80ba74e743f111a4e20abee9d2cbf2"
+        },
+        {
+          "sourceLine": 6,
+          "type": "error/v3",
+          "sourceSha256": "df12a3f37226812776953a9820d101a67c6388f3e2f681080e4a7f1e1ae9a875",
+          "sha256": "df12a3f37226812776953a9820d101a67c6388f3e2f681080e4a7f1e1ae9a875"
+        },
+        {
+          "sourceLine": 7,
+          "type": "reply/4",
+          "sourceSha256": "fe3bfdce381a9a77261fc00d0bd9aaccbf0eb8b55ba0810aa1412c3d16f0c9cf",
+          "sha256": "fe3bfdce381a9a77261fc00d0bd9aaccbf0eb8b55ba0810aa1412c3d16f0c9cf"
+        },
+        {
+          "sourceLine": 8,
+          "type": "error/v4",
+          "sourceSha256": "2e6145484e74cd84f45a9a35e2205de00d4f32b80b7c442ca3145035b78c9458",
+          "sha256": "2e6145484e74cd84f45a9a35e2205de00d4f32b80b7c442ca3145035b78c9458"
+        },
+        {
+          "sourceLine": 9,
+          "type": "reply/5",
+          "sourceSha256": "4e10c8dd90109296b335a07d018e9617a496bf01fd51c7efcf457f4b03620658",
+          "sha256": "4e10c8dd90109296b335a07d018e9617a496bf01fd51c7efcf457f4b03620658"
+        },
+        {
+          "sourceLine": 10,
+          "type": "error/v5",
+          "sourceSha256": "7d7c938ae3c4f0408224c30d72e6dbe6dcbd3846b48b2dcbc5a561bfef908f8a",
+          "sha256": "7d7c938ae3c4f0408224c30d72e6dbe6dcbd3846b48b2dcbc5a561bfef908f8a"
+        },
+        {
+          "sourceLine": 11,
+          "type": "reply/6",
+          "sourceSha256": "8f6784a1999ad3e13cfb8f405d5f603763352235b34acf29fe73c4a8ebe96955",
+          "sha256": "8f6784a1999ad3e13cfb8f405d5f603763352235b34acf29fe73c4a8ebe96955"
+        },
+        {
+          "sourceLine": 12,
+          "type": "error/v6",
+          "sourceSha256": "2871df6ccd0aeb116cb0b81f583c589851796a369c268d18430e57982b3c4653",
+          "sha256": "2871df6ccd0aeb116cb0b81f583c589851796a369c268d18430e57982b3c4653"
+        },
+        {
+          "sourceLine": 13,
+          "type": "reply/7",
+          "sourceSha256": "1b5027771b16286f37d9d2d11dda3c3d67599b275c0ee42ceccc33e27762754e",
+          "sha256": "1b5027771b16286f37d9d2d11dda3c3d67599b275c0ee42ceccc33e27762754e"
+        },
+        {
+          "sourceLine": 14,
+          "type": "error/v7",
+          "sourceSha256": "1683d943bcd4e1e2d419ee44db52671dc1e6ec04680711cccc333a3f7b63f53f",
+          "sha256": "1683d943bcd4e1e2d419ee44db52671dc1e6ec04680711cccc333a3f7b63f53f"
+        },
+        {
+          "sourceLine": 15,
+          "type": "reply/8",
+          "sourceSha256": "93daa447953cfeb559e75915b28b56a5b3386b3cde7ed9c5ba943338b7b11aa8",
+          "sha256": "93daa447953cfeb559e75915b28b56a5b3386b3cde7ed9c5ba943338b7b11aa8"
+        },
+        {
+          "sourceLine": 16,
+          "type": "error/v8",
+          "sourceSha256": "d8ae40eba6e75135262990e76fb35648730ad2c6b06ede45273eeff34f4677c9",
+          "sha256": "d8ae40eba6e75135262990e76fb35648730ad2c6b06ede45273eeff34f4677c9"
+        },
+        {
+          "sourceLine": 17,
+          "type": "reply/9",
+          "sourceSha256": "732298deaa922023ba35b3d58269811a2b737e073dafdd2b25769a0a6d09c599",
+          "sha256": "732298deaa922023ba35b3d58269811a2b737e073dafdd2b25769a0a6d09c599"
+        }
+      ]
+    },
+    {
       "file": "muse-1.5.5-R11585.1/msp-view-posthoc.ndjson",
       "harness": "muse",
       "version": "1.5.5-R11585.1",

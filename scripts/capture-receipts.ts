@@ -2504,6 +2504,16 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     },
   },
   {
+    file: "muse-1.5.5-R11585.1/recall-helper.ndjson",
+    scenario: "compaction/resumed-session-helper",
+    source: "muse-155/recall-helper/02.ndjson",
+    transform: {
+      kind: "excerpt",
+      selection: "muse-helper",
+      session: "01a2ab34-63b3-7d82-8924-83774cc58b51",
+    },
+  },
+  {
     file: "muse-1.5.5-R11585.1/msp-view-posthoc.ndjson",
     scenario: "compaction/post-session-view",
     source: "muse-155/posthoc-view.ndjson",

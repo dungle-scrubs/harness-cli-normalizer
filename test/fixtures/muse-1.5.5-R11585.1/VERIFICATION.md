@@ -113,10 +113,10 @@ The 1.4.25 split is gone. Every live `view/page` reply on a held session is a
   naming the held session);
 - every held turn of the seven suite (raws in the evidence root,
   `seven-captures/02..16.ndjson`);
-- the later resumed recall, whose last compactions installed replacements - the
-  case 1.4.25 served. Its helper capture (`recall-helper/02.ndjson` in the
-  uncommitted evidence root, 8 failures) and the committed recall stream, which
-  holds no `compaction` event, show it.
+- a resumed session that has installed a replacement - the case 1.4.25
+  served. `recall-helper.ndjson` is the helper of a second recall turn on the
+  compaction session (8 failures). The first recall's stream,
+  `tool-history-recall.ndjson`, holds no `compaction` event.
 
 `msp-view-posthoc.ndjson`: a `muse serve` started after the session ended pages
 the view successfully; the rebuilt projection carries the six failed
@@ -132,5 +132,9 @@ is the operator's discovered agent configuration, and none was present in
 these captures: the compaction probes passed `--no-foreign-personal-context`,
 and muse stdout echoes no rules files. This was checked by hand and by
 `scripts/check-capture-redaction.ts`. The seven and question captures come
-from the 2026-12-25 runs of `bun run smoke:seven` and `smoke:questions`.
+from the 2026-12-25 runs of `bun run smoke:seven` and `smoke:questions`. The
+identity event in `tool-history-recall.ndjson` echoes the descriptor at
+capture time, not the current claim: it was taken through the CLI built before
+the anchor moved, so its `escalation.observedOn` names 1.4.25 and
+`muse-spark-1.3-contributor`.
 Every file but `VERIFICATION.md` carries a capture receipt.

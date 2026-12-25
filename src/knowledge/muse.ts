@@ -126,10 +126,13 @@ export const museCode: HarnessDescriptor = deepFreeze({
     // it client-side with the accurate ladder instead of forwarding it.
     efforts: ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"],
     // Muse 1.5.5's model catalog lists reasoning_effort_variants per model:
-    // the four models added on 1.5.5 offer minimal through max, no ultra. Asked
-    // for ultra, muse closes the gate and runs xhigh instead (warning on
-    // stderr, exit 0), so hcn refuses it rather than forward a silent
-    // downgrade. The older entries keep the harness-wide ladder.
+    // the four models added on 1.5.5 offer minimal through max, no ultra.
+    // Asked for ultra on this account, muse closes the gate and runs xhigh
+    // instead (warning on stderr, exit 0) - on any model, muse-spark-1.2
+    // included - so hcn refuses it for the new ids rather than forward a
+    // silent downgrade. The older entries keep the harness-wide ladder
+    // unchanged; their drift from the catalog (muse-spark-1.2 rejects max
+    // natively, ultra downgrades everywhere) is issue #637.
     effortsByModel: {
       "muse-wonder-1.0": ["minimal", "low", "medium", "high", "xhigh", "max"],
       "muse-ember-1.1": ["minimal", "low", "medium", "high", "xhigh", "max"],
@@ -212,8 +215,9 @@ export const museCode: HarnessDescriptor = deepFreeze({
   // exactly while a compaction runs, so the signal cannot observe an
   // actual compaction. On 1.5.5 even that partial signal is gone
   // (2026-12-25, fixtures hcn-helper.ndjson and tool-history-recall.ndjson):
-  // every held `view/page` reply is the same -32603 error, including the
-  // resumed session whose last compactions installed replacements, so the
+  // every held `view/page` reply is the same -32603 error, including a
+  // resumed session that has installed a replacement (fixture
+  // recall-helper.ndjson), so the
   // later recall folds no compaction at all - the 1.4.24 behavior. A
   // `muse serve` started after the session ends still pages the view
   // (msp-view-posthoc.ndjson). Null stands as the curated claim;

@@ -29,10 +29,16 @@ test("current Muse native compaction installs replacements and preserves later r
   // blocking path installs two replacements mid-turn; later rejected
   // replacements stay warnings the run survives (can_continue: true).
   for (const shape of [
-    { kind: "context_compaction_candidate", trigger: "soft_threshold_async", status: "superseded" },
+    {
+      kind: "context_compaction_candidate",
+      trigger: "soft_threshold_async",
+      timing: "pre_turn",
+      status: "superseded",
+    },
     {
       kind: "context_compaction_candidate",
       trigger: "hard_threshold_blocking",
+      timing: "mid_turn",
       status: "succeeded",
     },
     {
@@ -40,7 +46,13 @@ test("current Muse native compaction installs replacements and preserves later r
       trigger: "hard_threshold_blocking",
       timing: "mid_turn",
     },
-    { kind: "context_compaction_fallback", severity: "warning", can_continue: true },
+    {
+      kind: "context_compaction_fallback",
+      trigger: "hard_threshold_blocking",
+      timing: "mid_turn",
+      severity: "warning",
+      can_continue: true,
+    },
   ]) {
     expect(records).toContainEqual(expect.objectContaining(shape));
   }
@@ -666,7 +678,9 @@ test("current 1.5.5 seven captures decode to the named turn outcomes", () => {
   const toolUse = decodedCurrent("seven-05.ndjson");
   expect(toolUse).toContainEqual(expect.objectContaining({ kind: "tool", name: "bash" }));
   expect(toolUse.some((event) => event.kind === "tool-result")).toBe(true);
-  expect(messageText("seven-05.ndjson")).toContain("seventest");
+  expect(messageText("seven-05.ndjson")).toBe(
+    "The output is `seventest`:\n\n```\necho seventest\nseventest\n```",
+  );
   expect(identityOf("seven-09.ndjson").sessionId).toBe(identityOf("seven-07.ndjson").sessionId);
   expect(messageText("seven-09.ndjson")).toBe("marlin");
   const killedSession = identityOf("seven-11.ndjson").sessionId;
@@ -740,10 +754,25 @@ test("the 1.5.5 view carries the six failed terminal compaction pairs once the s
 });
 
 test("the 1.5.5 later recall folds no compaction: the held resumed view read fails too", () => {
-  // 1.4.25 served the view to a held resumed session whose last compaction
-  // installed a replacement and folded the prior failures late. On 1.5.5
-  // that read fails like every other held read, so the recall stream holds
-  // no compaction event, and compactionReporting stays null.
+  // 1.4.25 served the view to a held resumed session that had installed a
+  // replacement and folded the prior failures late. On 1.5.5 that read
+  // fails like every other held read (recall-helper.ndjson: the helper of a
+  // second recall turn on the same session), so the recall stream holds no
+  // compaction event, and compactionReporting stays null.
+  const helper = read("recall-helper.ndjson", CURRENT)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const views = helper.filter((reply) => typeof reply.id === "string" && reply.id.startsWith("v"));
+  expect(views.length).toBe(8);
+  for (const view of views) {
+    expect(view.error).toMatchObject({ code: -32603, message: "view range read failed" });
+    expect(view.error.data).toMatchObject({ sessionId: "01a2ab34-63b3-7d82-8924-83774cc58b51" });
+  }
+  const records = JSON.parse(read("compaction-records.snapshot.json", CURRENT));
+  expect(
+    records.some((record: { kind?: string }) => record.kind === "context_compaction_installed"),
+  ).toBe(true);
   const events = read("tool-history-recall.ndjson", CURRENT)
     .trim()
     .split("\n")
