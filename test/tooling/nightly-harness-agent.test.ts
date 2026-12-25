@@ -75,11 +75,13 @@ interface Night {
   /** The events each agent prints. */
   events?: Record<string, string>;
   /** What GitHub says about the pull request. */
-  pr?: { state: string; headRefName?: string };
+  pr?: { state: string; headRefName?: string; statusCheckRollup?: unknown[] };
+  /** Whether GitHub lists a merged pull request at the worktree's own commit. */
+  mergedAtHead?: boolean;
   args?: string[];
 }
 
-function night({ result = null, events = {}, pr, args = [] }: Night = {}) {
+function night({ result = null, events = {}, pr, mergedAtHead, args = [] }: Night = {}) {
   rmSync(join(dir, "turns"), { force: true });
   if (result !== null) writeFileSync(join(dir, "result.json"), result);
   for (const agent of ["claude", "codex"]) {
@@ -97,7 +99,17 @@ cat "${dir}/$agent.events"
 if grep -q '"limit"' "${dir}/$agent.events"; then exit 1; fi
 if [ -f "${dir}/result.json" ]; then cp "${dir}/result.json" "$target"; fi`,
   );
-  fake("gh", `echo '${JSON.stringify({ baseRefName: "main", ...pr })}'`);
+  const view = {
+    baseRefName: "main",
+    statusCheckRollup: [{ name: "check", conclusion: "SUCCESS" }],
+  };
+  const listed = mergedAtHead
+    ? `echo "[{\\"number\\":7,\\"headRefOid\\":\\"$(git -C "${worktree("muse")}" rev-parse HEAD)\\"}]"`
+    : "echo '[]'";
+  fake(
+    "gh",
+    `if [ "$2" = list ]; then ${listed}; else echo '${JSON.stringify({ ...view, ...pr })}'; fi`,
+  );
   const run = spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts"), ...args], {
     encoding: "utf8",
     env: { PATH: `${dir}/bin:/usr/bin:/bin`, HOME: dir, XDG_STATE_HOME: join(dir, "state") },
@@ -194,6 +206,52 @@ describe("nightly harness agent", () => {
 
     request("muse", "a newer release");
     expect(night({ result: outcome("blocked") }).turns).toHaveLength(1);
+  });
+
+  it("counts a night that was cut short", () => {
+    request("muse");
+    // The job's own timeout kills the runner while its agent works.
+    night({ result: outcome("waiting") });
+    fake("hcn", "kill -9 $PPID");
+    for (let i = 0; i < 2; i++) {
+      spawnSync(bun, [join(repo, "scripts/nightly-harness-agent.ts")], {
+        env: { PATH: `${dir}/bin:/usr/bin:/bin`, HOME: dir, XDG_STATE_HOME: join(dir, "state") },
+      });
+    }
+    expect(night({ result: outcome("blocked") }).turns).toEqual([]);
+  });
+
+  it("stops asking, without failing, about a request covered elsewhere", () => {
+    request("muse");
+    night({ result: outcome("nothing", null) });
+    night({ result: outcome("nothing", null) });
+    const third = night();
+    expect(third.turns).toEqual([]);
+    expect(third.log).toContain("already covered elsewhere");
+    expect(third.status).toBe(0);
+  });
+
+  it.each([
+    ["failed", [{ name: "check", conclusion: "FAILURE" }], "check"],
+    ["was still running", [{ name: "check", status: "IN_PROGRESS", conclusion: "" }], "check"],
+    ["never ran", [], "no check ran"],
+  ])("reports a merge whose CI %s", (_label, statusCheckRollup, named) => {
+    request("muse");
+    const pr = { state: "MERGED", headRefName: "chore/nightly-muse", statusCheckRollup };
+    const result = night({ result: outcome("merged"), pr });
+    expect(result.log).toContain(`problem: muse: merged without passing CI: ${named}`);
+    expect(result.status).toBe(1);
+  });
+
+  it("finds a merge the agent finished before a limit stopped it", () => {
+    request("muse");
+    const result = night({
+      events: { claude: LIMITED, codex: LIMITED },
+      mergedAtHead: true,
+      pr: { state: "MERGED", headRefName: "chore/nightly-muse" },
+    });
+    expect(result.log).toContain("muse: merged https://github.com/");
+    expect(existsSync(worktree("muse"))).toBe(false);
   });
 
   it("goes on to the next harness after one is blocked", () => {

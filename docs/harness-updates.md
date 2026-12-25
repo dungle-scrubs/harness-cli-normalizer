@@ -40,7 +40,8 @@ exit 1.
    when Claude reaches a usage limit. All agents together get five hours and one
    gets two. Unfinished work stays in its worktree for the next night. A request
    tried twice without a merge waits until it changes, and the job fails until
-   then. Each run's brief, result and events are in `runs/` beside `pending/`.
+   then, unless another change already covers it. The job also fails when a merge
+   went in without every CI check passing. Each run's brief, result and events are in `runs/` beside `pending/`.
 
 The agent never publishes a release. New harness features are the owner's
 decision; the agent collects them in the issue `Harness features to consider`.

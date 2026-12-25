@@ -572,6 +572,7 @@ const models = missingModels();
 const pending = new Set<string>();
 /** Harnesses whose state could not be read keep the request they have. */
 const unknown = new Set<string>(unlisted);
+const saved = new Set<string>();
 for (const row of rows) {
   if (ONLY !== undefined && row.harness !== ONLY) continue;
   const reached = row.harness === "cursor" ? row.latest : row.installed;
@@ -595,6 +596,7 @@ for (const row of rows) {
   }
   const file = `${row.harness}-${target}.md`;
   pending.add(file);
+  saved.add(row.harness);
   mkdirSync(PENDING_DIR, { recursive: true });
   writeFileSync(join(PENDING_DIR, file), text);
   say(`${row.harness}: request saved to ${join(PENDING_DIR, file)}`);
@@ -603,8 +605,9 @@ for (const row of rows) {
 // A request hcn has caught up with is stale. A run limited by --only sees only part of the list.
 if (!DRY_RUN && ONLY === undefined && existsSync(PENDING_DIR)) {
   for (const file of readdirSync(PENDING_DIR)) {
-    if (pending.has(file) || [...unknown].some((harness) => file.startsWith(`${harness}-`)))
-      continue;
+    // A new request replaces the harness's older one, so a harness never has two.
+    const kept = [...unknown].some((name) => !saved.has(name) && file.startsWith(`${name}-`));
+    if (pending.has(file) || kept) continue;
     rmSync(join(PENDING_DIR, file), { force: true });
   }
 }

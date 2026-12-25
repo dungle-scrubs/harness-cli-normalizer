@@ -6,7 +6,9 @@ its CLI version and its models together in one pull request, and merge it when
 everything below passes.
 
 The last section names your worktree, branch, request file and result file.
-Work only in that worktree. An earlier night may have left commits, edits or an
+Work only in that worktree. The one place you may write outside it is the
+captures folder the request names; never create `.scratch` in the worktree.
+An earlier night may have left commits, edits or an
 open pull request there: read `git status`, the log and the pull request first,
 and continue from them, rebased on the current `origin/main`.
 
@@ -33,7 +35,8 @@ work on this harness.
 Follow `AGENTS.md` and `docs/harness-updates.md`. Install dependencies and run
 `pnpm check` before changing anything, so an existing failure is not blamed on
 the update. Skip an item `origin/main` or another open pull request already
-covers.
+covers. A Dependabot pull request covers nothing: it changes a version without
+verifying it.
 
 **Version**, when the request has that section: run `bun run smoke:seven` and
 `bun run smoke:questions` for the harness, test each context contract its
@@ -72,14 +75,17 @@ not repeat what it already lists.
    covers in smaller parts, name the problem in the
    pull request, and rely on the same check in CI. Never weaken or skip a test.
 2. `skills/hcn` matches the change.
-3. `bun scripts/check-capture-redaction.ts <base> <head>` finds nothing, and you
-   have read every outgoing fixture for operator configuration and secrets. Raw
-   logs are never pushed.
+3. Before every push, `bun scripts/check-capture-redaction.ts <base> <head>`
+   finds nothing and you have read every outgoing fixture for operator
+   configuration and secrets. This repository is public: a finding you cannot
+   redact keeps the whole change on this Mac, as `blocked`. Raw logs are never
+   pushed.
 4. One reviewer from another model family, with enforced read-only access, has
    read the final diff and has no blocking finding. After a fix, it checks the
    fix.
 5. The pull request is open against `main` with the evidence, the review result
-   and the risks, and every required CI check passed on that exact commit.
+   and the risks, and every CI check passed on that exact commit, not only the
+   ones GitHub requires.
 
 Then merge with a squash. Anything short of this stays unmerged.
 

@@ -33,6 +33,12 @@ const list = (value: unknown, what: string): Json[] => {
   return value;
 };
 
+/** A missing or non-string id is an unreadable list, never a model named "undefined". */
+const id = (value: unknown): string => {
+  if (typeof value !== "string") throw new Error("a listed model has no id");
+  return value;
+};
+
 /**
  * Runs a CLI, hands each JSON line to `read`, and stops it once `read`
  * returns ids. A child's own output never reaches the error text.
@@ -112,7 +118,7 @@ const claude = () =>
       if (message.type !== "control_response") return;
       const reply = isObject(message.response) ? message.response.response : undefined;
       return list(isObject(reply) ? reply.models : undefined, "models").map((model) =>
-        String(model.resolvedModel ?? model.value),
+        id(model.resolvedModel ?? model.value),
       );
     },
   );
@@ -122,7 +128,7 @@ const codex = () =>
     list(message.models, "models").flatMap((model) => {
       if (model.visibility === "hide" || model.visibility === "none") return [];
       if (model.visibility !== "list") throw new Error("unknown model visibility");
-      return [String(model.slug)];
+      return [id(model.slug)];
     }),
   );
 
@@ -151,7 +157,7 @@ const muse = () =>
       if (message.id !== 2) return;
       const result = isObject(message.result) ? message.result : {};
       const picker = list(result.configOptions, "options").find((option) => option.id === "model");
-      return list(picker?.options, "models").map((model) => String(model.value));
+      return list(picker?.options, "models").map((model) => id(model.value));
     },
   );
 
@@ -166,7 +172,7 @@ const cursor = async (): Promise<string[]> => {
       // Its message can carry account details.
       throw new Error("the Cursor SDK call failed");
     });
-    return (await Promise.race([models, late])).map((model) => model.id);
+    return (await Promise.race([models, late])).map((model) => id(model.id));
   } finally {
     clearTimeout(timer);
   }
@@ -190,9 +196,11 @@ async function check(h: HarnessDescriptor): Promise<ModelRow> {
     if (read === undefined) throw new Error("no model listing is declared for it");
     const ids = [...new Set(await read())];
     if (ids.length === 0) throw new Error("the model list is empty");
-    if (!ids.every((id) => MODEL_ID.test(id))) throw new Error("invalid model id");
+    if (!ids.every((name) => MODEL_ID.test(name))) throw new Error("invalid model id");
     const leftOut = skipped[h.name] ?? {};
-    const missing = ids.filter((id) => !resolveModel(h, id).curated && !Object.hasOwn(leftOut, id));
+    const missing = ids.filter(
+      (name) => !resolveModel(h, name).curated && !Object.hasOwn(leftOut, name),
+    );
     return { harness: h.name, missing: missing.sort(), error: null };
   } catch (error) {
     return {

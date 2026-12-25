@@ -15,8 +15,10 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -60,7 +62,7 @@ interface Result {
   summary: string;
 }
 /** Tries at one request that did not end in a merge, named by the hash of its text. */
-type Attempts = Record<string, { request: string; tries: number }>;
+type Attempts = Record<string, { request: string; tries: number; last?: Outcome }>;
 
 const USAGE = "usage: nightly-harness-agent.ts [--dry-run] [--only <harness>]";
 let DRY_RUN = false;
@@ -122,6 +124,21 @@ function worktree(harness: string): { path: string; branch: string } {
   return { path, branch };
 }
 
+/** The merged pull request whose last commit is the worktree's own, if GitHub shows one. */
+function mergedAtHead(path: string, branch: string): number | null {
+  const listed = run([
+    ...["gh", "pr", "list", "--repo", SLUG, "--head", branch, "--state", "merged"],
+    ...["--json", "number,headRefOid"],
+  ]);
+  const head = run(["git", "rev-parse", "HEAD"], path).stdout.trim();
+  try {
+    const pulls: { number: number; headRefOid: string }[] = JSON.parse(listed.stdout);
+    return pulls.find((pull) => pull.headRefOid === head)?.number ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Removes a merged harness's worktree and branch. Uncommitted work keeps both. */
 function cleanUp(path: string, branch: string): void {
   if (run(["git", "status", "--porcelain"], path).stdout.trim() !== "") {
@@ -143,16 +160,26 @@ function readResult(file: string): Result | null {
   }
 }
 
-/** Whether GitHub says this branch's pull request is merged; the agent's word is not enough. */
-function isMerged(pr: number | null, branch: string): boolean {
-  if (pr === null) return false;
-  const fields = "state,headRefName,baseRefName";
+/**
+ * What GitHub says about a pull request the agent reports merged; the agent's
+ * word is not enough. `unchecked` names the CI checks that had not passed.
+ */
+function mergeOf(pr: number | null, branch: string): { unchecked: string[] } | null {
+  if (pr === null) return null;
+  const fields = "state,headRefName,baseRefName,statusCheckRollup";
   const seen = run(["gh", "pr", "view", String(pr), "--repo", SLUG, "--json", fields]);
   try {
-    const { state, headRefName, baseRefName } = JSON.parse(seen.stdout);
-    return state === "MERGED" && headRefName === branch && baseRefName === "main";
+    const { state, headRefName, baseRefName, statusCheckRollup } = JSON.parse(seen.stdout);
+    if (state !== "MERGED" || headRefName !== branch || baseRefName !== "main") return null;
+    const checks = statusCheckRollup as Record<string, string | undefined>[];
+    if (checks.length === 0) return { unchecked: ["no check ran"] };
+    return {
+      unchecked: checks
+        .filter((c) => !["SUCCESS", "SKIPPED", "NEUTRAL"].includes(c.conclusion ?? c.state ?? ""))
+        .map((c) => c.name ?? c.context ?? "unnamed"),
+    };
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -196,23 +223,31 @@ function carryOut(harness: string, request: string, until: number): Result {
     if (budget < LEAST_MS) break;
     rmSync(resultFile, { force: true });
     say(`${harness}: ${agent} ${model} starts, ${Math.round(budget / MINUTE)} minutes at most`);
-    const turn = run(
+    const events = join(folder, `${agent}.ndjson`);
+    // Written as they come, so a night that is cut short still leaves them.
+    const out = openSync(events, "w", 0o600);
+    const log = openSync(join(folder, `${agent}.log`), "w", 0o600);
+    spawnSync(
+      "hcn",
       [
-        ...["hcn", "run", agent, "--model", model, "--effort", effort],
+        ...["run", agent, "--model", model, "--effort", effort],
         ...["--autonomy", "--questions", "none", "--cwd", path],
         ...["--timeout", String(Math.floor(budget / 1000)), "--prompt-file", briefFile, "--json"],
       ],
-      path,
-      budget + 2 * MINUTE, // hcn stops the agent itself; this is for an hcn that hangs
+      // hcn stops the agent itself; the timeout is for an hcn that hangs.
+      { cwd: path, stdio: ["ignore", out, log], timeout: budget + 2 * MINUTE },
     );
-    writeFileSync(join(folder, `${agent}.ndjson`), turn.stdout, { mode: 0o600 });
-    writeFileSync(join(folder, `${agent}.log`), turn.stderr, { mode: 0o600 });
+    closeSync(out);
+    closeSync(log);
     const result = readResult(resultFile);
     if (result !== null) return result;
-    if (!stoppedByLimit(turn.stdout)) {
+    if (!stoppedByLimit(readFileSync(events, "utf8"))) {
       return { outcome: "blocked", pr: null, summary: `${agent} left no result; see ${folder}` };
     }
     say(`${harness}: ${agent} reached its usage limit`);
+    // The limit can fall between the merge and the result.
+    const merged = mergedAtHead(path, branch);
+    if (merged !== null) return { outcome: "merged", pr: merged, summary: "Merged at the limit." };
   }
   return { outcome: "waiting", pr: null, summary: "no agent had quota or time left" };
 }
@@ -248,6 +283,10 @@ for (const { harness, path } of requests) {
   const request = createHash("sha256").update(readFileSync(path)).digest("hex");
   const before = attempts[harness];
   const tries = before?.request === request ? before.tries : 0;
+  if (tries >= ATTEMPTS_MAX && before?.last === "nothing") {
+    say(`${harness}: already covered elsewhere; waiting for a new request (${path})`);
+    continue;
+  }
   if (tries >= ATTEMPTS_MAX) {
     problem(
       `${harness}: was tried ${tries} times without a merge and waits for the owner or a new request (${path})`,
@@ -262,14 +301,21 @@ for (const { harness, path } of requests) {
     say(`${harness}: would carry out ${path}`);
     continue;
   }
+  // Counted before the agent starts, so a night that is cut short counts too.
+  attempts[harness] = { request, tries: tries + 1 };
+  saveAttempts(attempts);
   let result: Result;
+  let merge: ReturnType<typeof mergeOf> = null;
+  const branch = `chore/nightly-${harness}`;
   try {
     result = carryOut(harness, path, until);
-    const branch = `chore/nightly-${harness}`;
-    if (result.outcome === "merged" && !isMerged(result.pr, branch)) {
-      result = { ...result, outcome: "blocked", summary: "reported a merge GitHub does not show" };
+    if (result.outcome === "merged") {
+      merge = mergeOf(result.pr, branch);
+      if (merge === null) {
+        const summary = "reported a merge GitHub does not show";
+        result = { ...result, outcome: "blocked", summary };
+      }
     }
-    if (result.outcome === "merged") cleanUp(join(WORKTREES, harness), branch);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
     result = { outcome: "blocked", pr: null, summary: why };
@@ -278,9 +324,19 @@ for (const { harness, path } of requests) {
   const line = `${harness}: ${result.outcome}${link} - ${result.summary}`;
   // Waiting costs no attempt: quota and sign-ins come back without a new request.
   if (result.outcome === "merged") delete attempts[harness];
-  else if (result.outcome !== "waiting") attempts[harness] = { request, tries: tries + 1 };
+  else if (result.outcome === "waiting") attempts[harness] = { request, tries };
+  else attempts[harness] = { request, tries: tries + 1, last: result.outcome };
   if (result.outcome === "open" || result.outcome === "blocked") problem(line);
   else say(line);
   saveAttempts(attempts);
+  if (merge === null) continue;
+  if (merge.unchecked.length > 0) {
+    problem(`${harness}: merged without passing CI: ${merge.unchecked.join(", ")}`);
+  }
+  try {
+    cleanUp(join(WORKTREES, harness), branch);
+  } catch (error) {
+    problem(`${harness}: ${error instanceof Error ? error.message : "cleanup failed"}`);
+  }
 }
 process.exit(failed ? 1 : 0);

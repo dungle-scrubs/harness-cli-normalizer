@@ -480,6 +480,18 @@ describe("nightly harness update", () => {
       expect(result.status).toBe(1);
     });
 
+    it("replaces a harness's older request even when its models cannot be listed", () => {
+      runJob({ reads: [[row("muse")]], models: [offers("muse", "muse-next")] });
+
+      const result = runJob({
+        reads: [[behind]],
+        models: [{ harness: "muse", missing: [], error: "timed out" }],
+      });
+
+      expect(result.pendingFiles).toEqual(["muse-1.1.0.md"]);
+      expect(result.status).toBe(1);
+    });
+
     it("fails the run and drops nothing when the model reader prints no rows", () => {
       runJob({ reads: [[row("muse")]], models: [offers("muse", "muse-next")] });
 

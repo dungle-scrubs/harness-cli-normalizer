@@ -92,6 +92,9 @@ describe("check-models", () => {
     ["codex", codexReply({ slug: "gpt-6.2-sol", visibility: "maybe" }), "unknown model visibility"],
     ["codex", codexReply({ slug: "gpt-6.2-sol", visibility: "hide" }), "the model list is empty"],
     ["codex", codexReply({ slug: "../etc/passwd", visibility: "list" }), "invalid model id"],
+    ["codex", codexReply({ visibility: "list" }), "a listed model has no id"],
+    ["codex", codexReply({ slug: 7, visibility: "list" }), "a listed model has no id"],
+    ["claude", claudeReply({ displayName: "x" }), "a listed model has no id"],
     ["muse", '{"id":2,"error":{"message":"private"}}', "the ACP server refused the request"],
     ["muse", '{"id":2,"result":{"configOptions":[]}}', "no models in the reply"],
   ])("is an error, never current, when %s prints %s", (harness, text, error) => {
