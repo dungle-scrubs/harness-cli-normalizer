@@ -204,6 +204,13 @@ const freshQuestionCaptures: {
     date: "2026-12-04",
     current: true,
   },
+  {
+    harness: antigravityCli,
+    directory: "antigravity-1.6.4",
+    version: "1.6.4",
+    date: "2026-12-25",
+    current: true,
+  },
 ];
 
 test.each(freshQuestionCaptures)(
