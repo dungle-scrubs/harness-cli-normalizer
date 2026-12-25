@@ -11,6 +11,11 @@ The first attempt used `openai-codex/gpt-6-sol`, the 1.8.0 probe model. Every
 turn failed natively with "Codex error: The usage limit has been reached", so
 the probes moved to `zai/glm-5.3`, the 1.7.0 probe model, with its 1.7.0
 thresholds. That attempt is kept with the task evidence and is not committed.
+It did show the native compaction failure shape on 1.11.0: the threshold
+still crossed, and each `compaction_end` had `aborted: false`, no `result`
+key, and `errorMessage: "Auto-compaction failed: Summarization failed: Codex
+error: The usage limit has been reached"`. That failure came from the provider,
+not from the probe.
 
 ## Context contracts
 
@@ -33,7 +38,8 @@ smoke suites kept native discovery defaults.
   resumed that RPC-created session and recalled it exactly.
 - Both installed session entries contain a nonempty summary with the
   marker and a `firstKeptEntryId`. Both completion records have a result
-  and `aborted: false`. No compaction failure was observed or forced.
+  and `aborted: false`. No compaction failure was forced, and none occurred
+  in the qualifying probes.
 
 A first RPC run at reserveTokens 1000000, the 1.7.0 RPC value, also passed.
 Because that threshold sits at the whole window, every later turn crossed it
@@ -64,8 +70,8 @@ descriptions were checked against the installed 1.11.0 SDK and have the same
 digests as the 1.4.0 receipt policy.
 
 The question probe ran with native discovery, so the model's final thinking
-block quotes four lines of the operator's global instructions. Each quote is
-masked with its length; one was already digest-approved, and the receipt
+block quotes four lines of the operator's global instructions, two of them
+twice. Each of the six spans is masked with its length; one was already digest-approved, and the receipt
 policy gains the digests of the other three. The rest of the thinking and
 the whole answer stay as Pi emitted them.
 
