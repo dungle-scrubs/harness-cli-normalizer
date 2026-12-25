@@ -21,6 +21,7 @@ import {
   openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -115,6 +116,7 @@ function must(argv: readonly string[], cwd = REPO): string {
 function worktree(harness: string): { path: string; branch: string } {
   const path = join(WORKTREES, harness);
   const branch = `chore/nightly-${harness}`;
+  if (existsSync(path)) stopLeftovers(harness, path); // from a night that was cut short
   const merged = existsSync(path) ? mergedAtHead(path, branch) : null;
   if (merged !== null) finish(harness, mergeOf(merged, branch));
   if (existsSync(path)) return { path, branch };
@@ -215,6 +217,29 @@ function mergeOf(pr: number | null, branch: string): Merge | null {
   };
 }
 
+/**
+ * Stops what an ended agent left running in its worktree. A command it put in the
+ * background outlives it, and a hung test run would hold a core until a restart.
+ */
+function stopLeftovers(harness: string, path: string): void {
+  const listed = run(["lsof", "-a", "-d", "cwd", "-Fpn"]);
+  if (listed.stdout === "") say(`${harness}: lsof listed no process, so none could be stopped`);
+  const root = `n${realpathSync(path)}`; // lsof names folders without symlinks
+  let pid = 0;
+  let stopped = 0;
+  for (const line of listed.stdout.split("\n")) {
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    if (line !== root && !line.startsWith(`${root}/`)) continue;
+    try {
+      process.kill(pid, "SIGKILL");
+      stopped += 1;
+    } catch {
+      // it ended by itself
+    }
+  }
+  if (stopped > 0) say(`${harness}: stopped ${stopped} processes its agent left running`);
+}
+
 /** Whether a usage limit ended the turn, from hcn's own events. */
 function stoppedByLimit(events: string): boolean {
   let limited = false;
@@ -271,6 +296,7 @@ function carryOut(harness: string, request: string, until: number): Result {
     );
     closeSync(out);
     closeSync(log);
+    stopLeftovers(harness, path);
     const result = readResult(resultFile);
     if (result !== null) return result;
     if (!stoppedByLimit(readFileSync(events, "utf8"))) {
