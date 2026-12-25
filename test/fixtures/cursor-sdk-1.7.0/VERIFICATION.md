@@ -19,18 +19,24 @@ native-compaction contract has not been re-established on 1.7.0 (below).
   the last row of the SDK's own `runs` table for that workspace (status,
   model, model parameters, error code, answer length, usage) and, for the
   read case, whether the file exists afterwards. Paths, run ids and
-  timestamps are dropped. 20 ids answered in every case; they are the
-  SDK-only roster (`SDK_CATALOG_LADDERS` in `src/knowledge/cursor.ts`,
+  timestamps are dropped. All 32 ids first had a one-turn sweep; the 24
+  that answered it got the full set of cases. 20 ids answered in every
+  case; they are the SDK-only roster (`SDK_CATALOG_LADDERS` in `src/knowledge/cursor.ts`,
   `SDK_ONLY_IDS` in `test/knowledge/cursor-sdk-roster.ts`), and
   `test/knowledge/cursor-sdk-live-models.test.ts` checks every one of them
-  against this file. Under `--access read` no model had a file-writing tool
-  and no file was written.
+  against this file. Under `--access read` no file was written.
 - Catalog ids that hcn still refuses, with the native error their turn ended
   with, are `SDK_PENDING_IDS` in `test/knowledge/cursor-sdk-roster.ts`:
-  the account's weekly usage limit (eight ids; four of them answered some
-  cases before the limit reached them), a data-retention acknowledgement the
-  account has not given (`claude-fable-5-2`), and a provider error Cursor
-  called possibly temporary (`claude-sonnet-4`). `composer-2` ends every
+  the account's weekly usage limit (nine ids), a data-retention
+  acknowledgement the account has not given (`claude-fable-5-2`), and a
+  provider error Cursor called possibly temporary (`claude-sonnet-4`). Five
+  of the usage-limit ids, `claude-fable-5-2` and `claude-sonnet-4` ended the
+  one-turn sweep that way; that sweep's raw records stay in the owner's
+  evidence tree and are not committed. The limit then reached the rest of
+  the account during the full run: `gpt-6.2-sol` answered its bare, session,
+  read, `low` and `medium` cases first, and `gpt-6.3-astra`, `muse-ember-1.1`
+  and `muse-wonder-1.0` ended every case with it (their records are in
+  `live-models.json`). `composer-2` ends every
   turn with "Composer 2 is retired" and is in `scripts/skipped-models.json`.
 
 ## Version probes on 1.7.0

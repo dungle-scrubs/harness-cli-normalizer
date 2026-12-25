@@ -22,9 +22,11 @@ export const sdkCatalog = (): CursorSdkModelCatalog =>
   (JSON.parse(readFileSync(SDK_CATALOG_PATH, "utf8")) as { models: CursorSdkModelCatalog }).models;
 
 /** Catalog ids no native CLI slug names that hcn does not list yet: each
- * failed its live selection turn on 2026-12-25 for an account or provider
- * reason, not a model reason, so it stays refused until a later run selects
- * it. The reason is the native error that turn ended with. */
+ * failed its live selection on 2026-12-25 for an account or provider reason,
+ * not a model reason, so it stays refused until a later run selects it. The
+ * reason is the native error the turn ended with: in live-models.json for
+ * gpt-6.2-sol, gpt-6.3-astra and the muse ids, and in the uncommitted
+ * one-turn sweep for the rest (fixtures/cursor-sdk-1.7.0/VERIFICATION.md). */
 export const SDK_PENDING_IDS: Readonly<Record<string, string>> = {
   "aws-bedrock-ergo-1-0": "weekly usage limit",
   "claude-fable-5-2": "account has not acknowledged the model's data retention policy",

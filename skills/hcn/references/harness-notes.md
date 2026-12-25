@@ -216,9 +216,9 @@ Models: hcn slugs keep working - `grok-4.7-high`, or `--model grok-4.7
 --effort high` - and the worker resolves them against the account's
 `Cursor.models.list()` catalog into a base id plus parameters (effort values,
 `fast`, context sizes), filling each other parameter with its default. A bare
-SDK base id (an exact catalog id) and a bare family stem both run at the
-catalog's defaults instead of refusing. The accepted ids are a closed list:
-the native CLI slugs plus the catalog ids only the SDK lists (such as
+listed SDK base id and a bare family stem both run at the catalog's
+defaults instead of refusing. The accepted ids are a closed list: the native
+CLI slugs plus the SDK-only catalog ids that answered a live selection (such as
 `claude-opus-4-6`, `gpt-6-sol`, `claude-haiku-4-5`), each with the efforts its
 catalog entry offers. An id outside the list, or an effort its entry lacks
 (`--model claude-opus-4-6 --effort xhigh`, any `--effort` on `claude-haiku-4-5`),
