@@ -535,10 +535,9 @@ planning.
 **`null` means the harness reports nothing, not that it never compacts.** Codex,
 cursor and Muse all compact natively, and none of them says so on any channel
 hcn reads - for Muse, compaction is proven by its durable session log. On
-1.4.25 the view read splits: it fails while a compaction is in flight or on
-a fresh session, and a held resumed session that has installed a replacement
-serves it - but what folds then is the prior turn's FAILED compactions,
-late, so it is not a usable live signal either. Silence
+1.5.5 the live view read fails on every held session, including a resumed
+session that has installed a replacement, the one case 1.4.25 served (and
+then folded only the prior turn's FAILED compactions, late). Silence
 from them is absence of reporting, not absence of compaction.
 
 No per-run `divergence:` line is written for this. That line names a key the caller

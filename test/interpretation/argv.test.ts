@@ -384,6 +384,61 @@ describe("shared spawn-boundary guards", () => {
   });
 });
 
+describe("Muse 1.5.5 model selection", () => {
+  // Muse 1.5.5's model catalog: the four new models offer minimal through max.
+  // Ultra is not listed for them; asked for it, muse runs xhigh instead.
+  const NEW_MODELS = ["muse-wonder-1.0", "muse-ember-1.1", "muse-ember-1.0", "muse-spark-1.3"];
+  const LADDER = ["minimal", "low", "medium", "high", "xhigh", "max"];
+  const SESSION_ID = "eb04301d-8756-4a8b-ae3e-aac0e71f7265";
+
+  test.each(NEW_MODELS)("routes %s on new and resumed turns at each effort it offers", (model) => {
+    for (const effort of LADDER) {
+      for (const argv of [
+        buildLaunchArgv(museCode, { model, effort, prompt: "hello" }),
+        buildResumeArgv(museCode, { model, effort, prompt: "hello", sessionId: SESSION_ID }),
+      ]) {
+        expect(argv[argv.indexOf("--model") + 1]).toBe(model);
+        expect(argv[argv.indexOf("--reasoning-effort") + 1]).toBe(effort);
+      }
+    }
+  });
+
+  test.each(NEW_MODELS)("refuses ultra on %s for new and resumed turns", (model) => {
+    const options = { model, effort: "ultra", prompt: "hello" } as const;
+    for (const build of [
+      () => buildLaunchArgv(museCode, options),
+      () => buildResumeArgv(museCode, { ...options, sessionId: SESSION_ID }),
+    ]) {
+      expect(build).toThrow(ArgvRefusalError);
+      expect(build).toThrow(/supported: minimal, low, medium, high, xhigh, max\b/);
+    }
+  });
+
+  test("keeps ultra on the models listed before 1.5.5", () => {
+    const argv = buildLaunchArgv(museCode, {
+      model: "muse-spark-1.3-contributor",
+      effort: "ultra",
+      prompt: "hello",
+    });
+    expect(argv[argv.indexOf("--reasoning-effort") + 1]).toBe("ultra");
+  });
+
+  test("keeps the vocabulary free of aliases", () => {
+    expect(museCode.vocabulary.aliases).toEqual({});
+  });
+
+  test.each(NEW_MODELS)("keeps the read preset's write and shell gates on %s", (model) => {
+    for (const argv of [
+      buildLaunchArgv(museCode, { model, prompt: "hello", access: "read" }),
+      buildResumeArgv(museCode, { model, prompt: "hello", access: "read", sessionId: SESSION_ID }),
+    ]) {
+      expect(argv[argv.indexOf("--model") + 1]).toBe(model);
+      expect(argv).toContain("--disable-write");
+      expect(argv).toContain("--disable-shell");
+    }
+  });
+});
+
 describe("buildSessionArgv refuses no-session-mode harnesses (F-48)", () => {
   test("codex has a session mode; muse does not - buildSessionArgv throws no-session-mode", () => {
     // Codex grew a session mode (issue #330, app-server JSON-RPC); the

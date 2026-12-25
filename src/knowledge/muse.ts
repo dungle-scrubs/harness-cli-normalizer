@@ -1,7 +1,7 @@
 /**
  * The muse descriptor: facts about the `muse` CLI as data, verified against
- * Muse Code 1.4.25 (test/fixtures/muse-1.4.25-R9361.1; prior anchors 1.4.24,
- * 1.4.2, 1.4.1, 1.3.0 and 1.1.1 stay beside it). The v1 scars this encodes:
+ * Muse Code 1.5.5 (test/fixtures/muse-1.5.5-R11585.1; prior anchors 1.4.25,
+ * 1.4.24, 1.4.2, 1.4.1, 1.3.0 and 1.1.1 stay beside it). The v1 scars this encodes:
  * headless re-entry is `muse exec
  * --session-id <id>` (the positional `muse resume <id>` is the INTERACTIVE
  * picker - recognized when pasted, never built), and `muse exec` exits 0
@@ -16,19 +16,20 @@ export const museCode: HarnessDescriptor = deepFreeze({
   name: "muse",
   transcript: MUSE_TRANSCRIPT,
   bin: "muse",
-  verifiedAgainst: "1.4.25",
+  verifiedAgainst: "1.5.5",
   // No npm package - `hcn check` falls back to `muse --version` locally and
   // is skipped in CI where the binary is absent, so this harness is exempt
   // from automated drift detection (see README Version-pinning and drift).
-  // `versionSource: installed` pins only the 1.4.25 triple, and the build
-  // behind it moves. The fixtures in test/fixtures/muse-1.4.25-R9361.1 were
-  // captured on build 1.4.25-R9361.1. Earlier anchors recorded the same
-  // drift hazard: the 1.4.24 fixtures were captured on build 1.4.24-R9131.1,
+  // `versionSource: installed` pins only the 1.5.5 triple, and the build
+  // behind it moves. The fixtures in test/fixtures/muse-1.5.5-R11585.1 were
+  // captured on build 1.5.5-R11585.1. Earlier anchors recorded the same
+  // drift hazard: the 1.4.25 fixtures were captured on build 1.4.25-R9361.1,
+  // the 1.4.24 fixtures on build 1.4.24-R9131.1,
   // the 1.4.2 fixtures on build 1.4.2-R4684.1, the 1.3.0 fixtures on build
   // 1.3.0-R3233.1, and the binary probed on 2026-09-22 reported
   // 1.3.0-R3401.1
   // (docs/research/2026-09-22-compaction-signals/muse).
-  versionSource: { kind: "installed" }, // Re-checked by native suite captures, 2026-12-02.
+  versionSource: { kind: "installed" }, // Re-checked by native suite captures, 2026-12-25.
   launch: {
     // exec --json emits the payload_type/stream records the runner decodes
     // (verified 0.1.0); bare exec streams human text.
@@ -107,6 +108,10 @@ export const museCode: HarnessDescriptor = deepFreeze({
   vocabulary: {
     modelFlag: "--model",
     models: [
+      "muse-wonder-1.0",
+      "muse-ember-1.1",
+      "muse-ember-1.0",
+      "muse-spark-1.3",
       "muse-spark-1.3-contributor",
       "muse-spark-1.2-contributor",
       "muse-spark-1.2",
@@ -120,6 +125,17 @@ export const museCode: HarnessDescriptor = deepFreeze({
     // exit 2) - an unlisted effort is a native usage error, so hcn refuses
     // it client-side with the accurate ladder instead of forwarding it.
     efforts: ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"],
+    // Muse 1.5.5's model catalog lists reasoning_effort_variants per model:
+    // the four models added on 1.5.5 offer minimal through max, no ultra. Asked
+    // for ultra, muse closes the gate and runs xhigh instead (warning on
+    // stderr, exit 0), so hcn refuses it rather than forward a silent
+    // downgrade. The older entries keep the harness-wide ladder.
+    effortsByModel: {
+      "muse-wonder-1.0": ["minimal", "low", "medium", "high", "xhigh", "max"],
+      "muse-ember-1.1": ["minimal", "low", "medium", "high", "xhigh", "max"],
+      "muse-ember-1.0": ["minimal", "low", "medium", "high", "xhigh", "max"],
+      "muse-spark-1.3": ["minimal", "low", "medium", "high", "xhigh", "max"],
+    },
     extensible: false,
   },
   store: {
@@ -136,7 +152,10 @@ export const museCode: HarnessDescriptor = deepFreeze({
   // (2026-12-02: session 01a234b5-bc2a holds hard mid-turn installs plus a
   // later-process MARIGOLD-1425B recall; thresholds 0.02/0.04; the strategy id
   // moved to prefix-extension-freeform-checkpoint-with-suffix/v2, its config
-  // fingerprint naming base=summary-preserved-suffix/v1). Native growth handling is
+  // fingerprint naming base=summary-preserved-suffix/v1), and again on 1.5.5
+  // (2026-12-25: session 01a2ab34-63b3 holds two hard mid-turn installs plus
+  // a later-process MARIGOLD-155 recall; thresholds 0.07/0.09; same strategy
+  // id and fingerprint shape). Native growth handling is
   // not a pending-prompt count or a guarantee that arbitrary incoming
   // content fits; native compaction can fail.
   //
@@ -158,8 +177,14 @@ export const museCode: HarnessDescriptor = deepFreeze({
   //   the same fractions to 10,240/20,480 (a 512,000 base in those
   //   sessions); no capture shows what produced that base, so the cause
   //   of the difference is not established.
+  // - On 1.5.5 the same fractions resolve against 512,000 for
+  //   muse-spark-1.3 (0.07/0.09 -> 35,840/46,080; the 0.002 hard threshold
+  //   of threshold-failure.ndjson -> 1,024), while the native error text
+  //   still names the catalog's 1,007,997 limit. The operator settings hold
+  //   no provider_context_limit_tokens, and no capture shows what produced
+  //   the 512,000 base, so the cause is not established.
   // - A rejected replacement is a warning-severity fallback the run
-  //   survives (can_continue) on 1.4.24 and 1.4.25, where 1.4.2
+  //   survives (can_continue) on 1.4.24, 1.4.25 and 1.5.5, where 1.4.2
   //   terminally failed the run (the muse-1.1.1 and 1.4.2 fallback
   //   records keep that behavior as prior-anchor evidence).
   // Lowered thresholds prove the mechanism; they do not prove
@@ -185,8 +210,13 @@ export const museCode: HarnessDescriptor = deepFreeze({
   // failure-biased events. Successful installs never report (an install
   // moves the boundary the no-cursor read starts from), and the read fails
   // exactly while a compaction runs, so the signal cannot observe an
-  // actual compaction. Null stands as the curated claim until the maintainer
-  // decides whether this partial late signal should flip the roster entry;
+  // actual compaction. On 1.5.5 even that partial signal is gone
+  // (2026-12-25, fixtures hcn-helper.ndjson and tool-history-recall.ndjson):
+  // every held `view/page` reply is the same -32603 error, including the
+  // resumed session whose last compactions installed replacements, so the
+  // later recall folds no compaction at all - the 1.4.24 behavior. A
+  // `muse serve` started after the session ends still pages the view
+  // (msp-view-posthoc.ndjson). Null stands as the curated claim;
   // muse still compacts natively (nativeContextManagement above), and the
   // durable-log records the fixtures pin prove the capability.
   compactionReporting: null,
@@ -212,14 +242,14 @@ export const museCode: HarnessDescriptor = deepFreeze({
     },
     session: false,
   },
-  // Provenance from test/fixtures/muse-1.4.25-R9361.1/questions.snapshot.json.
+  // Provenance from test/fixtures/muse-1.5.5-R11585.1/questions.snapshot.json.
   escalation: {
     supported: true,
     observedOn: {
       harness: "muse",
-      model: "muse-spark-1.3-contributor",
-      version: "1.4.25",
-      date: "2026-12-02",
+      model: "muse-spark-1.3",
+      version: "1.5.5",
+      date: "2026-12-25",
     },
   },
   turnOptions: {
