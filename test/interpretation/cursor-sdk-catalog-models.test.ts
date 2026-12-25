@@ -16,7 +16,12 @@ import {
   validateModel,
 } from "../../src/interpretation/vocabulary.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
-import { catalogLadder, SDK_ONLY_IDS, sdkCatalog } from "../knowledge/cursor-sdk-roster.js";
+import {
+  catalogLadder,
+  SDK_ONLY_IDS,
+  SDK_PENDING_IDS,
+  sdkCatalog,
+} from "../knowledge/cursor-sdk-roster.js";
 
 const catalog = sdkCatalog();
 const HCN_EFFORTS = cursorCli.vocabulary.efforts;
@@ -51,11 +56,24 @@ const refusal = (thunk: () => unknown): ArgvRefusalError => {
 };
 
 describe("cursor SDK catalog ids (1.7.0 capture)", () => {
-  test("every catalog id is curated or deliberately skipped", () => {
+  test("every catalog id is curated, deliberately skipped, or pending a live selection", () => {
     const refused = catalog
       .map((entry) => entry.id)
       .filter((id) => !resolveModel(cursorCli, id).curated && !Object.hasOwn(skipped, id));
-    expect(refused).toEqual([]);
+    expect(refused.sort()).toEqual(Object.keys(SDK_PENDING_IDS).sort());
+  });
+
+  test("a pending or skipped catalog id refuses, bare and at any effort", () => {
+    for (const id of [...Object.keys(SDK_PENDING_IDS), "composer-2"]) {
+      expect(validateModel(cursorCli, id).ok, id).toBe(false);
+      expect(refusal(() => resolveEffortSlug(cursorCli, id, undefined)).issue, id).toBe(
+        "unknown-model",
+      );
+      expect(refusal(() => resolveEffortSlug(cursorCli, id, "high")).issue, id).toBe(
+        "unknown-model",
+      );
+    }
+    expect(Object.hasOwn(skipped, "composer-2")).toBe(true);
   });
 
   test("every SDK-only id validates as a model", () => {
@@ -99,7 +117,7 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
         cases += 1;
       }
     }
-    expect(cases).toBe(120);
+    expect(cases).toBe(76);
   });
 
   test("an effort the catalog does not offer refuses before any spawn", () => {
@@ -112,11 +130,13 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
       }
     }
     // Pinned to the cases a reader checks by hand: Opus 4.6 has no xhigh,
-    // and composer-2 has no effort parameter at all.
+    // and claude-haiku-4-5 has no effort parameter at all.
     expect(
       refusal(() => resolveEffortSlug(cursorCli, "claude-opus-4-6", "xhigh")).message,
     ).toContain("claude-opus-4-6 offers no xhigh");
-    expect(refusal(() => resolveEffortSlug(cursorCli, "composer-2", "low")).supported).toEqual([]);
+    expect(
+      refusal(() => resolveEffortSlug(cursorCli, "claude-haiku-4-5", "low")).supported,
+    ).toEqual([]);
   });
 
   test("a bare id runs at the catalog defaults: its own id, no effort pinned by hcn", () => {
@@ -129,7 +149,7 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
   test("an id the catalog does not list still refuses", () => {
     expect(validateModel(cursorCli, "claude-opus-5-7").ok).toBe(false);
     expect(
-      refusal(() => resolveEffortSlug(cursorCli, "claude-opus-5-6-ultra", undefined)).issue,
+      refusal(() => resolveEffortSlug(cursorCli, "claude-opus-4-6-ultra", undefined)).issue,
     ).toBe("unknown-model");
   });
 });

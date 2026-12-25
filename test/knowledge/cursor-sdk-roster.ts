@@ -21,20 +21,34 @@ export const SDK_CATALOG_PATH = join(
 export const sdkCatalog = (): CursorSdkModelCatalog =>
   (JSON.parse(readFileSync(SDK_CATALOG_PATH, "utf8")) as { models: CursorSdkModelCatalog }).models;
 
+/** Catalog ids no native CLI slug names that hcn does not list yet: each
+ * failed its live selection turn on 2026-12-25 for an account or provider
+ * reason, not a model reason, so it stays refused until a later run selects
+ * it. The reason is the native error that turn ended with. */
+export const SDK_PENDING_IDS: Readonly<Record<string, string>> = {
+  "aws-bedrock-ergo-1-0": "weekly usage limit",
+  "claude-fable-5-2": "account has not acknowledged the model's data retention policy",
+  "claude-opus-5-6": "weekly usage limit",
+  "claude-sonnet-4": "provider error, reported as possibly temporary",
+  "claude-sonnet-5-6": "weekly usage limit",
+  "gpt-6.2-sol":
+    "weekly usage limit (answered bare and at low and medium; high, xhigh and max hit the limit)",
+  "gpt-6.3-astra": "weekly usage limit",
+  "grok-4.5": "weekly usage limit",
+  "grok-4.6": "weekly usage limit",
+  "muse-ember-1.1": "weekly usage limit",
+  "muse-wonder-1.0": "weekly usage limit",
+};
+
 /** Catalog ids no native CLI slug names, added after the 1.7.0 catalog
- * capture (2026-12-25). */
+ * capture (2026-12-25), each selected live (fixtures/cursor-sdk-1.7.0/
+ * live-models.json). */
 export const SDK_ONLY_IDS: readonly string[] = [
-  "aws-bedrock-ergo-1-0",
-  "claude-fable-5-2",
   "claude-haiku-4-5",
   "claude-haiku-5-5",
   "claude-opus-4-5",
   "claude-opus-4-6",
-  "claude-opus-5-6",
-  "claude-sonnet-4",
   "claude-sonnet-4-6",
-  "claude-sonnet-5-6",
-  "composer-2",
   "deepseek-v41-flash-1017",
   "gemini-2.5-flash",
   "gemini-4-argon",
@@ -50,12 +64,6 @@ export const SDK_ONLY_IDS: readonly string[] = [
   "gpt-6.1-sol",
   "gpt-6.1-terra",
   "gpt-6.2-astra",
-  "gpt-6.2-sol",
-  "gpt-6.3-astra",
-  "grok-4.5",
-  "grok-4.6",
-  "muse-ember-1.1",
-  "muse-wonder-1.0",
 ];
 
 /** The parameter ids catalogs use for effort; the spelling varies by model. */

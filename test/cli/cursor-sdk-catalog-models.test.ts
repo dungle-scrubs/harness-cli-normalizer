@@ -34,8 +34,8 @@ const modelOf = (calls: readonly unknown[]): Selection => {
 describe("SDK-only cursor ids through the built CLI", () => {
   test("a run pins each requested effort on the entry's own parameter", async () => {
     const cases = [
-      ["claude-opus-5-6", "max", { id: "reasoning_effort", value: "max" }],
-      ["claude-fable-5-2", "low", { id: "effort", value: "low" }],
+      ["claude-haiku-5-5", "max", { id: "reasoning_effort", value: "max" }],
+      ["claude-opus-4-6", "low", { id: "effort", value: "low" }],
       ["gpt-6-sol", "none", { id: "reasoning", value: "none" }],
       ["glm-5p3-flash", "high", { id: "reasoning", value: "high" }],
       ["gemini-helium", "minimal", { id: "reasoning_effort", value: "minimal" }],
@@ -60,11 +60,11 @@ describe("SDK-only cursor ids through the built CLI", () => {
   test("a bare id without an effort parameter runs as itself", async () => {
     const run = await runCliWithFakeSdk({
       script: { agentId, catalog, sends: finished() },
-      args: [...runArgs, "--model", "composer-2", "--prompt", "fixture"],
+      args: [...runArgs, "--model", "claude-haiku-4-5", "--prompt", "fixture"],
     });
     try {
       expect(run.status, run.stderr).toBe(0);
-      expect(modelOf(run.calls)).toEqual({ id: "composer-2" });
+      expect(modelOf(run.calls)).toEqual({ id: "claude-haiku-4-5" });
     } finally {
       run.cleanup();
     }
@@ -92,7 +92,7 @@ describe("SDK-only cursor ids through the built CLI", () => {
   test("an effort the entry lacks refuses exit 2 on run and session, before the worker starts", async () => {
     for (const [model, effort] of [
       ["claude-opus-4-6", "xhigh"],
-      ["composer-2", "low"],
+      ["claude-haiku-4-5", "low"],
     ] as const) {
       for (const args of [
         [...runArgs, "--model", model, "--effort", effort, "--prompt", "fixture"],
@@ -122,7 +122,7 @@ describe("SDK-only cursor ids through the built CLI", () => {
         "--access",
         "read",
         "--model",
-        "gpt-6.3-astra",
+        "gpt-6.2-astra",
         "--effort",
         "high",
         "--prompt",

@@ -1,8 +1,9 @@
 # cursor-sdk-1.7.0 verification
 
-Status: catalog capture only. Not a qualified SDK anchor: the descriptor's
-`verifiedAgainst` stays 1.5.4, and `test/fixtures/cursor-sdk-1.5.4` remains
-the current anchor.
+Status: model capture and live model selection. Not a qualified SDK anchor:
+the descriptor's `verifiedAgainst` stays 1.5.4, and
+`test/fixtures/cursor-sdk-1.5.4` remains the current anchor, because the
+native-compaction contract has not been re-established on 1.7.0 (below).
 
 - `models.json`: `Cursor.models.list()` metadata capture (no agent, no
   turn), taken 2026-12-25 with the repository's `@cursor/sdk` pin at 1.7.0.
@@ -11,18 +12,41 @@ the current anchor.
   byte-identical, as parsed JSON, to the same call made earlier that night
   with SDK 1.5.4 installed, so the catalog is account data and not an SDK
   1.7.0 change.
-- The descriptor's SDK-only roster (`SDK_CATALOG_LADDERS` in
-  `src/knowledge/cursor.ts`) transcribes the 32 catalog ids no native CLI
-  slug names, each with its own effort parameter's values.
-  `test/knowledge/cursor-sdk-roster.ts` derives the same roster from this
-  file, and `test/interpretation/cursor-sdk-catalog-models.test.ts` checks
-  every id and effort against it.
+- `live-models.json`: one live hcn turn per case on 1.7.0 (2026-12-25), in a
+  fresh synthetic git workspace, for 24 of the catalog ids no native CLI
+  slug names: bare, at each effort the catalog entry offers, one send on
+  `hcn session`, and a write request under `--access read`. Each case keeps
+  the last row of the SDK's own `runs` table for that workspace (status,
+  model, model parameters, error code, answer length, usage) and, for the
+  read case, whether the file exists afterwards. Paths, run ids and
+  timestamps are dropped. 20 ids answered in every case; they are the
+  SDK-only roster (`SDK_CATALOG_LADDERS` in `src/knowledge/cursor.ts`,
+  `SDK_ONLY_IDS` in `test/knowledge/cursor-sdk-roster.ts`), and
+  `test/knowledge/cursor-sdk-live-models.test.ts` checks every one of them
+  against this file. Under `--access read` no model had a file-writing tool
+  and no file was written.
+- Catalog ids that hcn still refuses, with the native error their turn ended
+  with, are `SDK_PENDING_IDS` in `test/knowledge/cursor-sdk-roster.ts`:
+  the account's weekly usage limit (eight ids; four of them answered some
+  cases before the limit reached them), a data-retention acknowledgement the
+  account has not given (`claude-fable-5-2`), and a provider error Cursor
+  called possibly temporary (`claude-sonnet-4`). `composer-2` ends every
+  turn with "Composer 2 is retired" and is in `scripts/skipped-models.json`.
+
+## Version probes on 1.7.0
+
+- `smoke:seven` passed all seven scenarios and `smoke:questions` passed,
+  both on `claude-sonnet-4-6` (2026-12-25). Their captures stay in the
+  owner's evidence tree and are not committed, because the anchor did not
+  move.
+- The compaction ladder did not establish the contract. On
+  `claude-sonnet-4-6` the model answered without reading, then read only
+  the end of each file, so input never grew past about 100k tokens. On
+  `gpt-6-sol` the first turn read the file and every later turn ended with
+  the weekly usage limit. The 1.5.4 anchor's model, `grok-4.7-high`, was
+  already at the limit.
 
 ## What this capture does not establish
 
-- No live turn ran. On 2026-12-25 every Cursor turn, on any model including
-  `auto`, `composer-2.5` and `grok-4.7-high`, ended with the native weekly
-  usage limit before the model answered. `smoke:seven`, `smoke:questions`,
-  the compaction ladder and the per-model selection turns are still to run
-  on 1.7.0.
-- Whether each SDK-only id answers when selected is not yet observed.
+- Native compaction on 1.7.0, so the anchor stays 1.5.4.
+- Whether the pending ids answer, or which efforts they accept in practice.

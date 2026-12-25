@@ -39,11 +39,11 @@ describe("cursor descriptor identity", () => {
 });
 
 describe("cursor model vocabulary", () => {
-  test("transcribes the 246 slugs from out/models.txt plus the 126 SDK-only slugs", () => {
-    expect(cursorCli.vocabulary.models.length).toBe(372);
-    expect(new Set(cursorCli.vocabulary.models).size).toBe(372);
+  test("transcribes the 246 slugs from out/models.txt plus the 79 SDK-only slugs", () => {
+    expect(cursorCli.vocabulary.models.length).toBe(325);
+    expect(new Set(cursorCli.vocabulary.models).size).toBe(325);
     expect(cliRosterOf(cursorCli.vocabulary.models)).toHaveLength(246);
-    expect(sdkOnlySlugs()).toHaveLength(126);
+    expect(sdkOnlySlugs()).toHaveLength(79);
   });
 
   test("the CLI part matches the models.txt slug set byte for byte", () => {
@@ -118,7 +118,7 @@ describe("cursor effortSlugs stem rows", () => {
     expect(rows["claude-4.6-sonnet-thinking"]).toEqual({
       medium: "claude-4.6-sonnet-medium-thinking",
     });
-    expect(Object.keys(rows).length).toBe(39 + 26);
+    expect(Object.keys(rows).length).toBe(39 + 17);
     expect(rows["claude-opus-4-6"]).toEqual({
       low: "claude-opus-4-6-low",
       medium: "claude-opus-4-6-medium",
