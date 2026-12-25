@@ -20,7 +20,7 @@ probe was re-run for this anchor.
 
 ## Probe settings
 
-- Tool isolation on the accounting and compaction probes: `--tools '' --strict-mcp-config --mcp-config {"mcpServers":{}}`; the compact turn and the later recall pass the same. The seven-scenario and question smokes run with the harness's default tools (their init lists 35 tool entries: 26 built-ins plus nine tools contributed by the connected claude.ai remote MCP servers).
+- Tool isolation on the accounting and compaction probes: `--tools '' --strict-mcp-config --mcp-config {"mcpServers":{}}`; the compact turn and the later recall pass the same. The seven-scenario and question smokes run with the harness's default tools. Their init lists the same 26 built-ins plus tools contributed by connected claude.ai remote MCP servers: nine in the seven-scenario capture (35 entries), one in the question capture (27 entries), as the servers finished connecting at different times.
 - The executable under test was the machine's own claude at
   ~/.local/share/claude/versions/2.1.358 (~/.local/bin/claude), the binary
   `hcn inspect claude --runtime` selects. `version-source.snapshot.json` records
@@ -29,7 +29,9 @@ probe was re-run for this anchor.
 - The smokes ran through hcn, which resolves its `sonnet` alias to
   claude-sonnet-5-5 (their init records name it). The compaction probe calls
   claude directly with `--model sonnet`, which Claude 2.1.358 resolves to
-  claude-sonnet-5-6 (its init records name it); hcn's alias is unchanged.
+  claude-sonnet-5-6 (its init records name it). Claude's initialize reply
+  likewise resolves native `opus` to claude-opus-5-6. hcn's aliases are
+  unchanged.
 - The compaction ladder's compact turn resumed the session with `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=2` exported for that child only (104,191 to 1,640 tokens). Lowered thresholds are a probe setting, not an HCN default.
 - The accounting probes rendered `--setting-sources project` and named
   claude-sonnet-5-5. The resumed fork counts 27,703 tokens where 2.1.336

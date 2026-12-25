@@ -1,7 +1,8 @@
 /**
  * RFC-05: the inspect descriptor dump reads the cursor effortSlugs
- * families alongside effortsByModel. The field serializes as absent on
- * the four existing harnesses, so their output stays byte-identical.
+ * families alongside effortsByModel. effortSlugs serializes as absent on
+ * the other harnesses, so their output stays byte-identical; claude and
+ * codex carry effortsByModel.
  */
 import { describe, expect, test } from "vitest";
 import { inspect } from "../../src/cli/inspect.js";

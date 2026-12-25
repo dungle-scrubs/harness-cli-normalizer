@@ -112,12 +112,14 @@ describe("buildLaunchArgv (claude)", () => {
 
   test("refuses xhigh on Opus 4.6 for turns and sessions", () => {
     const options = { model: "claude-opus-4-6", effort: "xhigh" } as const;
-    expect(() => buildLaunchArgv(claudeCode, { ...options, prompt: "hello" })).toThrow(
-      ArgvRefusalError,
-    );
-    expect(() => buildSessionArgv(claudeCode, { ...options, sessionId: "opus-check" })).toThrow(
-      ArgvRefusalError,
-    );
+    const ladder = /supported: low, medium, high, max\b/;
+    for (const build of [
+      () => buildLaunchArgv(claudeCode, { ...options, prompt: "hello" }),
+      () => buildSessionArgv(claudeCode, { ...options, sessionId: "opus-check" }),
+    ]) {
+      expect(build).toThrow(ArgvRefusalError);
+      expect(build).toThrow(ladder);
+    }
   });
 
   test("leaves the opus and sonnet aliases on their 5.5 models", () => {

@@ -143,7 +143,7 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
     // The session grammar IS the run grammar: the print-mode flag set the
     // one-shot lane drives, plus the stream-input flags and the session
     // id flag. Probed live on 2.1.337 (2026-12-08; the descriptor anchor
-    // stays 2.1.336) with the full run spawn configuration on one session
+    // was then 2.1.336) with the full run spawn configuration on one session
     // argv - the system-prompt pair, the extensions facet
     // (--setting-sources project) and the skills facet
     // (--disable-slash-commands, given twice: once as the facet render,
@@ -484,7 +484,10 @@ export const claudeCode: HarnessDescriptor = deepFreeze({
       { name: "ReadMcpResourceTool", defaultEnabled: false, canonical: null },
       { name: "RemoteTrigger", defaultEnabled: true, canonical: null },
       { name: "ReportFindings", defaultEnabled: true, canonical: null },
-      // New in the 2.1.358 init capture (also listed by 2.1.353).
+      // New in the 2.1.358 init capture (also listed by 2.1.353). Absent
+      // under the 2.1.336 capture's config directory on 2.1.358, whose
+      // account can no longer run a turn, so it may follow the account.
+      // defaultEnabled true matches the authenticated anchor capture.
       { name: "SavePlugin", defaultEnabled: true, canonical: null },
       { name: "ScheduleWakeup", defaultEnabled: true, canonical: null },
       { name: "SendMessage", defaultEnabled: true, canonical: null },
