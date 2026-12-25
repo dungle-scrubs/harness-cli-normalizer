@@ -211,8 +211,8 @@ importers:
         specifier: 10.1.1
         version: 10.1.1(@types/node@26.6.11)
       '@tanstack/oracles':
-        specifier: ^0.0.6
-        version: 0.0.6(fast-check@4.11.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.3.4(@types/node@26.6.11)))
+        specifier: ^0.0.7
+        version: 0.0.7(fast-check@4.11.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.3.4(@types/node@26.6.11)))
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
@@ -899,8 +899,8 @@ packages:
   '@stryker-mutator/util@10.1.1':
     resolution: {integrity: sha512-Z0zDzsmhoSykE1gT3DvD1knFxySgNMfBlpSSs1j87kWvjEMfeMqfLOk0bqEPRg/rTFIUNSEXLZapxePUhZmfZA==}
 
-  '@tanstack/oracles@0.0.6':
-    resolution: {integrity: sha512-Wi6AFxDtRBTmOqwtgiuQEgpzREd0PL+QpGgnXJbATimMYM5UIWufh0ObbPo0lbQFSZjUSGDclsFanoQLpKbugA==}
+  '@tanstack/oracles@0.0.7':
+    resolution: {integrity: sha512-50AswcGeqU695++Rse0XB++MUJAzAJ2yukWU0ZGwJ/8EM4IuwEjF8dNvra1fWfcYsilI8GUKMEX2Zj26fi29Tw==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -2368,7 +2368,7 @@ snapshots:
 
   '@stryker-mutator/util@10.1.1': {}
 
-  '@tanstack/oracles@0.0.6(fast-check@4.11.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.3.4(@types/node@26.6.11)))':
+  '@tanstack/oracles@0.0.7(fast-check@4.11.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.3.4(@types/node@26.6.11)))':
     dependencies:
       fast-check: 4.11.0
       vitest: 5.1.2(@types/node@26.6.11)(vite@8.3.4(@types/node@26.6.11))
