@@ -1,0 +1,35 @@
+{
+  "ranAt": "2026-12-26T17:34:21.244Z",
+  "results": {
+    "codex": {
+      "single-turn": {
+        "status": "pass",
+        "detail": "done=clean text=\"alpha\""
+      },
+      "streaming": {
+        "status": "skip",
+        "detail": "not token-granular"
+      },
+      "tool-use": {
+        "status": "pass",
+        "detail": "2 tool events"
+      },
+      "session-cont(1proc)": {
+        "status": "pass",
+        "detail": "recall=\"kestrel\""
+      },
+      "resume-continuity": {
+        "status": "pass",
+        "detail": "resumed 01a2b36a recall=\"marlin\""
+      },
+      "kill-and-resume": {
+        "status": "pass",
+        "detail": "killed@2ev recall=\"otter\""
+      },
+      "error-prop": {
+        "status": "pass",
+        "detail": "done=failed err=true"
+      }
+    }
+  }
+}

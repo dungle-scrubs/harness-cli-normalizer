@@ -134,7 +134,7 @@ discovery fully on, autonomy off, memory off. A dimension a
 harness cannot express is reported as divergence, never a silent skip and
 never a refusal. Resume turns bypass turn-option resolution and pass explicit
 turn options. Omitted settings follow the native harness's resume behavior;
-Codex can use current configuration instead of the saved model and effort.
+Codex before 0.178.0 can use current configuration instead of the saved model and effort.
 Do not infer settings preservation from session-ID continuity. Question escalation (below) is the
 deliberate exception: it rides each turn's prompt, so it resolves on
 launch AND resume.
@@ -1909,7 +1909,9 @@ Recorded permissions are observations, not a promise that headless resume can
 preserve them. Codex 0.174.0 inherits saved approval policy and reviewer during
 `exec resume` unless explicitly overridden (upstream #63515). A live probe
 preserved `on-request` with reviewer `user`, while the saved effort changed from
-`high` to `xhigh`. The model-settings restoration below is still needed.
+`high` to `xhigh`. On Codex 0.180.0 the same probe kept effort `high` on the
+bare resume, as 0.178.0's release note says. Installs older than 0.178.0 still
+need the model-settings restoration below, so it stays the portable way.
 See [the probe evidence](../.evidence/codex-followups/README.md).
 Codex exec warns when a human reviewer is required and rejects requests that
 need interactive approval. The verified settings flag restores model, effort

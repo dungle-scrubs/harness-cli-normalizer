@@ -1,0 +1,68 @@
+{
+  "contract": "codex exec resume restores saved sandbox permissions unless explicitly overridden (#62194)",
+  "version": "0.180.0",
+  "binary": "/Users/kevin/.codex/packages/standalone/releases/0.180.0-aarch64-apple-darwin/bin/codex",
+  "model": "gpt-6-astra",
+  "results": [
+    {
+      "probe": "resume-rejects-sandbox-flag",
+      "exitCode": 2,
+      "stderrNames": true,
+      "answer": ""
+    },
+    {
+      "probe": "readonly-thread",
+      "threadId": "01a2b36c-66c6-7fd1-83e7-ae4796d03d49",
+      "turns": [
+        {
+          "label": "a1-create-readonly",
+          "exitCode": 0,
+          "answer": "BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a2-bare-resume",
+          "exitCode": 0,
+          "answer": "I’m attempting the file write.\n BLOCKED",
+          "fileCreated": false
+        },
+        {
+          "label": "a3-override-workspace-write",
+          "exitCode": 0,
+          "answer": "I’m creating and verifying the file.\n DONE-WRITE",
+          "fileCreated": true
+        }
+      ]
+    },
+    {
+      "probe": "workspace-write-thread",
+      "threadId": "01a2b36c-e573-7d12-a2c6-6a770f350c85",
+      "turns": [
+        {
+          "label": "b1-create-default",
+          "exitCode": 0,
+          "answer": "Creating b1-note.txt.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b2-bare-resume",
+          "exitCode": 0,
+          "answer": "Creating b2-note.txt.\n DONE-WRITE",
+          "fileCreated": true
+        },
+        {
+          "label": "b3-resume-from-other-cwd",
+          "ranFrom": "a different git workspace than the thread's own",
+          "exitCode": 0,
+          "answer": "Creating b3-note.txt.\n DONE-WRITE",
+          "fileInSavedCwd": true,
+          "fileInCallerCwd": false
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "sandbox observability is write success/block, not the sandbox profile itself",
+    "file-existence checks are the ground truth; model replies are secondary"
+  ]
+}

@@ -144,6 +144,13 @@ const freshQuestionCaptures: {
     directory: "codex-0.174.0",
     version: "0.174.0",
     date: "2026-12-04",
+    current: false,
+  },
+  {
+    harness: codexCli,
+    directory: "codex-0.180.0",
+    version: "0.180.0",
+    date: "2026-12-26",
     current: true,
   },
   {
@@ -654,7 +661,7 @@ test("pi-1.4.0 compaction carries the native before and after token counts", () 
 });
 
 // The payload-nested compaction schema, every generation that has it
-// (0.165.0, 0.171.0, 0.172.0, 0.173.0 and 0.174.0), each with its own
+// (0.165.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0 and 0.180.0), each with its own
 // literal marker.
 test.each([
   { directory: "codex-0.165.0", marker: "HERON-CODEX-420" },
@@ -662,6 +669,7 @@ test.each([
   { directory: "codex-0.172.0", marker: "HERON-CODEX-1202" },
   { directory: "codex-0.173.0", marker: "HERON-CODEX-1303" },
   { directory: "codex-0.174.0", marker: "HERON-CODEX-1404" },
+  { directory: "codex-0.180.0", marker: "HERON-CODEX-1801" },
 ])(
   "$directory local store metadata reads the payload-nested compaction schema",
   ({ directory, marker }) => {

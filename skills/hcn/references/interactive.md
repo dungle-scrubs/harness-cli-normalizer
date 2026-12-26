@@ -90,8 +90,9 @@ with inspect --argv or --runtime.
 This flag restores model settings only; it does not restore recorded approval or
 permission policies. Codex 0.174.0 inherits the saved approval policy and reviewer
 on resume unless explicitly overridden. Exec warns when a human reviewer is
-required and rejects requests that need interactive approval. Saved effort can
-still change on a bare resume, so the model-settings restoration remains needed.
+required and rejects requests that need interactive approval. Before Codex
+0.178.0 saved effort can change on a bare resume; 0.180.0 kept it in a live
+probe. The model-settings restoration covers every supported install.
 Use the [native-approvals channel](native-approvals.md) to forward interactive
 decisions. Preserve the caller's native authority and hold any automatic
 continuation whose permissions have not been independently verified.
