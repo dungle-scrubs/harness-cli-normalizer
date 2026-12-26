@@ -10,7 +10,7 @@ import { codexCli } from "../../src/knowledge/codex.js";
 const schema = (name: string) =>
   JSON.parse(
     readFileSync(
-      new URL(`../fixtures/codex-0.174.0/${name}.schema.snapshot.json`, import.meta.url),
+      new URL(`../fixtures/codex-0.180.0/${name}.schema.snapshot.json`, import.meta.url),
       "utf8",
     ),
   );
@@ -30,13 +30,17 @@ test("HCN fresh, resume, start and steer payloads match native schema top-level 
   expect(fresh[1].method).toBe("thread/start");
   hasNativeTopLevelKeys("ThreadStartParams", fresh[1].params);
   // The 0.172.0 schema delta kept its shape: ThreadStartParams alone has
-  // the optional daybreakProgramPropagationEnrolled field. The 0.174.0
-  // schemas are byte-identical to the 0.173.0 snapshots (whose own delta
-  // from 0.172.0 was the contextFragments description on TurnStartParams and
-  // TurnSteerParams).
+  // the optional daybreakProgramPropagationEnrolled field, which 0.180.0
+  // still declares but describes as ignored. The 0.180.0 delta from 0.174.0
+  // adds only optional fields hcn does not send: isolatedDynamicTools and
+  // useSearchMcp on ThreadStartParams, useSearchMcp on ThreadResumeParams;
+  // TurnStartParams changes the environments and responsesapiClientMetadata
+  // descriptions, and TurnSteerParams is byte-identical.
   expect(schema("ThreadStartParams").properties).toHaveProperty(
     "daybreakProgramPropagationEnrolled",
   );
+  expect(schema("ThreadStartParams").properties).toHaveProperty("useSearchMcp");
+  expect(schema("ThreadResumeParams").properties).toHaveProperty("useSearchMcp");
   const resume = (
     encodeIdentityProbe(codexCli, { isResume: true, sessionId: "synthetic-thread" }) ?? ""
   )

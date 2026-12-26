@@ -23,7 +23,7 @@ test("Codex retains historical effort contracts and matches the current native l
   expect(validateEffort(codexCli, "max", "gpt-5.5").ok).toBe(false);
   expect(validateEffort(codexCli, "ultra", "gpt-6.1-sol").ok).toBe(false);
   const readCatalog = (file: string): string =>
-    readFileSync(new URL(`../fixtures/codex-0.177.3/${file}`, import.meta.url), "utf8");
+    readFileSync(new URL(`../fixtures/codex-0.180.0/${file}`, import.meta.url), "utf8");
   const roster = JSON.parse(readCatalog("models-all.rpc.ndjson")).result.data;
   const visible = JSON.parse(readCatalog("models.rpc.ndjson")).result.data;
   const astra = "gpt-6.3-astra";
@@ -48,9 +48,9 @@ test("Codex retains historical effort contracts and matches the current native l
   ]);
   expect(roster.find((entry: { model: string }) => entry.model === "gpt-5.5")).toBeUndefined();
   // Every curated model except the historical gpt-5.5 is still in the native
-  // catalog - visible or hidden, since the 0.173.0 and 0.174.0 catalogs list
-  // gpt-5.6-sol and gpt-5.6-terra as hidden while keeping them selectable -
-  // and the curated effort ladder matches the native one.
+  // catalog - visible or hidden, since the 0.173.0 through 0.180.0 catalogs
+  // list gpt-5.6-sol and gpt-5.6-terra as hidden while keeping them
+  // selectable - and the curated effort ladder matches the native one.
   const nativeOnly = ["ultra", "persistent", "none"];
   for (const model of codexCli.vocabulary.models.filter((entry) => entry !== "gpt-5.5")) {
     const entry = roster.find((candidate: { model: string }) => candidate.model === model);
@@ -70,10 +70,12 @@ test("Codex retains historical effort contracts and matches the current native l
       }
     }
   }
+  // The 0.180.0 catalog lists gpt-6.2-astra before gpt-6.2-sol (0.177.3 had
+  // them the other way round); the set and the ladders are unchanged.
   expect(visible.map((entry: { model: string }) => entry.model)).toEqual([
     "gpt-6.3-astra",
-    "gpt-6.2-sol",
     "gpt-6.2-astra",
+    "gpt-6.2-sol",
     "gpt-6.1-terra",
     "gpt-6.1-sol",
     "gpt-6-astra",
@@ -103,13 +105,13 @@ test("Codex retains historical effort contracts and matches the current native l
   });
   const source = JSON.parse(
     readFileSync(
-      new URL("../fixtures/codex-0.174.0/version-source.snapshot.json", import.meta.url),
+      new URL("../fixtures/codex-0.180.0/version-source.snapshot.json", import.meta.url),
       "utf8",
     ),
   );
   expect(source.version).toBe(codexCli.verifiedAgainst);
-  // The homebrew cask and npm latest both reached 0.174.0 by capture time, so
-  // the installed version and the published latest agree at this anchor.
+  // The standalone install and npm latest were both 0.180.0 at capture time,
+  // so the installed version and the published latest agree at this anchor.
   expect(source.latest).toBe(codexCli.verifiedAgainst);
   expect(source.versionSource).toEqual(codexCli.versionSource);
 });

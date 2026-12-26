@@ -1,0 +1,11 @@
+{
+  "version": "0.180.0",
+  "latest": "0.180.0",
+  "versionSource": {
+    "kind": "npm",
+    "package": "@openai/codex"
+  },
+  "install": "standalone installer ~/.codex/packages/standalone/releases/0.180.0-aarch64-apple-darwin/bin/codex via ~/.local/bin/codex (machine install, upgraded to 0.180.0 by the nightly job)",
+  "checkedAt": "2026-12-26",
+  "note": "npm latest and the standalone install are both 0.180.0, so the installed version and the published latest agree"
+}

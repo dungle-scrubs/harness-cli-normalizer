@@ -1,8 +1,8 @@
 /**
  * The codex descriptor: facts about the `codex` CLI as data, verified
- * against codex-cli 0.174.0. Current native capability, question, and bounded
- * compaction evidence lives in test/fixtures/codex-0.174.0 (0.173.0, 0.172.0,
- * 0.165.0, 0.163.0 and 0.162.1 kept as the prior anchors).
+ * against codex-cli 0.180.0. Current native capability, question, and bounded
+ * compaction evidence lives in test/fixtures/codex-0.180.0 (0.174.0, 0.173.0,
+ * 0.172.0, 0.165.0, 0.163.0 and 0.162.1 kept as the prior anchors).
  */
 import { deepFreeze, type HarnessDescriptor, type OptionRender, UUID_SHAPE } from "./descriptor.js";
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
@@ -20,7 +20,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   name: "codex",
   transcript: CODEX_TRANSCRIPT,
   bin: "codex",
-  verifiedAgainst: "0.174.0",
+  verifiedAgainst: "0.180.0",
   versionSource: { kind: "npm", package: "@openai/codex" },
   launch: {
     // exec --json emits structured item events; without --json, identity
@@ -258,7 +258,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   vocabulary: {
     modelFlag: "--model",
     // The 0.177.3 model/list captures add gpt-6.3-astra. Its native ultra
-    // and persistent efforts fall outside hcn's closed vocabulary.
+    // and persistent efforts fall outside hcn's closed vocabulary. The
+    // 0.180.0 catalog (test/fixtures/codex-0.180.0) lists the same models
+    // and ladders; only gpt-6.2-astra and gpt-6.2-sol swap places.
     // Keep hidden gpt-5.6-sol/terra and the historical 0.160.0 ladder for
     // gpt-5.5 so older Codex installs can still select them.
     models: [
@@ -312,8 +314,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   contextInspection: null,
   // Codex core/session/turn.rs runs native automatic compaction; live
   // compaction and later-process recall captured on 0.160.0, re-probed on
-  // 0.165.0, 0.171.0, 0.172.0, 0.173.0 and again on 0.174.0
-  // (test/fixtures/codex-0.174.0) at a lowered
+  // 0.165.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0 and again on 0.180.0
+  // (test/fixtures/codex-0.180.0) at a lowered
   // model_auto_compact_token_limit of 20000, a probe setting and
   // not an HCN default. Since 0.165.0 the rollout's `compacted` rows nest
   // their content under `payload`; the row-level shape the 0.163.0 extractor
@@ -325,7 +327,7 @@ export const codexCli: HarnessDescriptor = deepFreeze({
   // Codex compacts natively and reports nothing hcn can read: no record
   // on its stream marks the boundary. Null, so a caller knows silence
   // here is absence of reporting, not absence of compaction. Re-probed on
-  // 0.165.0, 0.171.0, 0.172.0, 0.173.0 and 0.174.0: the compacting turn's
+  // 0.165.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0 and 0.180.0: the compacting turn's
   // stdout carried only thread.started, turn.started, item.completed and
   // turn.completed, the same vocabulary as a non-compacting turn.
   compactionReporting: null,
@@ -352,9 +354,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       // Session mode streams the reply's text: item/agentMessage/delta
       // notifications arrive while it is written, then item/completed
       // carries the whole message once. Seen in the committed 0.159.2 and
-      // 0.160.0 app-server captures and live on 0.177.3 (issue #591); not
-      // captured on 0.174.0 (verifiedAgainst) itself, which sits between
-      // them. exec --json (headless-turn) has no deltas.
+      // 0.160.0 app-server captures, live on 0.177.3 (issue #591) and in
+      // the 0.180.0 seven-suite session run (raw capture kept locally, not
+      // committed). exec --json (headless-turn) has no deltas.
       "headless-session": "token",
       interactive: "none",
     },
@@ -369,8 +371,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     observedOn: {
       harness: "codex",
       model: "gpt-6-astra",
-      version: "0.174.0",
-      date: "2026-12-04",
+      version: "0.180.0",
+      date: "2026-12-26",
     },
   },
   turnOptions: {
@@ -419,7 +421,8 @@ export const codexCli: HarnessDescriptor = deepFreeze({
       // mode otherwise. Re-verified 2026-12-03 on 0.173.0 and 2026-12-04 on
       // 0.174.0 (test/fixtures/codex-0.174.0 resume-sandbox captures; 0.174.0
       // release note #64829 also preserves read-only restrictions across
-      // repeated resumes): unchanged.
+      // repeated resumes), and 2026-12-26 on 0.180.0
+      // (test/fixtures/codex-0.180.0 resume-sandbox captures): unchanged.
       resumeRender: { kind: "config-kv", flag: "-c", key: "sandbox_mode" },
     },
     // The preset maps onto the sandbox dimension and therefore CLAIMS it:
