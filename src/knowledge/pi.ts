@@ -1,7 +1,7 @@
 /**
  * The pi descriptor: facts about the `pi` CLI as data, verified against
- * pi 1.11.0 (test/fixtures/pi-1.11.0; pi-1.8.0, pi-1.7.0, pi-1.6.0, pi-1.4.0,
- * pi-1.3.0 and pi-1.1.0 kept as the prior anchors).
+ * pi 1.12.0 (test/fixtures/pi-1.12.0; pi-1.11.0, pi-1.8.0, pi-1.7.0, pi-1.6.0,
+ * pi-1.4.0, pi-1.3.0 and pi-1.1.0 kept as the prior anchors).
  * Descriptor groundwork only (D-003). The load-bearing scars:
  * pi reads stdin even in -p mode (a backgrounded call without `< /dev/null`
  * hangs forever), it auto-discovers instruction files/skills/extensions
@@ -16,7 +16,7 @@ export const piCli: HarnessDescriptor = deepFreeze({
   name: "pi",
   transcript: PI_TRANSCRIPT,
   bin: "pi",
-  verifiedAgainst: "1.11.0",
+  verifiedAgainst: "1.12.0",
   versionSource: { kind: "npm", package: "@earendil-works/pi-coding-agent" },
   launch: {
     // -p --mode json: bare -p prints plain text; --mode json emits the
@@ -284,6 +284,16 @@ export const piCli: HarnessDescriptor = deepFreeze({
   // compaction probes as in 1.8.0. The installed system message gained
   // pi 1.9.1's native `model` section; the tools and rules sections are
   // byte-identical to 1.8.0. No failure was forced.
+  // 1.12.0 re-probe: reproduced in both modes on hosted zai/glm-5.3 with the
+  // 1.11.0 thresholds (test/fixtures/pi-1.12.0/VERIFICATION.md): JSON
+  // compacted on turn 2, 60568 -> 2242 tokens; RPC compacted after turn 1,
+  // 60428 -> 1740, and agent_settled followed compaction_end. Both installed
+  // summaries retained HERON-PI-1227 and separate later processes recalled
+  // it exactly. No failure was forced. Both live smoke suites ran on
+  // zai/glm-5.4: on glm-5.3 the seven suite lost one model-compliance cell
+  // per run (an "OK" reply instead of the resumed codeword, or a reply
+  // without the shell call) while the native records showed the harness
+  // behaving.
   // Three forcing configurations: project .pi/settings.json with
   // reserveTokens 950k and 5M (plus keepRecentTokens 500 and --approve)
   // both fired threshold compaction inside one hcn-shaped resume turn
@@ -344,9 +354,9 @@ export const piCli: HarnessDescriptor = deepFreeze({
     supported: true,
     observedOn: {
       harness: "pi",
-      model: "zai/glm-5.3",
-      version: "1.11.0",
-      date: "2026-12-25",
+      model: "zai/glm-5.4",
+      version: "1.12.0",
+      date: "2026-12-26",
     },
   },
   turnOptions: {

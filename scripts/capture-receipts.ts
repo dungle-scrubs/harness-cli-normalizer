@@ -37,6 +37,7 @@ export const coveredDirectories = [
   "pi-1.7.0",
   "pi-1.8.0",
   "pi-1.11.0",
+  "pi-1.12.0",
   "claude-2.1.329",
   "claude-2.1.330",
   "claude-2.1.333",
@@ -1871,6 +1872,75 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
     transform: snapshot,
   },
   { file: "pi-1.11.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
+  // The 1.12.0 sources live under the pi-1120 prefix of the nightly
+  // evidence root (.scratch/pi-reverify-1.12.0).
+  {
+    file: "pi-1.12.0/fresh.ndjson",
+    scenario: "seven/01",
+    source: "pi-1120/seven-captures/01.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.12.0/question.ndjson",
+    scenario: "questions/01",
+    source: "pi-1120/questions-captures/01.ndjson",
+    transform: excerpt("pi-last-assistant"),
+  },
+  {
+    file: "pi-1.12.0/compaction.ndjson",
+    scenario: "json/r985000-k50/turn-02",
+    source: "pi-1120/json/r985000-k50/turn-02.ndjson",
+    transform: excerpt("pi-compaction"),
+  },
+  {
+    file: "pi-1.12.0/later-recall.ndjson",
+    scenario: "json/r985000-k50/later-recall",
+    source: "pi-1120/json/r985000-k50/later-recall.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.12.0/compaction-rpc.ndjson",
+    scenario: "rpc/rpc-stream",
+    source: "pi-1120/rpc-final/rpc-stream.ndjson",
+    transform: excerpt("pi-compaction-rpc"),
+  },
+  {
+    file: "pi-1.12.0/later-recall-rpc.ndjson",
+    scenario: "rpc/later-recall",
+    source: "pi-1120/rpc-final/later-recall.ndjson",
+    transform: excerpt("pi"),
+  },
+  {
+    file: "pi-1.12.0/installed-compactions.snapshot.json",
+    scenario: "json/installed-compactions",
+    source: "pi-1120/json/installed-compactions.snapshot.json",
+    transform: { kind: "snapshot", policy: "pi-installed-compactions" },
+  },
+  {
+    file: "pi-1.12.0/installed-compactions-rpc.snapshot.json",
+    scenario: "rpc/installed-compactions",
+    source: "pi-1120/rpc-final/installed-compactions.snapshot.json",
+    transform: { kind: "snapshot", policy: "pi-installed-compactions" },
+  },
+  {
+    file: "pi-1.12.0/seven.snapshot.json",
+    scenario: "seven",
+    source: "pi-1120/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.12.0/questions.snapshot.json",
+    scenario: "questions",
+    source: "pi-1120/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "pi-1.12.0/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "pi-1120/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  { file: "pi-1.12.0/version.txt", scenario: "anchor", transform: { kind: "version-anchor" } },
   // The 2.1.329 sources live under the harness-330 evidence root's
   // claude-329 symlink, which points at the earlier evidence/harness/claude
   // tree; the claude/ prefix beside it is the 2.1.330 capture.
