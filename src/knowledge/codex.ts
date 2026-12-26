@@ -262,7 +262,9 @@ export const codexCli: HarnessDescriptor = deepFreeze({
     // 0.180.0 catalog (test/fixtures/codex-0.180.0) lists the same models
     // and ladders; only gpt-6.2-astra and gpt-6.2-sol swap places.
     // Keep hidden gpt-5.6-sol/terra and the historical 0.160.0 ladder for
-    // gpt-5.5 so older Codex installs can still select them.
+    // gpt-5.5 so older Codex installs can still select them. The 0.180.0
+    // catalog gives gpt-5.6-sol/terra a 2026-12-23 retirement date; both
+    // still answered a live turn on 0.180.0 on 2026-12-26.
     models: [
       "gpt-6.3-astra",
       "gpt-6.2-sol",

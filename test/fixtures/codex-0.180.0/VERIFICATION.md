@@ -7,7 +7,13 @@ Six compatibility cells passed on Codex 0.180.0 (standalone installer
 reached through `~/.local/bin/codex`, the executable `hcn inspect codex
 --runtime` selects) with gpt-6-astra on 2026-12-26 (UTC); exec streaming
 remains the intentional skip ("not token-granular"). The question probe passed
-(observedOn { codex, gpt-6-astra, 0.180.0, 2026-12-26 }). Synthetic turns and
+(observedOn { codex, gpt-6-astra, 0.180.0, 2026-12-26 }). On this machine an
+operator PreToolUse hook blocked the model's first native
+`request_user_input_async` call, and the model then wrote hcn's fenced question
+block; the two `tool_call` items in `question.ndjson` are those calls. No hook
+text reaches the committed excerpt. A machine without that hook may produce a
+different capture; the pass rests on the final message's question block.
+Synthetic turns and
 later-process HERON-CODEX-1801 recall passed. Exec emits no compaction signal.
 No native compaction failure was observed in the successful qualifying run,
 and no failure outcome was forced. The npm source remains @openai/codex; npm
@@ -23,6 +29,7 @@ recorded only `done=limit` and contribute no evidence here.
 - Automatic compaction was exercised with `model_auto_compact_token_limit=20000`, a config override the probe set for its own turns. Lowered thresholds are a probe setting, not an HCN default.
 - The model catalog and the four app-server request schemas came from protocol metadata calls against the same executable: `model/list` with and without `includeHidden`, and `codex app-server generate-json-schema --experimental`. No turn was started, no model inference ran and no auth probe was made. They were captured on 2026-12-25 and captured again on 2026-12-27 (local time) from the same binary; both captures are byte-identical.
 - The 0.180.0 catalog lists the same 13 models with the same ladders as the 0.177.3 catalog: visible gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna and gpt-5.6-luna; hidden gpt-reserve, gpt-5.6-sol, gpt-5.6-terra and codex-auto-review. Only gpt-6.2-astra and gpt-6.2-sol swap places. The descriptor roster is unchanged.
+- The catalog gives hidden gpt-5.6-sol and gpt-5.6-terra an upgrade target and a retirement date of 2026-12-23 ("retires on December 23, 2026"), as the 0.174.0 catalog already did. After that date, on 2026-12-26, each answered one read-only `codex exec --model <id>` turn, and each session's own `turn_context` records the requested model. The roster keeps them, as it kept gpt-5.5 past its listing. Whether to drop them is the owner's decision.
 - Request schema delta from 0.174.0: ThreadStartParams adds optional `isolatedDynamicTools` and `useSearchMcp` and now describes `daybreakProgramPropagationEnrolled` as ignored; ThreadResumeParams adds optional `useSearchMcp`; TurnStartParams changes the `environments` and `responsesapiClientMetadata*` descriptions and adds the `FunctionCallOutputKind` definition; TurnSteerParams is byte-identical. hcn sends none of the new fields, and every key it sends is still declared.
 - The protocol bundle grows from 894 to 946 definitions and drops `ThreadItemEntry`. The additions cover account sessions, automations, browser and site surfaces, thread listing and turn metadata, image reads and environment attachment. `CodexErrorInfo` adds `gatewaySpendLimitExceeded`.
 - Context accounting remains unavailable: none of the added definitions describe pending-prompt accounting, so `contextInspection` stays null. Historical usage and model-window size are not pending-prompt accounting.
@@ -66,7 +73,8 @@ replies (BLOCKED / DONE-WRITE) are secondary attestation.
 
 - Native model acceptance was not re-probed per model on 0.180.0; the model catalog is the native roster, and the effort ladders come from the catalog's own `supportedReasoningEfforts`.
 - No native compaction failure was observed and none was forced.
-- The 0.174.0 approval-policy and spend-limit probes cited in `docs/reference.md` and the hcn skill were not repeated.
+- The 0.174.0 spend-limit probe cited in the hcn skill was not repeated.
+- The 0.174.0 bare-resume settings probe was repeated on 0.180.0: the saved effort `high` was kept and the reviewer recorded `auto_review` (`.evidence/codex-followups/README.md`). Provider restoration and permission profiles were not checked.
 
 ## Captured evidence
 

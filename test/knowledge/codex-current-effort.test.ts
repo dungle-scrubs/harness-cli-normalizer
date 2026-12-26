@@ -49,8 +49,9 @@ test("Codex retains historical effort contracts and matches the current native l
   expect(roster.find((entry: { model: string }) => entry.model === "gpt-5.5")).toBeUndefined();
   // Every curated model except the historical gpt-5.5 is still in the native
   // catalog - visible or hidden, since the 0.173.0 through 0.180.0 catalogs
-  // list gpt-5.6-sol and gpt-5.6-terra as hidden while keeping them
-  // selectable - and the curated effort ladder matches the native one.
+  // list gpt-5.6-sol and gpt-5.6-terra as hidden, with a 2026-12-23
+  // retirement date (both still answered a live turn on 0.180.0 on
+  // 2026-12-26) - and the curated effort ladder matches the native one.
   const nativeOnly = ["ultra", "persistent", "none"];
   for (const model of codexCli.vocabulary.models.filter((entry) => entry !== "gpt-5.5")) {
     const entry = roster.find((candidate: { model: string }) => candidate.model === model);

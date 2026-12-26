@@ -1,0 +1,19 @@
+{
+  "sessionId": "01a2b384-a4dc-7a02-b08a-b6103f8984af",
+  "settings": [
+    {
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "approval_policy": "on-request",
+      "approvals_reviewer": "auto_review",
+      "sandbox_policy_type": "workspace-write"
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "approval_policy": "on-request",
+      "approvals_reviewer": "auto_review",
+      "sandbox_policy_type": "workspace-write"
+    }
+  ]
+}

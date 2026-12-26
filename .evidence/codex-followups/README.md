@@ -53,6 +53,38 @@ That command re-reads the existing probe session and requires its native file
 to remain on the capture machine. It starts no model turn. The JSON captures
 preserve the observation if the native session is later removed.
 
+## Bare resume keeps saved effort on 0.180.0
+
+On 2026-12-26 (UTC), Codex CLI 0.180.0 on the Mini repeated the same two
+turns in a disposable workspace, with marker `HERON-S1801`. The machine's
+configured defaults were model `gpt-6.3-astra` and effort `medium`.
+
+| Recorded setting | Fresh turn | Bare resume |
+|---|---|---|
+| Model | `gpt-6.2-astra` | `gpt-6.2-astra` |
+| Effort | `high` | `high` |
+| Approval policy | `on-request` | `on-request` |
+| Reviewer | `auto_review` | `auto_review` |
+
+The bare resume kept the saved model and effort instead of the configured
+defaults, as the 0.178.0 release note says ("`codex exec resume` and
+`codex exec fork` retain the saved model, provider, and reasoning effort unless
+overridden"). The reviewer is `auto_review` because 0.180.0 defaults eligible
+`workspace-write` sessions to automatic approval review. The resumed reply
+recalled the marker, and both streams ended with `turn.completed` and exit 0.
+`hcn inspect codex --native-settings` read the same session as model
+`gpt-6.2-astra`, effort `high`.
+
+Installs older than 0.178.0 can still change effort on a bare resume (the
+0.174.0 row above), so hcn's model-settings restoration stays the way to get
+the saved settings on every supported install. Provider restoration and
+permission profiles were not checked.
+
+`0.180.0/fresh.ndjson` and `0.180.0/resume.ndjson` are the complete native
+stdout captures, unchanged. `0.180.0/settings.json` projects the same fields
+from this probe's own `turn_context` records, with the sandbox policy reduced
+to its type.
+
 ## API spend limit classification
 
 The maintainer accepted a loopback stand-in as proof on 2026-12-04. Installed
