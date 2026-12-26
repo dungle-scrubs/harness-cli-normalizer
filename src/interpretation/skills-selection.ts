@@ -84,9 +84,7 @@ const configSkillsArray = (skills: SkillsSelection): readonly string[] => {
   return entries.length === 0 ? [] : ["-c", `skills.config=[${entries.join(", ")}]`];
 };
 
-export const renderSkillsSelection = (h: HarnessDescriptor, skills: SkillsSelection): ArgvParts => {
-  if (skills.picks.length === 0) return { tokens: [], settings: [] };
-
+export const requireSkillsSupport = (h: HarnessDescriptor) => {
   if (h.skills === null) {
     throw new ArgvRefusalError({
       issue: "unsupported-option",
@@ -100,8 +98,14 @@ export const renderSkillsSelection = (h: HarnessDescriptor, skills: SkillsSelect
         "muse scopes skills by workspace trust with no per-skill surface - include the skill content in the prompt or use --trust-workspace for the whole registry",
     });
   }
+  return h.skills;
+};
 
-  if (h.skills.loadFlag !== null) {
+export const renderSkillsSelection = (h: HarnessDescriptor, skills: SkillsSelection): ArgvParts => {
+  if (skills.picks.length === 0) return { tokens: [], settings: [] };
+
+  const support = requireSkillsSupport(h);
+  if (support.loadFlag !== null) {
     // Discovery off so ONLY the picks load; the off spelling is the
     // descriptor's own discovery.skills facet render.
     const facet =
@@ -109,11 +113,11 @@ export const renderSkillsSelection = (h: HarnessDescriptor, skills: SkillsSelect
         ? h.turnOptions.discovery.facets.skills
         : undefined;
     const tokens: string[] = facet === undefined ? [] : [...tokensFor(facet.render)];
-    for (const path of skills.picks) tokens.push(h.skills.loadFlag, path);
+    for (const path of skills.picks) tokens.push(support.loadFlag, path);
     return { tokens, settings: [] };
   }
 
-  switch (h.skills.overridesVia) {
+  switch (support.overridesVia) {
     case "settings-skilloverrides":
       return { tokens: [], settings: [settingsOverrides(skills)] };
     case "config-skills-array":
@@ -121,7 +125,7 @@ export const renderSkillsSelection = (h: HarnessDescriptor, skills: SkillsSelect
     case null:
       return { tokens: [], settings: [] };
     default: {
-      const exhaustive: never = h.skills.overridesVia;
+      const exhaustive: never = support.overridesVia;
       return exhaustive;
     }
   }

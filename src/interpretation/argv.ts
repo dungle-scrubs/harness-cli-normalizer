@@ -22,7 +22,11 @@ import { promptAfterSeparator, renderVerifiedNativeSettings } from "./native-set
 import { ArgvRefusalError } from "./refusal.js";
 import { assertAccessExclusivity } from "./resolve-options.js";
 import { assertUsableSessionId, SESSION_ID_MAX, SessionIdRefusalError } from "./session-id.js";
-import { renderSkillsSelection, type SkillsSelection } from "./skills-selection.js";
+import {
+  renderSkillsSelection,
+  requireSkillsSupport,
+  type SkillsSelection,
+} from "./skills-selection.js";
 import { supportedBy } from "./support.js";
 import { renderToolSelection } from "./tool-selection.js";
 import type { ToolMap } from "./tool-vocabulary.js";
@@ -1009,7 +1013,13 @@ export const sdkResumeIdRefusal = (h: HarnessDescriptor, sessionId: string): Arg
     detail: `${h.name} session ${sessionId} is not an SDK conversation id; bare UUIDs name CLI-chat sessions, and the SDK store cannot resume them`,
   });
 
-export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): string[] => {
+export const buildSessionArgv = (
+  h: HarnessDescriptor,
+  opts: SessionOptions & {
+    /** Check support at launch priority without resolving or rendering names. */
+    readonly previewSkillNames?: string;
+  },
+): string[] => {
   if (!h.sessionMode) {
     const supported = Object.values(defaultDescriptors())
       .filter((d): d is HarnessDescriptor => d !== undefined && d.sessionMode !== null)
@@ -1055,6 +1065,7 @@ export const buildSessionArgv = (h: HarnessDescriptor, opts: SessionOptions): st
   const permissions = renderSessionPermissions(h, opts);
   const spawnConfig = renderSessionSpawnConfig(h, opts);
   const memoryParts = renderSessionMemory(h, opts.memory);
+  if (opts.previewSkillNames?.split(",").some((name) => name.trim())) requireSkillsSupport(h);
   const skillParts = opts.skills === undefined ? undefined : renderSkillsSelection(h, opts.skills);
   // Read lazily: a malformed descriptor whose sessionMode lacks controls
   // must still reach the session-input contract refusal, not crash here

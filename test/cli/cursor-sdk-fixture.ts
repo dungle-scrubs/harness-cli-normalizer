@@ -86,6 +86,7 @@ export const runCliWithFakeSdk = async (
   env.HCN_TEST_CURSOR_SDK_SCRIPT = scriptPath;
   env.HCN_TEST_CURSOR_SDK_RECORD = recordPath;
   env.HOME = root;
+  delete env.HCN_SKILLS_ROOT;
   env.USERPROFILE = root;
   env.XDG_CONFIG_HOME = join(root, "config");
   env.XDG_STATE_HOME = join(root, "state");

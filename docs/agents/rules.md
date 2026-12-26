@@ -2,6 +2,7 @@
 
 | Rule | Enforcement | Proof |
 | --- | --- | --- |
+| Both references distinguish valid Codex replacement text from blank text alongside a named agent. | `test/skill/session-agent-contract.test.ts` checks both outcomes. | Both references at `2e91266` failed by claiming agent always wins. The preview oracle checks the refusal fields for both inputs. |
 | Run an explicit `pnpm build` before either raw test runner, including unit-only selections. `dist/cli.js` must exist and be at least as new as every `src/**/*.ts` file. | `test/cli/build-state.ts` owns validation; `test/cli/setup-build.ts` runs first in Vitest `setupFiles` and Bun `test.preload`. The CLI stub spawn seam reuses the same validator. Errors name the missing/stale path and `pnpm build`; no test startup rebuilds output. | `test/cli/build-state.test.ts` covers missing output, nested stale source, fresh and equal timestamps. Native child Vitest/Bun runs load the checked-in startup configuration: bad builds fail before test-file evaluation without leaking isolated state; fresh controls execute and clean up isolated state. |
 | Shipped source cites findings or committed evidence, never machine-local task evidence. | `test/no-task-state-citations.test.ts` rejects `.scratch/<task>/evidence/` and `reports/` citations in `src/`, and bare `native-sdk-*.log` task-log filenames in comments unless a directory path qualifies them (`.scratch/` paths are the first arm's violation; `.evidence/` paths are committed evidence; statements may name such files as real logging code). It also rejects ignored task paths in handwritten `.provenance.json` capture metadata; raw harness records stay outside this citation check. Both runtime test lanes run it, and its own cases pin the red shapes beside the legal ones. | The check rejected the Cursor SDK descriptor's machine-local probe citation before it was replaced with the observed finding. The descriptor then repeated the citation as a bare `native-sdk-session.log` filename the path-only check missed, so the bare-filename arm was added and observed rejecting both that filename and the restored `.scratch` path before the findings replaced them. A Task capture's provenance then repeated ignored driver/report references; the provenance check rejected it before those citations were replaced with findings. |
 | The Cursor SDK roadmap states the current native access default when the backend policy changes. | `test/knowledge/cursor-access-evidence.test.ts` pins the bare restriction result and requires the roadmap's native-default claim; both runtime lanes run it. A stale roadmap claim names `ROADMAP.md` and the #440 entry to update. | Restoring the stale `98cbc64` roadmap claim that bare runs and sessions use the read set fails; the corrected native-default claim passes. |
@@ -56,3 +57,27 @@ This is an mtime guard for the observed test-before-build mistake, not a fingerp
 of every build input or native metadata. It rejects bad build state without moving
 builds into active test runs. The earlier tracked ordering fix is `a648628`;
 historical command-order replay is a separate maintainer proof.
+
+## Retrospective oracle proof
+
+The [HCN timing rule](../../AGENTS.md#hcn-rule-for-missed-red-first-proof)
+applies when a fix predates its failing oracle. The implementing agent runs
+the recovery and requests independent review without waiting for owner approval.
+
+1. Identify the original revision and the fix. Use an isolated checkout of
+   the original and apply only the test inputs needed for the replay.
+   Verify that production still matches the original commit.
+2. Run the same test revision and settings against both through the gap
+   check. Record both revisions, the test identity, commands, failing law,
+   checkpoint and before/after results. Inspect the baseline itself. A setup
+   error, a timeout or an unrelated failure cannot establish the defect.
+3. Compare the test diff and coverage obligations with the original. Restore
+   any lost assertions or cases and repeat affected checks. A higher total
+   alone cannot establish that earlier coverage survived.
+4. Give an independent reviewer the revisions, diff and run evidence.
+   Record their verdict on failure, passage and preservation of coverage.
+   Accept the recovery only after they confirm all three. If a condition is
+   missing, keep the finding open and recover the missing evidence.
+
+A targeted replay establishes only the tested behavior. It does not replace
+the full gap check or the repository verification gate.

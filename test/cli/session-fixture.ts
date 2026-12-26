@@ -105,6 +105,7 @@ export const runCliFixture = (
     delete env.HCN_OBSERVER;
     delete env.HCN_INVOCATION_ID;
     delete env.HCN_CONFIG_DIR;
+    delete env.HCN_SKILLS_ROOT;
     // The harness-home overrides the fixture owns: leaking the
     // operator's real stores into the child would break the store-path
     // isolation the fresh-env fixtures established (HOME-based stores).
