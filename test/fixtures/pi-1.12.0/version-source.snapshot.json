@@ -6,5 +6,5 @@
     "package": "@earendil-works/pi-coding-agent"
   },
   "install": "~/.pi/install/releases/1.12.0 (pi-managed launcher; npm latest 1.12.0 at capture)",
-  "checkedAt": "2026-12-27"
+  "checkedAt": "2026-12-26"
 }

@@ -46,9 +46,11 @@ smoke suites kept native discovery defaults.
   On 1.11.0 the same probe compacted after turn 2. Turn 1's reply was 50
   output tokens here against 20 there, which is consistent with the
   keepRecentTokens 50 cut point leaving a message to summarize one turn
-  earlier (the mechanism the 1.8.0 probe recorded); the 1.12.0 changelog
+  earlier (the mechanism the 1.7.0 probe recorded); the 1.12.0 changelog
   names no compaction change. `agent_settled`, the event hcn delimits pi
-  turns with, arrived after `compaction_end`. The probe driver waited only for
+  turns with, arrived after `compaction_end` in the raw stream, which is
+  kept with the task evidence; the committed excerpt keeps only the
+  assistant and compaction records. The probe driver waited only for
   `turn_end` and wrote its second prompt during the compaction; Pi refused
   it natively ("Agent is already processing. Specify streamingBehavior
   ('steer' or 'followUp') to queue the message."). The third prompt, written
