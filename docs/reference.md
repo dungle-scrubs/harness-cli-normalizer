@@ -300,7 +300,7 @@ agy replaces the `permissions` of `~/.gemini/antigravity-cli/settings.json` with
 `--settings` value for the run, so the preset refuses with exit 2 while that file declares
 any permission rule, or cannot be read as JSON, rather than drop your own rules. hcn
 reads that file under the `HOME` agy runs with, so `--env HOME=...` moves the check
-with it. agy also keeps only the last `--settings` on its command line, so the preset
+with it (a relative `HOME` resolves from the child's `--cwd`). agy also keeps only the last `--settings` on its command line, so the preset
 refuses beside a native `--settings` after `--`, in either Go flag spelling (`-settings`
 or `--settings`, with or without `=`). `--sandbox` stays the separate terminal boundary.
 Antigravity sessions refuse `--access`, as they refuse every permission option.

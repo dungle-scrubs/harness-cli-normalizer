@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 /**
  * planTurn: the one owner of the parse-refuse-resolve-build protocol
@@ -541,7 +541,11 @@ export const planTurn = async (
           options.resume === undefined && options.resumeLast !== true ? "launch" : "resume",
         ),
       );
-      const home = childEnv.HOME ?? childEnv.USERPROFILE ?? homedir();
+      // A relative HOME resolves from the child's working directory.
+      const home = resolve(
+        options.cwd ?? process.cwd(),
+        childEnv.HOME ?? childEnv.USERPROFILE ?? homedir(),
+      );
       assertNativeRulesKept(h, options.access, deps.readHomeFile(home, replaced.file));
     }
     if (options.nativeApprovals)

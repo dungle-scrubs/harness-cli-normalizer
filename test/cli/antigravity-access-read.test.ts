@@ -77,6 +77,17 @@ describe("antigravity --access read", () => {
     }
   });
 
+  test("resolves a relative HOME from the child's --cwd", async () => {
+    const cwd = mkdtempSync(join(cliFixtureTmpdir(), "hcn-agy-cwd-"));
+    try {
+      const seen: Read[] = [];
+      await plan(["--access", "read", "--env", "HOME=rel/home", "--cwd", cwd], absent, seen);
+      expect(seen.map((r) => r.home)).toEqual([join(cwd, "rel", "home")]);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   test.each([
     ["no permissions key", '{"showThinking":true}'],
     ["null permissions", '{"permissions":null}'],
@@ -147,7 +158,10 @@ describe("antigravity --access read", () => {
         `#!${process.execPath}\nrequire("node:fs").writeFileSync(${JSON.stringify(marker)}, "");\n`,
         { mode: 0o755 },
       );
-      const settings = join(dir, ".gemini", "antigravity-cli");
+      // hcn's own HOME holds no settings; the rules sit under the HOME
+      // the child gets through --env, which is the file agy would load.
+      const childHome = join(dir, "child-home");
+      const settings = join(childHome, ".gemini", "antigravity-cli");
       mkdirSync(settings, { recursive: true });
       writeFileSync(join(settings, "settings.json"), '{"permissions":{"deny":["read_file(x)"]}}');
       const env: Record<string, string | undefined> = {
@@ -161,7 +175,19 @@ describe("antigravity --access read", () => {
       delete env.HCN_INVOCATION_ID;
       const result = spawnSync(
         process.execPath,
-        [cli, "run", "antigravity", "probe", "--access", "read", "--questions", "none", "--json"],
+        [
+          cli,
+          "run",
+          "antigravity",
+          "probe",
+          "--access",
+          "read",
+          "--env",
+          `HOME=${childHome}`,
+          "--questions",
+          "none",
+          "--json",
+        ],
         { cwd: dir, env, encoding: "utf8", timeout: 60_000 },
       );
       expect(result.status).toBe(2);
