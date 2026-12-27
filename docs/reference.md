@@ -298,9 +298,11 @@ file reads and URL reads keep their native defaults. Deny outranks agy's ask and
 rules and its execution mode, and holds under `--autonomy`. Two native rules shape it.
 agy replaces the `permissions` of `~/.gemini/antigravity-cli/settings.json` with the
 `--settings` value for the run, so the preset refuses with exit 2 while that file declares
-any permission rule, or cannot be read as JSON, rather than drop your own rules. agy also
-keeps only the last `--settings` on its command line, so the preset refuses beside a
-native `--settings` after `--`. `--sandbox` stays the separate terminal boundary.
+any permission rule, or cannot be read as JSON, rather than drop your own rules. hcn
+reads that file under the `HOME` agy runs with, so `--env HOME=...` moves the check
+with it. agy also keeps only the last `--settings` on its command line, so the preset
+refuses beside a native `--settings` after `--`, in either Go flag spelling (`-settings`
+or `--settings`, with or without `=`). `--sandbox` stays the separate terminal boundary.
 Antigravity sessions refuse `--access`, as they refuse every permission option.
 
 On claude, the read preset denies every MCP tool (`mcp__*`). A deny rule wins over

@@ -7,20 +7,28 @@
  * `--settings` after `--`. The settings file comes through the injected
  * readHomeFile, so no test reads the developer's home.
  */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { type PlanDeps, planTurn } from "../../src/cli/plan-turn.js";
 import type { NativeRulesFile } from "../../src/interpretation/native-rules.js";
 import { antigravityCli } from "../../src/knowledge/antigravity.js";
+import { cliFixtureTmpdir } from "./fixture-tmpdir.js";
+import { ensureDist } from "./stub-dist.js";
 
 const DENY = '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)"]}}';
 const SESSION = "11111111-2222-3333-4444-555555555555";
 
-const depsWith = (file: NativeRulesFile, seen: string[][] = []): PlanDeps => ({
+type Read = { home: string; segments: string[] };
+
+const depsWith = (file: NativeRulesFile, seen: Read[] = []): PlanDeps => ({
   loadUserConfig: () => null,
   loadProjectConfig: () => null,
   listKnownSkills: () => [],
-  readHomeFile: (segments) => {
-    seen.push([...segments]);
+  readHomeFile: (home, segments) => {
+    seen.push({ home, segments: [...segments] });
     return file;
   },
   resolveSkillNames: () => [],
@@ -30,7 +38,7 @@ const depsWith = (file: NativeRulesFile, seen: string[][] = []): PlanDeps => ({
   }),
 });
 
-const plan = (args: readonly string[], file: NativeRulesFile, seen?: string[][]) =>
+const plan = (args: readonly string[], file: NativeRulesFile, seen?: Read[]) =>
   planTurn(antigravityCli, ["--prompt", "hi", ...args], { command: "run" }, depsWith(file, seen));
 
 const absent: NativeRulesFile = { kind: "absent" };
@@ -51,9 +59,22 @@ describe("antigravity --access read", () => {
   });
 
   test("reads the agy settings file by its home-relative path", async () => {
-    const seen: string[][] = [];
+    const seen: Read[] = [];
     await plan(["--access", "read"], absent, seen);
-    expect(seen).toEqual([[".gemini", "antigravity-cli", "settings.json"]]);
+    expect(seen).toEqual([
+      {
+        home: process.env.HOME ?? homedir(),
+        segments: [".gemini", "antigravity-cli", "settings.json"],
+      },
+    ]);
+  });
+
+  test("reads it under the child's HOME when --env moves it", async () => {
+    for (const extra of [[], ["--resume", SESSION]]) {
+      const seen: Read[] = [];
+      await plan(["--access", "read", "--env", "HOME=/elsewhere/home", ...extra], absent, seen);
+      expect(seen.map((r) => r.home)).toEqual(["/elsewhere/home"]);
+    }
   });
 
   test.each([
@@ -85,7 +106,7 @@ describe("antigravity --access read", () => {
     }
   });
 
-  test.each([["--settings", "{}"], ["--settings={}"]])(
+  test.each([["--settings", "{}"], ["--settings={}"], ["-settings", "{}"], ["-settings={}"]])(
     "refuses a native %s after --",
     async (...tail) => {
       const outcome = await plan(["--access", "read", "--", ...tail], absent);
@@ -102,12 +123,62 @@ describe("antigravity --access read", () => {
       ["--access", "write", "--", "--settings", "{}"],
       ["--", "--settings", "{}"],
       ["--access", "read", "--", "--add-dir", "/tmp"],
+      ["--access", "read", "--", "--settingsx", "{}"],
     ]) {
-      const seen: string[][] = [];
+      const seen: Read[] = [];
       const file = args[1] === "read" ? absent : rules;
       const outcome = await plan(args, file, seen);
       expect(outcome.kind).toBe("plan");
       if (args[1] !== "read") expect(seen).toEqual([]);
+    }
+  });
+
+  // The built CLI end to end: a rules file under the child's HOME refuses
+  // with exit 2, a rejected failure and a failed done, and agy never starts.
+  test("the built CLI exits 2 and spawns nothing while the settings file holds rules", () => {
+    const cli = ensureDist();
+    const dir = mkdtempSync(join(cliFixtureTmpdir(), "hcn-agy-access-read-"));
+    try {
+      const binDir = join(dir, "bin");
+      const marker = join(dir, "agy-started");
+      mkdirSync(binDir);
+      writeFileSync(
+        join(binDir, "agy"),
+        `#!${process.execPath}\nrequire("node:fs").writeFileSync(${JSON.stringify(marker)}, "");\n`,
+        { mode: 0o755 },
+      );
+      const settings = join(dir, ".gemini", "antigravity-cli");
+      mkdirSync(settings, { recursive: true });
+      writeFileSync(join(settings, "settings.json"), '{"permissions":{"deny":["read_file(x)"]}}');
+      const env: Record<string, string | undefined> = {
+        ...process.env,
+        HOME: dir,
+        XDG_CONFIG_HOME: join(dir, "config"),
+        HCN_CONFIG_DIR: join(dir, "hcn-config"),
+        PATH: `${binDir}:${process.env.PATH ?? ""}`,
+      };
+      delete env.HCN_OBSERVER;
+      delete env.HCN_INVOCATION_ID;
+      const result = spawnSync(
+        process.execPath,
+        [cli, "run", "antigravity", "probe", "--access", "read", "--questions", "none", "--json"],
+        { cwd: dir, env, encoding: "utf8", timeout: 60_000 },
+      );
+      expect(result.status).toBe(2);
+      const lines = (result.stdout ?? "")
+        .split("\n")
+        .filter((line) => line.startsWith("{"))
+        .map((line) => JSON.parse(line) as Record<string, unknown>);
+      expect(lines.map((line) => line.kind)).toEqual(["failure", "done"]);
+      expect(lines[0]).toMatchObject({
+        class: "rejected",
+        issue: "mutually-exclusive-options",
+        option: "access",
+      });
+      expect(lines[1]).toMatchObject({ exitCode: null, cause: "failed" });
+      expect(existsSync(marker)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

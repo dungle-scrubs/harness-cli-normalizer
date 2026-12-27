@@ -68,6 +68,7 @@ import {
 import { resolveLaunchEnvironment } from "./launch-environment.js";
 import { writeProvenance } from "./provenance.js";
 import { configRefusal, type Refusal, refusalOf } from "./refuse.js";
+import { effectiveGuardEnv } from "./resume-guard.js";
 import { listKnownSkills, resolveSkillNames } from "./skills-root.js";
 
 /** The impure edges a plan reads through, injectable for tests. */
@@ -83,9 +84,9 @@ export interface PlanDeps {
   readonly loadUserConfig: () => { readonly config: ConfigTier } | null;
   readonly loadProjectConfig: () => { readonly config: ConfigTier } | null;
   readonly listKnownSkills: () => readonly string[];
-  /** Read a harness settings file by its path segments under the home
-   * directory, for an access preset that replaces its rules. */
-  readonly readHomeFile: (segments: readonly string[]) => NativeRulesFile;
+  /** Read a harness settings file by its path segments under the child's
+   * home directory, for an access preset that replaces its rules. */
+  readonly readHomeFile: (home: string, segments: readonly string[]) => NativeRulesFile;
   readonly resolveSkillNames: (names: readonly string[], harness: HarnessName) => string[];
   readonly readPrompt: (args: {
     positionalPrompt?: string;
@@ -100,9 +101,9 @@ export const defaultPlanDeps: PlanDeps = {
   loadUserConfig,
   loadProjectConfig,
   listKnownSkills,
-  readHomeFile: (segments) => {
+  readHomeFile: (home, segments) => {
     try {
-      return { kind: "text", text: readFileSync(join(homedir(), ...segments), "utf8") };
+      return { kind: "text", text: readFileSync(join(home, ...segments), "utf8") };
     } catch (err) {
       return (err as NodeJS.ErrnoException).code === "ENOENT"
         ? { kind: "absent" }
@@ -528,7 +529,20 @@ export const planTurn = async (
   try {
     const replaced = replacedNativeRules(h, options.access);
     if (replaced !== undefined) {
-      assertNativeRulesKept(h, options.access, deps.readHomeFile(replaced.file));
+      // The harness reads the file under the home it runs with, so a
+      // per-call --env HOME moves the check with the child, as the resume
+      // guard does.
+      const childEnv = effectiveGuardEnv(
+        process.env,
+        envOverrides ?? {},
+        buildTurnEnv(
+          h,
+          options,
+          options.resume === undefined && options.resumeLast !== true ? "launch" : "resume",
+        ),
+      );
+      const home = childEnv.HOME ?? childEnv.USERPROFILE ?? homedir();
+      assertNativeRulesKept(h, options.access, deps.readHomeFile(home, replaced.file));
     }
     if (options.nativeApprovals)
       argv = nativeApprovalPlan(h, options, deps.inspectNativeSettings).argv;

@@ -68,7 +68,13 @@ export const assertPresetTailKept = (
   const replaced = replacedNativeRules(h, access);
   if (replaced === undefined || access === undefined) return;
   const { flag } = replaced;
-  if (!tail.some((token) => token === flag || token.startsWith(`${flag}=`))) return;
+  // A Go flag parser, as agy's is, takes one dash or two and an `=` value.
+  const name = flag.replace(/^-+/, "");
+  const spells = (token: string): boolean => {
+    const bare = /^--?([^-=][^=]*)/.exec(token)?.[1];
+    return bare === name;
+  };
+  if (!tail.some(spells)) return;
   throw refuse(
     h,
     access,
