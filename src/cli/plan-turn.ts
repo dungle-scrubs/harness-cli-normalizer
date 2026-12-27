@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
 
@@ -118,6 +118,8 @@ export const childHomeFilePaths = (home: string, segments: readonly string[]): s
 
 const readNativeFile = (path: string): NativeRulesFile => {
   try {
+    // Only a regular file is read: a FIFO or device would block or stream.
+    if (!statSync(path).isFile()) return { kind: "unreadable" };
     return { kind: "text", text: readFileSync(path, "utf8") };
   } catch (err) {
     return (err as NodeJS.ErrnoException).code === "ENOENT"

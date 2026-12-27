@@ -305,6 +305,13 @@ refuses beside a native `--settings` after `--`, in either Go flag spelling (`-s
 or `--settings`, with or without `=`). `--sandbox` stays the separate terminal boundary.
 Antigravity sessions refuse `--access`, as they refuse every permission option.
 
+The settings-file check guards against silently dropping your own rules under an ordinary
+configuration; it is not a boundary against a caller who works around it. hcn reads the
+file once, as a regular file, from the child's cwd before agy starts. It does not cover a
+change between that read and agy's start (a `--cwd` symlink switched, hcn's own directory
+renamed), or a `HOME` under `/proc/<pid>` that names hcn's own process. In those cases
+agy may replace your rules for the run; the deny list itself still applies.
+
 On claude, the read preset denies every MCP tool (`mcp__*`). A deny rule wins over
 allow rules, so the denial also overrides native MCP pre-approvals from settings.
 The web tools keep their native approval semantics: the inventory lists them, but

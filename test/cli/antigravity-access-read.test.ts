@@ -109,6 +109,10 @@ describe("antigravity --access read", () => {
       ]);
       expect(process.cwd()).toBe(here);
       expect(readNativeFilesFrom(join(base, "nowhere"), ["f"])).toEqual([{ kind: "unreadable" }]);
+      // A FIFO with no writer would block a read forever; it refuses instead.
+      expect(spawnSync("mkfifo", [join(base, "fifo")]).status).toBe(0);
+      expect(readNativeFilesFrom(base, ["fifo"])).toEqual([{ kind: "unreadable" }]);
+      expect(process.cwd()).toBe(here);
       expect(process.cwd()).toBe(here);
     } finally {
       rmSync(base, { recursive: true, force: true });
