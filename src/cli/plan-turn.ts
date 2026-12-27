@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, sep } from "node:path";
+import { join, sep } from "node:path";
 
 /**
  * planTurn: the one owner of the parse-refuse-resolve-build protocol
@@ -84,9 +84,14 @@ export interface PlanDeps {
   readonly loadUserConfig: () => { readonly config: ConfigTier } | null;
   readonly loadProjectConfig: () => { readonly config: ConfigTier } | null;
   readonly listKnownSkills: () => readonly string[];
-  /** Read a harness settings file, for an access preset that replaces its
-   * rules. The path comes from childHomeFilePaths. */
-  readonly readNativeFile: (path: string) => NativeRulesFile;
+  /** Read harness settings files, for an access preset that replaces their
+   * rules, from the child's working directory, so every path resolves as
+   * it will in the child (relative ones, symlinks, /proc/self/cwd). The
+   * paths come from childHomeFilePaths; one result per path, in order. */
+  readonly readNativeFiles: (
+    cwd: string | undefined,
+    paths: readonly string[],
+  ) => readonly NativeRulesFile[];
   readonly resolveSkillNames: (names: readonly string[], harness: HarnessName) => string[];
   readonly readPrompt: (args: {
     positionalPrompt?: string;
@@ -95,29 +100,52 @@ export interface PlanDeps {
   }) => Promise<{ prompt: string; source: string }>;
 }
 
-/** Every path a child may open for a file under its HOME. A relative path
- * opens from the child's cwd, and the kernel follows symlinks before `..`,
- * while a lexical join (Go's filepath.Join, Node's path.join) collapses `..`
- * first; the two disagree when the cwd or HOME crosses a symlink. Both
- * spellings go to the kernel unnormalized beyond that, so whichever the
- * harness opens is among them. */
-export const childHomeFilePaths = (
-  cwd: string,
-  home: string,
-  segments: readonly string[],
-): string[] => {
-  // An empty cwd starts the child where hcn runs.
-  const base = cwd === "" ? process.cwd() : cwd;
-  const within = (path: string) =>
-    isAbsolute(path) ? path : base.endsWith(sep) ? `${base}${path}` : `${base}${sep}${path}`;
-  const lexical = within(join(home, ...segments));
+/** Every spelling a child may open for a file under its HOME. The kernel
+ * follows symlinks before `..`, while a lexical join (Go's filepath.Join,
+ * Node's path.join) collapses `..` first; the two disagree when HOME
+ * crosses a symlink. Relative spellings stay relative: readNativeFiles
+ * opens them from the child's cwd, as the child does. */
+export const childHomeFilePaths = (home: string, segments: readonly string[]): string[] => {
+  const lexical = join(home, ...segments);
   // Trailing separators name the same directory; dropping them keeps one
   // spelling per place. Only the platform's separator: on POSIX a trailing
   // backslash is part of the name.
   const trailing = sep === "/" ? /\/+$/ : /[\\/]+$/;
   const trimmed = home.length > 1 ? home.replace(trailing, "") : home;
-  const physical = within([trimmed, ...segments].join(sep));
+  const physical = [trimmed, ...segments].join(sep);
   return lexical === physical ? [lexical] : [lexical, physical];
+};
+
+const readNativeFile = (path: string): NativeRulesFile => {
+  try {
+    return { kind: "text", text: readFileSync(path, "utf8") };
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "ENOENT"
+      ? { kind: "absent" }
+      : { kind: "unreadable" };
+  }
+};
+
+/** Read from the child's cwd by entering it for the synchronous reads and
+ * leaving at once: the kernel then resolves each path exactly as in the
+ * child. An empty or absent cwd is hcn's own, where the child starts. A cwd
+ * hcn cannot enter leaves every file unreadable, which refuses. */
+export const readNativeFilesFrom = (
+  cwd: string | undefined,
+  paths: readonly string[],
+): NativeRulesFile[] => {
+  if (cwd === undefined || cwd === "") return paths.map(readNativeFile);
+  const here = process.cwd();
+  try {
+    process.chdir(cwd);
+  } catch {
+    return paths.map((): NativeRulesFile => ({ kind: "unreadable" }));
+  }
+  try {
+    return paths.map(readNativeFile);
+  } finally {
+    process.chdir(here);
+  }
 };
 
 export const defaultPlanDeps: PlanDeps = {
@@ -126,15 +154,7 @@ export const defaultPlanDeps: PlanDeps = {
   loadUserConfig,
   loadProjectConfig,
   listKnownSkills,
-  readNativeFile: (path) => {
-    try {
-      return { kind: "text", text: readFileSync(path, "utf8") };
-    } catch (err) {
-      return (err as NodeJS.ErrnoException).code === "ENOENT"
-        ? { kind: "absent" }
-        : { kind: "unreadable" };
-    }
-  },
+  readNativeFiles: readNativeFilesFrom,
   resolveSkillNames,
   readPrompt: resolvePromptAsync,
 };
@@ -567,8 +587,9 @@ export const planTurn = async (
         ),
       );
       const home = childEnv.HOME || childEnv.USERPROFILE || homedir();
-      for (const path of childHomeFilePaths(options.cwd ?? process.cwd(), home, replaced.file)) {
-        assertNativeRulesKept(h, options.access, deps.readNativeFile(path));
+      const paths = childHomeFilePaths(home, replaced.file);
+      for (const file of deps.readNativeFiles(options.cwd, paths)) {
+        assertNativeRulesKept(h, options.access, file);
       }
     }
     if (options.nativeApprovals)

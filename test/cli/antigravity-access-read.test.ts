@@ -5,7 +5,7 @@
  * 2026-12-27), so hcn refuses rather than drop rules: while the settings
  * file declares any permission rule or cannot be read, and beside a native
  * `--settings` after `--`. The settings file comes through the injected
- * readNativeFile, so no test reads the developer's home.
+ * readNativeFiles, so no test reads the developer's home.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -25,6 +25,7 @@ import {
   defaultPlanDeps,
   type PlanDeps,
   planTurn,
+  readNativeFilesFrom,
 } from "../../src/cli/plan-turn.js";
 import type { NativeRulesFile } from "../../src/interpretation/native-rules.js";
 import { antigravityCli } from "../../src/knowledge/antigravity.js";
@@ -40,9 +41,9 @@ const depsWith = (file: NativeRulesFile, seen: string[] = []): PlanDeps => ({
   loadUserConfig: () => null,
   loadProjectConfig: () => null,
   listKnownSkills: () => [],
-  readNativeFile: (path) => {
-    seen.push(path);
-    return file;
+  readNativeFiles: (_cwd, paths) => {
+    seen.push(...paths);
+    return paths.map(() => file);
   },
   resolveSkillNames: () => [],
   readPrompt: async (args) => ({
@@ -85,22 +86,33 @@ describe("antigravity --access read", () => {
     }
   });
 
-  test("opens a relative HOME from the child's --cwd, unnormalized", () => {
-    expect(childHomeFilePaths("/a/link/..", "rel", FILE)).toEqual([
-      `/a/link/../${join("rel", ...FILE)}`,
+  test("spells HOME both lexically and as the kernel resolves it", () => {
+    expect(childHomeFilePaths("rel", FILE)).toEqual([join("rel", ...FILE)]);
+    expect(childHomeFilePaths("link/../h", FILE)).toEqual([
+      join("h", ...FILE),
+      `link/../h/${FILE.join("/")}`,
     ]);
-    expect(childHomeFilePaths("/c", "link/../h", FILE)).toEqual([
-      `/c/${join("h", ...FILE)}`,
-      `/c/link/../h/${FILE.join("/")}`,
-    ]);
-    expect(childHomeFilePaths("/c", "/home/u/", FILE)).toEqual([join("/home/u", ...FILE)]);
-    expect(childHomeFilePaths("/", "rel", FILE)).toEqual([`/${join("rel", ...FILE)}`]);
+    expect(childHomeFilePaths("/home/u/", FILE)).toEqual([join("/home/u", ...FILE)]);
     // A trailing backslash is part of a POSIX name, so it stays on the
     // spelling the kernel resolves.
-    expect(childHomeFilePaths("/c", "link/../h\\", FILE)).toContain(
-      `/c/link/../h\\/${FILE.join("/")}`,
-    );
-    expect(childHomeFilePaths("", "rel", FILE)).toEqual([join(process.cwd(), "rel", ...FILE)]);
+    expect(childHomeFilePaths("link/../h\\", FILE)).toContain(`link/../h\\/${FILE.join("/")}`);
+  });
+
+  test("reads relative paths from the child's cwd and restores hcn's", () => {
+    const base = realpathSync(mkdtempSync(join(cliFixtureTmpdir(), "hcn-agy-cwd-")));
+    const here = process.cwd();
+    try {
+      writeFileSync(join(base, "f"), "x");
+      expect(readNativeFilesFrom(base, ["f", "missing"])).toEqual([
+        { kind: "text", text: "x" },
+        { kind: "absent" },
+      ]);
+      expect(process.cwd()).toBe(here);
+      expect(readNativeFilesFrom(join(base, "nowhere"), ["f"])).toEqual([{ kind: "unreadable" }]);
+      expect(process.cwd()).toBe(here);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
   });
 
   // On disk: `link` is a symlink to real/sub, so `link/..` is real to the
@@ -122,6 +134,17 @@ describe("antigravity --access read", () => {
       ["--cwd", "{base}", "--env", "HOME=link/../agy-home"],
       "agy-home",
     ],
+    // Linux only: /proc/self/cwd names the reading process's directory,
+    // which is the child's once hcn reads from there.
+    ...(existsSync("/proc/self/cwd")
+      ? [
+          [
+            "HOME is /proc/self/cwd",
+            ["--cwd", "{base}/real", "--env", "HOME=/proc/self/cwd"],
+            "real",
+          ] as [string, string[], string],
+        ]
+      : []),
   ])("refuses rules found on disk when %s", async (_name, args, rulesAt) => {
     const base = realpathSync(mkdtempSync(join(cliFixtureTmpdir(), "hcn-agy-link-")));
     try {
@@ -130,7 +153,7 @@ describe("antigravity --access read", () => {
       const dir = join(base, rulesAt, ".gemini", "antigravity-cli");
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "settings.json"), '{"permissions":{"deny":["read_file(x)"]}}');
-      const deps = { ...depsWith(absent), readNativeFile: defaultPlanDeps.readNativeFile };
+      const deps = { ...depsWith(absent), readNativeFiles: defaultPlanDeps.readNativeFiles };
       const outcome = await planTurn(
         antigravityCli,
         ["--prompt", "hi", "--access", "read", ...args.map((a) => a.replace("{base}", base))],
