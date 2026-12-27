@@ -84,6 +84,7 @@ describe("one access spec", () => {
       { harness: "pi", spelling: "--tools" },
       { harness: "muse", spelling: "--disable-write" },
       { harness: "cursor", spelling: "--mode" },
+      { harness: "antigravity", spelling: "--settings" },
     ]);
   });
 

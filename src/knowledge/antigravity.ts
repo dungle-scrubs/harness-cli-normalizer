@@ -286,6 +286,38 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
       values: ["workspace-write"],
       render: { kind: "flag-list", flags: ["--sandbox"] },
     },
+    // Read is the native permission engine's deny list for the session:
+    // writes, shell commands, MCP tools and browser navigation deny, while
+    // file reads and URL reads stay at their native defaults. Deny outranks
+    // ask and allow, and it held under --dangerously-skip-permissions
+    // (1.6.4, 2026-12-27: write_file and run_command refused with "Matches
+    // user-configured deny rule", reads answered). --sandbox stays the
+    // separate terminal boundary, so the preset claims nothing.
+    // --settings replaces settings.json's permission lists for the run and a
+    // second --settings replaces the first (both probed 2026-12-27), hence
+    // replacesNativeRules. Write renders nothing: agy's own mode applies.
+    access: {
+      kind: "access",
+      renders: {
+        read: {
+          render: {
+            kind: "json-settings",
+            flag: "--settings",
+            value: {
+              permissions: {
+                deny: ["write_file(*)", "command(*)", "mcp(*)", "execute_url(*)"],
+              },
+            },
+          },
+        },
+        write: null,
+      },
+      replacesNativeRules: {
+        file: [".gemini", "antigravity-cli", "settings.json"],
+        key: "permissions",
+        flag: "--settings",
+      },
+    },
   },
   skills: null,
   tools: {

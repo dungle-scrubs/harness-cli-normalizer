@@ -25,6 +25,7 @@ const deps: PlanDeps = {
   loadUserConfig: () => null,
   loadProjectConfig: () => null,
   listKnownSkills: () => [],
+  readHomeFile: () => ({ kind: "absent" }),
   resolveSkillNames: (names) => [...names],
   readPrompt: async (args) => ({
     prompt: args.promptFlag ?? args.positionalPrompt ?? "",

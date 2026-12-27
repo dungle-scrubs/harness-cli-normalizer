@@ -18,6 +18,7 @@ import { type ClosedSessionPaths, renderClosedSession } from "./closed-session.j
 import { hintFor } from "./hints.js";
 import { renderArgvParts, renderInlineSettings } from "./inline-settings.js";
 import { assertIsolationCombination } from "./isolation.js";
+import { assertPresetTailKept } from "./native-rules.js";
 import { promptAfterSeparator, renderVerifiedNativeSettings } from "./native-settings-argv.js";
 import { ArgvRefusalError } from "./refusal.js";
 import { assertAccessExclusivity } from "./resolve-options.js";
@@ -586,6 +587,7 @@ export const buildSpawnArgv = (h: HarnessDescriptor, opts: SpawnArgvOptions): st
       detail: "both --resume and --resume-last given",
     });
   }
+  assertPresetTailKept(h, opts.access, tail);
   const nativeSettingsArgs = renderVerifiedNativeSettings(h, opts);
   const base =
     opts.resumeLast === true

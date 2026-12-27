@@ -1,4 +1,6 @@
-import { lstatSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 /**
  * planTurn: the one owner of the parse-refuse-resolve-build protocol
@@ -24,6 +26,11 @@ import {
   stdinPromptOf,
 } from "../interpretation/argv.js";
 import { assertIsolationCombination } from "../interpretation/isolation.js";
+import {
+  assertNativeRulesKept,
+  type NativeRulesFile,
+  replacedNativeRules,
+} from "../interpretation/native-rules.js";
 import { composeEscalatedPrompt } from "../interpretation/question.js";
 import { ArgvRefusalError } from "../interpretation/refusal.js";
 import {
@@ -76,6 +83,9 @@ export interface PlanDeps {
   readonly loadUserConfig: () => { readonly config: ConfigTier } | null;
   readonly loadProjectConfig: () => { readonly config: ConfigTier } | null;
   readonly listKnownSkills: () => readonly string[];
+  /** Read a harness settings file by its path segments under the home
+   * directory, for an access preset that replaces its rules. */
+  readonly readHomeFile: (segments: readonly string[]) => NativeRulesFile;
   readonly resolveSkillNames: (names: readonly string[], harness: HarnessName) => string[];
   readonly readPrompt: (args: {
     positionalPrompt?: string;
@@ -90,6 +100,15 @@ export const defaultPlanDeps: PlanDeps = {
   loadUserConfig,
   loadProjectConfig,
   listKnownSkills,
+  readHomeFile: (segments) => {
+    try {
+      return { kind: "text", text: readFileSync(join(homedir(), ...segments), "utf8") };
+    } catch (err) {
+      return (err as NodeJS.ErrnoException).code === "ENOENT"
+        ? { kind: "absent" }
+        : { kind: "unreadable" };
+    }
+  },
   resolveSkillNames,
   readPrompt: resolvePromptAsync,
 };
@@ -507,6 +526,10 @@ export const planTurn = async (
 
   let argv: string[];
   try {
+    const replaced = replacedNativeRules(h, options.access);
+    if (replaced !== undefined) {
+      assertNativeRulesKept(h, options.access, deps.readHomeFile(replaced.file));
+    }
     if (options.nativeApprovals)
       argv = nativeApprovalPlan(h, options, deps.inspectNativeSettings).argv;
     else {

@@ -271,13 +271,15 @@ for (const runtime of [process.execPath, bun]) {
     }
   }, 30000);
 
-  test(`${runtime}: access help separates no default from explicit Cursor write and Antigravity refusal`, () => {
+  test(`${runtime}: access help separates no default from explicit Cursor write and the Antigravity deny list`, () => {
     const run = spawnSync(runtime, [cli, "run", "--help"], { encoding: "utf8", timeout: 20000 });
     expect(run.status).toBe(0);
     const help = run.stdout.replace(/\s+/g, " ");
     expect(help).toContain("access have no default on most harnesses");
     expect(help).toContain("Explicit access write runs cursor's SDK toolset unconfined");
-    expect(help).toContain("antigravity refuses --access");
+    expect(help).toContain("antigravity via a --settings deny list");
+    expect(help).toContain("antigravity write adds nothing");
+    expect(help).not.toContain("antigravity refuses");
     expect(help).toContain("Cursor keeps an explicit read toolset with --autonomy");
     expect(help).not.toContain("precedence is unverified");
     expect(help).not.toContain("nothing on claude/pi/muse/cursor/antigravity");
