@@ -20,7 +20,7 @@ import type { QuestionMode } from "./question.js";
 import { ArgvRefusalError } from "./refusal.js";
 import type { ToolMapConfig } from "./tool-vocabulary.js";
 import { allCanonicalNames, mergeToolMaps, validateCanonicalList } from "./tool-vocabulary.js";
-import { validateAccess } from "./vocabulary.js";
+import { validateAccess, validateEffort } from "./vocabulary.js";
 
 export type ProvenanceTier = "arg" | "project-config" | "user-config" | "profile" | "harness";
 
@@ -366,6 +366,17 @@ export const resolveEffectiveOptions = (
       provenance.push({ key, value: nonArgValue, tier: nonArgTier });
       unrenderable.push({ key, tier: nonArgTier });
       continue;
+    }
+    // A model with its own effort ladder (an antigravity slug that names its
+    // effort) keeps the profile's effort only when the ladder holds it, so a
+    // bare run never sends a pair the harness refuses as a conflict. Config
+    // and arg efforts still validate, and refuse, against the same ladder.
+    if (key === "effort" && tier === undefined) {
+      const model = effectiveArgs.model ?? config.model;
+      if (model !== undefined && !validateEffort(h, String(value), model).ok) {
+        provenance.push({ key, value: `none (off the ${model} effort ladder)`, tier: "harness" });
+        continue;
+      }
     }
     if (tier !== undefined) {
       provenance.push({ key, value: config[key as keyof TurnOptions], tier });

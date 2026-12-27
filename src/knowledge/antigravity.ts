@@ -15,6 +15,50 @@ import { deepFreeze, type HarnessDescriptor, UUID_SHAPE } from "./descriptor.js"
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
 import { ANTIGRAVITY_TRANSCRIPT } from "./transcript/antigravity.js";
 
+/** The model roster `agy models` lists on the signed-in account (1.6.4
+ * capture, 2026-12-25); see the vocabulary comment below. */
+const AGY_MODELS: readonly string[] = [
+  "gemini-4-neon-high",
+  "gemini-4-neon-xhigh",
+  "gemini-4-neon-medium",
+  "gemini-4-neon-low",
+  "gemini-4-carbon-medium",
+  "gemini-4-carbon-high",
+  "gemini-4-carbon-low",
+  "gemini-helium-high",
+  "gemini-helium-xhigh",
+  "gemini-helium-medium",
+  "gemini-helium-low",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-xhigh",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+  "gemini-pro-orchestrator-neon",
+  "gemini-pro-orchestrator",
+  "claude-opus-5-5-low",
+  "claude-opus-5-5-medium",
+  "claude-opus-5-5-high",
+  "claude-sonnet-5-5-low",
+  "claude-sonnet-5-5-medium",
+  "claude-sonnet-5-5-high",
+];
+
+/** The words agy 1.6.4's `--effort` accepts (`agy --help`). */
+const AGY_EFFORT_WORDS: readonly string[] = ["none", "low", "medium", "high", "xhigh", "max"];
+
+/** A slug whose last dash-separated word is an effort word names its own
+ * effort, and agy refuses any other `--effort` beside it: 1.6.4 ends
+ * `--model gemini-4-neon-high --effort medium` with status ERROR
+ * ("--model gemini-4-neon-high conflicts with --effort=medium"), while
+ * `--model gemini-4-neon-xhigh --effort xhigh` and the bare xhigh slug both
+ * answer (probed 2026-12-27). Each such slug's ladder is that one word. */
+const AGY_SLUG_EFFORTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  AGY_MODELS.flatMap((model) => {
+    const word = model.slice(model.lastIndexOf("-") + 1);
+    return AGY_EFFORT_WORDS.includes(word) ? [[model, [word]]] : [];
+  }),
+);
+
 export const antigravityCli: HarnessDescriptor = deepFreeze({
   name: "antigravity",
   transcript: ANTIGRAVITY_TRANSCRIPT,
@@ -106,33 +150,10 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     // roster with the gemini-3.8 generation, claude-sonnet-4-6,
     // claude-opus-4-6-thinking and gpt-oss-120b-medium. Runtime configuration
     // and plan eligibility keep the selector open.
-    models: [
-      "gemini-4-neon-high",
-      "gemini-4-neon-xhigh",
-      "gemini-4-neon-medium",
-      "gemini-4-neon-low",
-      "gemini-4-carbon-medium",
-      "gemini-4-carbon-high",
-      "gemini-4-carbon-low",
-      "gemini-helium-high",
-      "gemini-helium-xhigh",
-      "gemini-helium-medium",
-      "gemini-helium-low",
-      "gemini-4-hydrogen-high",
-      "gemini-4-hydrogen-xhigh",
-      "gemini-4-hydrogen-medium",
-      "gemini-4-hydrogen-low",
-      "gemini-pro-orchestrator-neon",
-      "gemini-pro-orchestrator",
-      "claude-opus-5-5-low",
-      "claude-opus-5-5-medium",
-      "claude-opus-5-5-high",
-      "claude-sonnet-5-5-low",
-      "claude-sonnet-5-5-medium",
-      "claude-sonnet-5-5-high",
-    ],
+    models: AGY_MODELS,
     aliases: {},
     efforts: ["low", "medium", "high"],
+    effortsByModel: AGY_SLUG_EFFORTS,
     extensible: true,
   },
   store: {

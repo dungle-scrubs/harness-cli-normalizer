@@ -227,7 +227,9 @@ ${DENIAL_COUNT_HELP}
 Defaults with no flags:
   Every launch resolves args > project config (.hcn/config.json at the
   git root) > user config (~/.config/hcn/config.json) > built-in profile
-  > harness default. The profile pins: effort medium, sandbox
+  > harness default. The profile pins: effort medium (it steps aside
+  when the model's own ladder lacks it, as on an antigravity -high
+  slug), sandbox
   workspace-write (codex and antigravity; other harnesses report divergence),
   context window 272000 (codex; claude keeps its native
   auto-compaction default - the profile window does not transfer there;

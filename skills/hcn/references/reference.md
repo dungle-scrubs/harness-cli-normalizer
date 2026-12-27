@@ -17,7 +17,7 @@ typed transport failure, never permission to start an empty task.
 |---|---|---|
 | `--prompt <text>` / `--prompt-file <path\|->` | all | one prompt source; `-` reads stdin |
 | `--model <id>` | per-harness vocab | validated; aliases resolve; on cursor listed slugs, SDK base ids, and bare family stems all run - a stem or base id runs at the catalog's defaults, and the worker resolves slugs into a catalog id plus parameters against the account's model list; an id outside cursor's closed list (`hcn inspect cursor --json`), or an effort its catalog entry lacks, refuses with exit 2 before the worker starts; opencode curates no model list (its free roster rotates), so any `provider/model` selector passes and the harness owns the answer |
-| `--effort <level>` | all | ladder per harness, narrowed per model where the harness constrains it (codex, claude, muse); profile defaults medium; on cursor the level resolves into the model selection through per-family ladders and only arg-tier `--effort` enforces (profile/config values report divergence); parameter spelling varies by model (grok-4.7 uses `reasoning_effort`, others use `effort` or `reasoning`) |
+| `--effort <level>` | all | ladder per harness, narrowed per model where the harness constrains it (codex, claude, muse; antigravity slugs that end in an effort word, such as `gemini-4-neon-high`, accept only that effort and refuse any other with exit 2); profile defaults medium and steps aside when the model's own ladder lacks it; on cursor the level resolves into the model selection through per-family ladders and only arg-tier `--effort` enforces (profile/config values report divergence); parameter spelling varies by model (grok-4.7 uses `reasoning_effort`, others use `effort` or `reasoning`) |
 | `--sandbox <mode>` | codex, antigravity | codex: read-only, workspace-write, danger-full-access; antigravity: normalized workspace-write renders its boolean `--sandbox`; profile: workspace-write; cursor refuses any value |
 | `--context-window <tokens>` | codex, claude (100000-1000000); run and session | integer 1-272000 on codex (launch default 272000); claude renders native `--autocompact` (builds whose run help lists it) - an auto-compact window; hcn adds no request-token or cost enforcement - with NO launch default (the profile window does not transfer; claude's native default applies unless a flag or config sets it); native env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides the flag; Claude also provides `DISABLE_AUTO_COMPACT` and `DISABLE_COMPACT` (interaction with the flag untested); native percentage controls can trigger compaction earlier; config key `contextWindow` on run launches only (resume and session spawns use explicit flags) |
 | `--provider <id>` | pi | pi routes providers; Pi 1.0 requires an accompanying model, or use a provider/model selector; provider-only failures stay native; others refuse with hint |
@@ -49,8 +49,9 @@ Every launch resolves through one chain:
 args  >  .hcn/config.json (git root)  >  ~/.config/hcn/config.json  >  profile  >  harness
 ```
 
-The profile pins: effort medium, sandbox workspace-write (codex and
-antigravity) and context window 272000 (codex; claude keeps its
+The profile pins: effort medium (it steps aside when the selected
+model's own ladder lacks it, as on an antigravity `-high` slug), sandbox
+workspace-write (codex and antigravity) and context window 272000 (codex; claude keeps its
 native default), discovery on, autonomy off, memory off, write/shell true
 (named, emitting nothing). Timeout and maxSteps are opt-in only - no
 default, caller's number. Model is permanently out of profile scope.

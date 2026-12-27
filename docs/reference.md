@@ -126,7 +126,10 @@ args  >  .hcn/config.json (git root, auto-discovered)  >  ~/.config/hcn/config.j
 
 The built-in profile pins the ratified defaults: effort `medium` (the only
 value in all five uniform ladders; profile-tier effort reports divergence on
-cursor, whose ladders are per-family), sandbox `workspace-write` (codex and
+cursor, whose ladders are per-family, and steps aside when the selected model's
+own ladder lacks it: an Antigravity slug such as `gemini-4-neon-high` names its
+effort, agy refuses any other `--effort` beside it, so hcn sends none and
+provenance reads `none (off the gemini-4-neon-high effort ladder)`), sandbox `workspace-write` (codex and
 Antigravity; reported as divergence elsewhere), context window `272000`
 (codex; Claude keeps its native auto-compaction default;
 other harnesses report divergence),
