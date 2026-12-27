@@ -93,6 +93,8 @@ describe("antigravity --access read", () => {
       `/c/${join("h", ...FILE)}`,
       `/c/link/../h/${FILE.join("/")}`,
     ]);
+    expect(childHomeFilePaths("/c", "/home/u/", FILE)).toEqual([join("/home/u", ...FILE)]);
+    expect(childHomeFilePaths("", "rel", FILE)).toEqual([join(process.cwd(), "rel", ...FILE)]);
   });
 
   // On disk: `link` is a symlink to real/sub, so `link/..` is real to the

@@ -106,9 +106,14 @@ export const childHomeFilePaths = (
   home: string,
   segments: readonly string[],
 ): string[] => {
-  const within = (path: string) => (isAbsolute(path) ? path : `${cwd}${sep}${path}`);
+  // An empty cwd starts the child where hcn runs.
+  const base = cwd === "" ? process.cwd() : cwd;
+  const within = (path: string) => (isAbsolute(path) ? path : `${base}${sep}${path}`);
   const lexical = within(join(home, ...segments));
-  const physical = within([home, ...segments].join(sep));
+  // Trailing separators name the same directory; dropping them keeps one
+  // spelling per place.
+  const trimmed = home.length > 1 ? home.replace(/[\\/]+$/, "") : home;
+  const physical = within([trimmed, ...segments].join(sep));
   return lexical === physical ? [lexical] : [lexical, physical];
 };
 
