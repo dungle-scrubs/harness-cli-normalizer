@@ -18,6 +18,7 @@ const deps: PlanDeps = {
   loadUserConfig: () => ({ config: { effort: "high" } }),
   loadProjectConfig: () => null,
   listKnownSkills: () => ["hcn", "other"],
+  readNativeFiles: (_cwd, paths) => paths.map(() => ({ kind: "absent" as const })),
   resolveSkillNames: (names) => names.map((n) => `/registry/${n}`),
   readPrompt: async (args) => ({
     prompt: args.promptFlag ?? args.positionalPrompt ?? "",

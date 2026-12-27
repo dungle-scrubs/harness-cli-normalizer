@@ -3226,7 +3226,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3234,7 +3235,7 @@
               "spelling": "--bare"
             }
           ],
-          "message": "antigravity cannot express option \"isolation\" (tool-free); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"isolation\" (tool-free); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "tool-free-conflict": {
@@ -3326,7 +3327,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3338,7 +3340,7 @@
               "spelling": "-c"
             }
           ],
-          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "provider": {
@@ -3349,7 +3351,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3357,7 +3360,7 @@
               "spelling": "--provider"
             }
           ],
-          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "agent": {
@@ -3379,9 +3382,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-instruction-files": {
@@ -3392,9 +3396,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (instructionFiles); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (instructionFiles); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-extensions": {
@@ -3405,9 +3410,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (extensions); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (extensions); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-skills": {
@@ -3418,9 +3424,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (skills); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (skills); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "discovery-all-on": {
@@ -3440,7 +3447,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3448,7 +3456,7 @@
               "spelling": "--disable-write"
             }
           ],
-          "message": "antigravity cannot express option \"write\" (false); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"write\" (false); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "shell-off": {
@@ -3459,7 +3467,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3467,7 +3476,7 @@
               "spelling": "--disable-shell"
             }
           ],
-          "message": "antigravity cannot express option \"shell\" (false); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"shell\" (false); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "max-steps": {
@@ -3478,7 +3487,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -3486,7 +3496,7 @@
               "spelling": "--max-model-steps"
             }
           ],
-          "message": "antigravity cannot express option \"maxSteps\" (5); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"maxSteps\" (5); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "system-prompt": {
@@ -3497,10 +3507,11 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [],
-          "message": "antigravity cannot express option \"systemPrompt\" (you are terse); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"systemPrompt\" (you are terse); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "append-system-prompt": {
@@ -3511,37 +3522,32 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [],
-          "message": "antigravity cannot express option \"appendSystemPrompt\" (and polite); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"appendSystemPrompt\" (and polite); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "access-read": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
-          ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
-        }
+        "argv": [
+          "agy",
+          "--print",
+          "hi",
+          "--output-format",
+          "stream-json",
+          "--settings",
+          "{\"permissions\":{\"deny\":[\"write_file(*)\",\"command(*)\",\"mcp(*)\",\"execute_url(*)\"]}}"
+        ]
       },
       "access-write": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
-          ],
-          "message": "antigravity cannot express option \"access\" (write); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
-        }
+        "argv": [
+          "agy",
+          "--print",
+          "hi",
+          "--output-format",
+          "stream-json"
+        ]
       },
       "access-read-no-tools": {
         "refusal": {
@@ -3551,9 +3557,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "tools-include": {
@@ -7212,7 +7219,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7220,7 +7228,7 @@
               "spelling": "--bare"
             }
           ],
-          "message": "antigravity cannot express option \"isolation\" (tool-free); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"isolation\" (tool-free); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "tool-free-conflict": {
@@ -7320,7 +7328,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7332,7 +7341,7 @@
               "spelling": "-c"
             }
           ],
-          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "provider": {
@@ -7343,7 +7352,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7351,7 +7361,7 @@
               "spelling": "--provider"
             }
           ],
-          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "agent": {
@@ -7375,9 +7385,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-instruction-files": {
@@ -7388,9 +7399,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (instructionFiles); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (instructionFiles); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-extensions": {
@@ -7401,9 +7413,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (extensions); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (extensions); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "no-skills": {
@@ -7414,9 +7427,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (skills); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (skills); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "discovery-all-on": {
@@ -7438,7 +7452,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7446,7 +7461,7 @@
               "spelling": "--disable-write"
             }
           ],
-          "message": "antigravity cannot express option \"write\" (false); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"write\" (false); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "shell-off": {
@@ -7457,7 +7472,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7465,7 +7481,7 @@
               "spelling": "--disable-shell"
             }
           ],
-          "message": "antigravity cannot express option \"shell\" (false); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"shell\" (false); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "max-steps": {
@@ -7476,7 +7492,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -7484,7 +7501,7 @@
               "spelling": "--max-model-steps"
             }
           ],
-          "message": "antigravity cannot express option \"maxSteps\" (5); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"maxSteps\" (5); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "system-prompt": {
@@ -7495,10 +7512,11 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [],
-          "message": "antigravity cannot express option \"systemPrompt\" (you are terse); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"systemPrompt\" (you are terse); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "append-system-prompt": {
@@ -7509,37 +7527,36 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [],
-          "message": "antigravity cannot express option \"appendSystemPrompt\" (and polite); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"appendSystemPrompt\" (and polite); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "access-read": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
-          ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
-        }
+        "argv": [
+          "agy",
+          "--conversation",
+          "0199a4c5-1111-2222-3333-444455556666",
+          "--print",
+          "hi",
+          "--output-format",
+          "stream-json",
+          "--settings",
+          "{\"permissions\":{\"deny\":[\"write_file(*)\",\"command(*)\",\"mcp(*)\",\"execute_url(*)\"]}}"
+        ]
       },
       "access-write": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
-          ],
-          "message": "antigravity cannot express option \"access\" (write); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
-        }
+        "argv": [
+          "agy",
+          "--conversation",
+          "0199a4c5-1111-2222-3333-444455556666",
+          "--print",
+          "hi",
+          "--output-format",
+          "stream-json"
+        ]
       },
       "access-read-no-tools": {
         "refusal": {
@@ -7549,9 +7566,10 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
-          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"discovery\" (tools); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "tools-include": {
@@ -9720,7 +9738,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -9728,7 +9747,7 @@
               "spelling": "--provider"
             }
           ],
-          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"provider\" (zai); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "context-window": {
@@ -9739,7 +9758,8 @@
           "supported": [
             "agent",
             "effort",
-            "sandbox"
+            "sandbox",
+            "access"
           ],
           "supportedBy": [
             {
@@ -9751,7 +9771,7 @@
               "spelling": "-c"
             }
           ],
-          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "message": "antigravity cannot express option \"contextWindow\" (100000); supported: agent, effort, sandbox, access - drop the option or route this work to a harness that supports it"
         }
       },
       "resume": {
@@ -14676,42 +14696,243 @@
         }
       },
       "access-read": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
+        "resolved": {
+          "options": {
+            "access": "read",
+            "effort": "medium",
+            "sandbox": "workspace-write"
+          },
+          "provenance": [
+            {
+              "key": "effort",
+              "value": "medium",
+              "tier": "profile"
+            },
+            {
+              "key": "sandbox",
+              "value": "workspace-write",
+              "tier": "profile"
+            },
+            {
+              "key": "contextWindow",
+              "value": 272000,
+              "tier": "harness"
+            },
+            {
+              "key": "discovery",
+              "value": {
+                "tools": true,
+                "instructionFiles": true,
+                "extensions": true,
+                "skills": true
+              },
+              "tier": "profile"
+            },
+            {
+              "key": "autonomy",
+              "value": false,
+              "tier": "profile"
+            },
+            {
+              "key": "write",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "shell",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "value": false,
+              "tier": "harness"
+            },
+            {
+              "key": "tools",
+              "value": "all-known",
+              "tier": "harness"
+            },
+            {
+              "key": "access",
+              "value": "read",
+              "tier": "arg"
+            }
           ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "unrenderable": [
+            {
+              "key": "contextWindow",
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "tier": "profile"
+            },
+            {
+              "key": "tools",
+              "tier": "profile"
+            }
+          ]
         }
       },
       "access-read-explicit-sandbox": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
+        "resolved": {
+          "options": {
+            "access": "read",
+            "sandbox": "read-only",
+            "effort": "medium"
+          },
+          "provenance": [
+            {
+              "key": "effort",
+              "value": "medium",
+              "tier": "profile"
+            },
+            {
+              "key": "sandbox",
+              "value": "read-only",
+              "tier": "arg"
+            },
+            {
+              "key": "contextWindow",
+              "value": 272000,
+              "tier": "harness"
+            },
+            {
+              "key": "discovery",
+              "value": {
+                "tools": true,
+                "instructionFiles": true,
+                "extensions": true,
+                "skills": true
+              },
+              "tier": "profile"
+            },
+            {
+              "key": "autonomy",
+              "value": false,
+              "tier": "profile"
+            },
+            {
+              "key": "write",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "shell",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "value": false,
+              "tier": "harness"
+            },
+            {
+              "key": "tools",
+              "value": "all-known",
+              "tier": "harness"
+            },
+            {
+              "key": "access",
+              "value": "read",
+              "tier": "arg"
+            }
           ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "unrenderable": [
+            {
+              "key": "contextWindow",
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "tier": "profile"
+            },
+            {
+              "key": "tools",
+              "tier": "profile"
+            }
+          ]
         }
       },
       "access-read-config-sandbox": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
+        "resolved": {
+          "options": {
+            "access": "read",
+            "effort": "medium",
+            "sandbox": "read-only"
+          },
+          "provenance": [
+            {
+              "key": "effort",
+              "value": "medium",
+              "tier": "profile"
+            },
+            {
+              "key": "sandbox",
+              "value": "read-only",
+              "tier": "user-config"
+            },
+            {
+              "key": "contextWindow",
+              "value": 272000,
+              "tier": "harness"
+            },
+            {
+              "key": "discovery",
+              "value": {
+                "tools": true,
+                "instructionFiles": true,
+                "extensions": true,
+                "skills": true
+              },
+              "tier": "profile"
+            },
+            {
+              "key": "autonomy",
+              "value": false,
+              "tier": "profile"
+            },
+            {
+              "key": "write",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "shell",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "value": false,
+              "tier": "harness"
+            },
+            {
+              "key": "tools",
+              "value": "all-known",
+              "tier": "harness"
+            },
+            {
+              "key": "access",
+              "value": "read",
+              "tier": "arg"
+            }
           ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "unrenderable": [
+            {
+              "key": "contextWindow",
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "tier": "profile"
+            },
+            {
+              "key": "tools",
+              "tier": "profile"
+            }
+          ]
         }
       },
       "access-and-tools": {
@@ -14726,16 +14947,83 @@
         }
       },
       "access-from-project": {
-        "refusal": {
-          "issue": "unsupported-option",
-          "harness": "antigravity",
-          "option": "access",
-          "supported": [
-            "agent",
-            "effort",
-            "sandbox"
+        "resolved": {
+          "options": {
+            "effort": "medium",
+            "sandbox": "workspace-write",
+            "access": "read"
+          },
+          "provenance": [
+            {
+              "key": "effort",
+              "value": "medium",
+              "tier": "profile"
+            },
+            {
+              "key": "sandbox",
+              "value": "workspace-write",
+              "tier": "profile"
+            },
+            {
+              "key": "contextWindow",
+              "value": 272000,
+              "tier": "harness"
+            },
+            {
+              "key": "discovery",
+              "value": {
+                "tools": true,
+                "instructionFiles": true,
+                "extensions": true,
+                "skills": true
+              },
+              "tier": "profile"
+            },
+            {
+              "key": "autonomy",
+              "value": false,
+              "tier": "profile"
+            },
+            {
+              "key": "write",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "shell",
+              "value": true,
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "value": false,
+              "tier": "harness"
+            },
+            {
+              "key": "tools",
+              "value": "all-known",
+              "tier": "harness"
+            },
+            {
+              "key": "access",
+              "value": "read",
+              "tier": "project-config"
+            }
           ],
-          "message": "antigravity cannot express option \"access\" (read); supported: agent, effort, sandbox - drop the option or route this work to a harness that supports it"
+          "unrenderable": [
+            {
+              "key": "contextWindow",
+              "tier": "profile"
+            },
+            {
+              "key": "memory",
+              "tier": "profile"
+            },
+            {
+              "key": "tools",
+              "tier": "profile"
+            }
+          ]
         }
       },
       "access-invalid": {

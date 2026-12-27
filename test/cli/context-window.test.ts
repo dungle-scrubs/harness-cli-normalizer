@@ -9,6 +9,7 @@ import { piCli } from "../../src/knowledge/pi.js";
 
 const deps: PlanDeps = {
   listKnownSkills: () => [],
+  readNativeFiles: (_cwd, paths) => paths.map(() => ({ kind: "absent" as const })),
   loadProjectConfig: () => null,
   loadUserConfig: () => ({ config: {} }),
   readPrompt: async () => ({ prompt: "hi", source: "positional" }),

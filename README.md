@@ -126,6 +126,12 @@ own domain controls. Keeping the filesystem sandbox does not promise network con
 Autonomy alone does not request this sandbox. See the
 [access mappings and native limits](docs/reference.md#access-presets).
 
+On Antigravity, `--access read` passes agy a `--settings` deny list for file writes, shell
+commands, MCP tools and browser navigation; reads stay at agy's defaults. agy replaces the
+permission rules in its own `settings.json` with that list for the run and keeps only the
+last `--settings`, so hcn refuses with exit 2 while that file holds permission rules, and
+beside a native `--settings` after `--`.
+
 On Cursor, `--access read` selects the SDK's read-only toolset
 (`read`, `grep`, `glob`, `ls`, `webFetch`, `webSearch`, with `task` and `mcp` disallowed).
 That is tool selection, not a filesystem or network sandbox. **Cursor write access is

@@ -499,6 +499,20 @@ export type TurnOptionSpec =
       readonly claims?: TurnOptionKey;
       /** Map #300: extension-registered access, if a harness ever gates it. */
       readonly probe?: OptionProbe;
+      /** A preset whose inline settings replace the harness's own permission
+       *  rules for the run (antigravity: `--settings` replaces the `permissions`
+       *  of `settings.json`, and the harness keeps only the last `--settings`).
+       *  A rendered preset refuses while that file declares any rule, and
+       *  when the native tail carries `flag`, so neither the caller's rules nor
+       *  the preset's can drop silently. */
+      readonly replacesNativeRules?: {
+        /** The settings file, as path segments under the home directory. */
+        readonly file: readonly string[];
+        /** The top-level key whose rules the preset replaces. */
+        readonly key: string;
+        /** The flag the preset renders, kept last-wins by the harness. */
+        readonly flag: string;
+      };
     }
   /** Ladder comes from vocabulary.efforts / effortsByModel, not from here. */
   | (PositionedSpecBase & { readonly kind: "effort" })

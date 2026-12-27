@@ -19,6 +19,7 @@ const deps: PlanDeps = {
   loadUserConfig: () => null,
   loadProjectConfig: () => null,
   listKnownSkills: () => [],
+  readNativeFiles: (_cwd, paths) => paths.map(() => ({ kind: "absent" as const })),
   resolveSkillNames: (names) => [...names],
   readPrompt: async (args) => ({
     prompt: args.promptFlag ?? args.positionalPrompt ?? "",

@@ -59,7 +59,7 @@ Usage: `hcn run <harness> [prompt] [options]`. Each flag sets one turn option.
 | `--system-prompt <text>` | `systemPrompt` | Replace built-in system prompt (claude, pi; codex uses -c instructions; muse refuses). Claude, Pi and Codex sessions accept this flag. Other sessions refuse exit 2 |
 | `--append-system-prompt <text>` | `appendSystemPrompt` | Append to built-in prompt (claude, pi only). Claude and Pi sessions accept this flag. Other sessions refuse exit 2 |
 | `--extension <path>` | `extensions` | Load this extension file for the turn (pi only; absolute path to a regular file; repeatable; loads even with `--no-extensions`; allowed beside `--native-settings-fingerprint`) |
-| `--access <read\|write>` | `access` | Native permission preset. Claude write selects `acceptEdits` plus strict sandbox settings; Cursor write is unconfined. See [Access presets](#access-presets) for mappings and limits. Antigravity refuses. Mutually exclusive with `--tools` or `--exclude-tools`, and with `--sandbox` on Codex. No default. |
+| `--access <read\|write>` | `access` | Native permission preset. Claude write selects `acceptEdits` plus strict sandbox settings; Cursor write is unconfined. See [Access presets](#access-presets) for mappings and limits. Mutually exclusive with `--tools` or `--exclude-tools`, and with `--sandbox` on Codex. No default. |
 | `--json` | output mode | NDJSON `HarnessEvent` to stdout |
 
 Claude prompts larger than 65,536 UTF-8 bytes use native print-mode stdin,
@@ -289,7 +289,28 @@ Rendering per harness:
 | codex | `--sandbox read-only` | `--sandbox workspace-write` |
 | muse | `--disable-write --disable-shell` | nothing |
 | cursor | SDK `tools: read, grep, glob, ls, webFetch, webSearch` + `disallowedTools: task, mcp` (bare runs and sessions set no restriction - the SDK's native defaults) | SDK native toolset, sandbox explicitly off (unconfined commands) |
+| antigravity | `--settings '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)"]}}'` (refuses while `~/.gemini/antigravity-cli/settings.json` holds permission rules or cannot be read, and beside a native `--settings` after `--`) | nothing |
 | opencode | - (refuses; no access preset on its command line) | nothing |
+
+On antigravity, the read preset is the native permission engine's deny list for the
+run: file writes and edits, shell commands, MCP tools and browser navigation deny, while
+file reads and URL reads keep their native defaults. Deny outranks agy's ask and allow
+rules and its execution mode, and holds under `--autonomy`. Two native rules shape it.
+agy replaces the `permissions` of `~/.gemini/antigravity-cli/settings.json` with the
+`--settings` value for the run, so the preset refuses with exit 2 while that file declares
+any permission rule, or cannot be read as JSON, rather than drop your own rules. hcn
+reads that file under the `HOME` agy runs with, so `--env HOME=...` moves the check
+with it (a relative `HOME` resolves from the child's `--cwd`). agy also keeps only the last `--settings` on its command line, so the preset
+refuses beside a native `--settings` after `--`, in either Go flag spelling (`-settings`
+or `--settings`, with or without `=`). `--sandbox` stays the separate terminal boundary.
+Antigravity sessions refuse `--access`, as they refuse every permission option.
+
+The settings-file check guards against silently dropping your own rules under an ordinary
+configuration; it is not a boundary against a caller who works around it. hcn reads the
+file once, as a regular file, from the child's cwd before agy starts. It does not cover a
+change between that read and agy's start (a `--cwd` symlink switched, hcn's own directory
+renamed), or a `HOME` under `/proc/<pid>` that names hcn's own process. In those cases
+agy may replace your rules for the run; the deny list itself still applies.
 
 On claude, the read preset denies every MCP tool (`mcp__*`). A deny rule wins over
 allow rules, so the denial also overrides native MCP pre-approvals from settings.

@@ -139,7 +139,11 @@ Options:
                             --disallowedTools mcp__* deny, pi via
                             --tools, codex via --sandbox read-only, muse via
                             --disable-write --disable-shell, cursor via its
-                            SDK read toolset; antigravity refuses);
+                            SDK read toolset, antigravity via a --settings
+                            deny list for writes, shell, MCP and browser
+                            navigation, refused while agy's settings.json
+                            holds permission rules or beside a native
+                            --settings after --);
                             write = claude --permission-mode acceptEdits
                             plus strict native sandbox (auto-approves
                             sandboxed Bash; no unsandboxed retry;
@@ -243,7 +247,7 @@ Defaults with no flags:
   SDK toolset unconfined
   (sandbox off), --sandbox workspace-write on codex, and --permission-mode
   acceptEdits plus strict sandbox settings on claude; no extra flags on
-  pi or muse; antigravity refuses --access. The profile's sandbox
+  pi or muse; antigravity write adds nothing. The profile's sandbox
   setting is separate from access. toolMap is config-only (no flag) - canonical -> native
   mapping per harness. A bare pi run renders no --tools list. A list
   replaces built-in and extension declarations; registered MCP tools can
