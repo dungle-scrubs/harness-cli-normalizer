@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 
 /**
  * planTurn: the one owner of the parse-refuse-resolve-build protocol
@@ -84,9 +84,9 @@ export interface PlanDeps {
   readonly loadUserConfig: () => { readonly config: ConfigTier } | null;
   readonly loadProjectConfig: () => { readonly config: ConfigTier } | null;
   readonly listKnownSkills: () => readonly string[];
-  /** Read a harness settings file by its path segments under the child's
-   * home directory, for an access preset that replaces its rules. */
-  readonly readHomeFile: (home: string, segments: readonly string[]) => NativeRulesFile;
+  /** Read a harness settings file, for an access preset that replaces its
+   * rules. The path comes from childHomeFilePaths. */
+  readonly readNativeFile: (path: string) => NativeRulesFile;
   readonly resolveSkillNames: (names: readonly string[], harness: HarnessName) => string[];
   readonly readPrompt: (args: {
     positionalPrompt?: string;
@@ -95,15 +95,32 @@ export interface PlanDeps {
   }) => Promise<{ prompt: string; source: string }>;
 }
 
+/** Every path a child may open for a file under its HOME. A relative path
+ * opens from the child's cwd, and the kernel follows symlinks before `..`,
+ * while a lexical join (Go's filepath.Join, Node's path.join) collapses `..`
+ * first; the two disagree when the cwd or HOME crosses a symlink. Both
+ * spellings go to the kernel unnormalized beyond that, so whichever the
+ * harness opens is among them. */
+export const childHomeFilePaths = (
+  cwd: string,
+  home: string,
+  segments: readonly string[],
+): string[] => {
+  const within = (path: string) => (isAbsolute(path) ? path : `${cwd}${sep}${path}`);
+  const lexical = within(join(home, ...segments));
+  const physical = within([home, ...segments].join(sep));
+  return lexical === physical ? [lexical] : [lexical, physical];
+};
+
 export const defaultPlanDeps: PlanDeps = {
   inspectNativeSettings: nodeNativeSettingsInspector,
   probeExtensionOption: (h, probe, opts) => probeExtensionOption(h, probe, opts, nodeRunnerDeps()),
   loadUserConfig,
   loadProjectConfig,
   listKnownSkills,
-  readHomeFile: (home, segments) => {
+  readNativeFile: (path) => {
     try {
-      return { kind: "text", text: readFileSync(join(home, ...segments), "utf8") };
+      return { kind: "text", text: readFileSync(path, "utf8") };
     } catch (err) {
       return (err as NodeJS.ErrnoException).code === "ENOENT"
         ? { kind: "absent" }
@@ -541,12 +558,10 @@ export const planTurn = async (
           options.resume === undefined && options.resumeLast !== true ? "launch" : "resume",
         ),
       );
-      // A relative HOME resolves from the child's working directory.
-      const home = resolve(
-        options.cwd ?? process.cwd(),
-        childEnv.HOME ?? childEnv.USERPROFILE ?? homedir(),
-      );
-      assertNativeRulesKept(h, options.access, deps.readHomeFile(home, replaced.file));
+      const home = childEnv.HOME || childEnv.USERPROFILE || homedir();
+      for (const path of childHomeFilePaths(options.cwd ?? process.cwd(), home, replaced.file)) {
+        assertNativeRulesKept(h, options.access, deps.readNativeFile(path));
+      }
     }
     if (options.nativeApprovals)
       argv = nativeApprovalPlan(h, options, deps.inspectNativeSettings).argv;

@@ -44,7 +44,7 @@ test("changed native settings refuse at the final runner boundary before any spa
       loadUserConfig: () => null,
       loadProjectConfig: () => null,
       listKnownSkills: () => [],
-      readHomeFile: () => ({ kind: "absent" }),
+      readNativeFile: () => ({ kind: "absent" }),
       resolveSkillNames: () => [],
       readPrompt: async () => ({ prompt: "EXACT_INPUT", source: "prompt-flag" }),
     },
