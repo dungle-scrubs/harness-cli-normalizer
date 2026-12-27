@@ -209,18 +209,25 @@ export const resolveEffortSlug = (
   });
 };
 
-/** Validate an effort against the ladder that applies to the pick: the
- * model's own ladder where the harness constrains per model (codex), else
- * the harness-wide ladder. */
+/** The ladder a model declares for itself, or undefined when it uses the harness ladder. */
+export const modelEffortLadder = (
+  h: HarnessDescriptor,
+  model: string,
+): readonly string[] | undefined => {
+  const byModel = h.vocabulary.effortsByModel ?? {};
+  const { id } = resolveModel(h, model);
+  return Object.hasOwn(byModel, id) ? byModel[id] : undefined;
+};
+
+/** The effort ladder that applies to the pick: the model's own ladder where
+ * the harness constrains per model (codex generations, antigravity slugs
+ * that name their effort), else the harness-wide ladder. */
+export const effortLadder = (h: HarnessDescriptor, model?: string): readonly string[] =>
+  (model === undefined ? undefined : modelEffortLadder(h, model)) ?? h.vocabulary.efforts;
+
+/** Validate an effort against the ladder that applies to the pick. */
 export const validateEffort = (h: HarnessDescriptor, effort: string, model?: string): Validated => {
-  let ladder = h.vocabulary.efforts;
-  if (model !== undefined && h.vocabulary.effortsByModel !== undefined) {
-    const { id } = resolveModel(h, model);
-    const perModel = Object.hasOwn(h.vocabulary.effortsByModel, id)
-      ? h.vocabulary.effortsByModel[id]
-      : undefined;
-    if (perModel !== undefined) ladder = perModel;
-  }
+  const ladder = effortLadder(h, model);
   if (ladder.includes(effort)) return { ok: true, id: effort };
   return {
     ok: false,

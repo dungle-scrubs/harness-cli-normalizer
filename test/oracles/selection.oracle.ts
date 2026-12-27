@@ -1,7 +1,8 @@
 /**
  * This oracle checks the model and effort a caller gets from hcn inspect
- * --argv at exit. It covers resolveModel, validateModel and validateEffort
- * in both one-shot and persistent command planning.
+ * --argv at exit. It covers resolveModel, validateModel and validateEffort,
+ * and the built-in profile's effort default, in both one-shot and persistent
+ * command planning.
  *
  *   hcn inspect claude --argv --prompt x --model opus
  *     // → --model claude-opus-5-5
@@ -9,6 +10,10 @@
  *     // → -c model="gpt-5.5" -c model_reasoning_effort="high"
  *   hcn inspect codex --argv --prompt x --model gpt-5.5 --effort max --json
  *     // → exit 2, unknown-effort with low, medium, high, xhigh
+ *   hcn inspect antigravity --argv --prompt x --model gemini-4-neon-high
+ *     // → --model gemini-4-neon-high with no --effort other than high
+ *   hcn inspect antigravity --argv --prompt x --model gemini-4-neon-high --effort low --json
+ *     // → exit 2, unknown-effort with high
  *
  * A known effort can still be wrong for a model. For every listed Claude
  * alias and effort, the alias and full ID select the same model and effort
@@ -16,6 +21,19 @@
  * For every listed Codex model and effort, render that pair if supported,
  * else refuse with unknown-effort and that model's allowed list
  * (docs/reference.md, Turn flags and src/knowledge/codex.ts, effortsByModel).
+ *
+ * An Antigravity slug can name its own effort: agy refuses
+ * `--model gemini-4-neon-high --effort medium` as a conflict, and hcn's
+ * built-in profile supplies `effort: medium` to every bare run, so the
+ * obvious resolution sends exactly that pair. The slug's effort is its last
+ * dash-separated word when that word is one agy's `--effort` accepts (agy
+ * 1.6.4 `--help`: none, low, medium, high, xhigh, max). Decision by Kevin
+ * Frilot (GitHub dungle-scrubs), 2026-12-27: for every listed Antigravity
+ * slug that names an effort, a run without --effort uses the slug's effort
+ * (the profile default steps aside), a matching --effort runs, and a
+ * different --effort exits 2 before spawning. "Uses the slug's effort"
+ * allows either no --effort token or the matching one; the check accepts
+ * both and nothing else.
  *
  * The histories take the catalog as input. The model looks up membership
  * independently of the CLI's selector and rendering functions. The check
@@ -25,6 +43,7 @@
  * user settings, dynamic model registries, and mid-session changes.
  */
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { argvOf, preview, type Reply } from "./preview-driver.js";
@@ -58,7 +77,7 @@ const pairs = modes.flatMap((mode) =>
   ),
 );
 
-function request(harness: "claude" | "codex", pick: Pick) {
+function request(harness: "claude" | "codex" | "antigravity", pick: Pick) {
   return preview({
     harness,
     args: [
@@ -155,6 +174,8 @@ oracleProperty<(typeof pairs)[number], ReturnType<typeof predict>>({
   id: "codex-effort-selection",
   owns: [
     "src/interpretation/vocabulary.ts#validateEffort",
+    "src/interpretation/vocabulary.ts#effortLadder",
+    "src/interpretation/vocabulary.ts#modelEffortLadder",
     "src/interpretation/vocabulary.ts#validateModel",
   ],
   law: {
@@ -183,6 +204,130 @@ oracleProperty<(typeof pairs)[number], ReturnType<typeof predict>>({
           value: {
             status: 0,
             lines: [["codex", "exec", "--model", "gpt-5.5", "-c", 'model_reasoning_effort="max"']],
+          },
+        },
+      ],
+    },
+  ],
+});
+
+// agy 1.6.4 `--help`, --effort: the words a slug's last segment can name.
+const agyEffortWords = ["none", "low", "medium", "high", "xhigh", "max"] as const;
+const slugEffort = (model: string): string | undefined => {
+  const last = model.slice(model.lastIndexOf("-") + 1);
+  return (agyEffortWords as readonly string[]).includes(last) ? last : undefined;
+};
+const slugPicks = modes.flatMap((mode) =>
+  antigravityCli.vocabulary.models.flatMap((model) => {
+    const named = slugEffort(model);
+    return named === undefined
+      ? []
+      : [null, ...agyEffortWords].map((effort) => ({ mode, model, effort, named }));
+  }),
+);
+type SlugPick = (typeof slugPicks)[number];
+
+// Every --effort value the argv carries, so a default run that leaks the
+// profile's medium shows as ["medium"] rather than disappearing.
+function slugSelection(result: Reply) {
+  const argv = argvOf(result);
+  if (!argv) {
+    const first = result.lines[0] as { issue?: string; supported?: string[] } | undefined;
+    return { status: result.status, issue: first?.issue, supported: first?.supported };
+  }
+  // Both spellings agy parses: `--flag value` and `--flag=value`.
+  const values = (flag: string) =>
+    argv.flatMap((arg, i) =>
+      arg === flag ? [argv[i + 1]] : arg.startsWith(`${flag}=`) ? [arg.slice(flag.length + 1)] : [],
+    );
+  return { status: 0, model: values("--model"), effort: values("--effort") };
+}
+
+// The allowed set: a default run may render the slug's effort or none; an
+// explicit matching effort renders once; any other word refuses with the
+// slug's effort as the only supported value.
+function predictSlug({ model, effort, named }: SlugPick) {
+  if (effort !== null && effort !== named)
+    return [{ status: 2, issue: "unknown-effort", supported: [named] }];
+  if (effort === named) return [{ status: 0, model: [model], effort: [named] }];
+  return [
+    { status: 0, model: [model], effort: [] },
+    { status: 0, model: [model], effort: [named] },
+  ];
+}
+
+oracleProperty<SlugPick, ReturnType<typeof predictSlug>>({
+  id: "antigravity-slug-effort-selection",
+  owns: [
+    "src/interpretation/vocabulary.ts#validateEffort",
+    "src/interpretation/vocabulary.ts#effortLadder",
+    "src/interpretation/vocabulary.ts#modelEffortLadder",
+  ],
+  law: {
+    statement:
+      "For every listed Antigravity slug that names an effort, a run without --effort uses the slug's effort, a matching --effort runs, and a different --effort exits 2 before spawning.",
+    authority:
+      "Decision by Kevin Frilot (GitHub dungle-scrubs), 2026-12-27: the profile default steps aside, a matching effort runs, a conflicting explicit effort refuses before spawning. agy 1.6.4 refuses a slug and --effort that disagree.",
+    limits:
+      "Listed slugs whose last word is an agy effort word, crossed with omitted and every agy effort word, in turn and session previews under an empty user config. Slugs without an effort word, config-tier efforts and resume are outside it. No live catalog verification.",
+  },
+  histories: {
+    enumerated: slugPicks,
+    states: [...modes, "default", "matching", "conflicting"],
+  },
+  label: (p) => label(p),
+  reached: (p) => [
+    p.mode,
+    p.effort === null ? "default" : p.effort === p.named ? "matching" : "conflicting",
+  ],
+  model: predictSlug,
+  driver: async (p, observe) => observe("preview", await request("antigravity", p)),
+  check: (_p, trace, allowed) => {
+    const got = slugSelection(trace[0]?.value as Reply);
+    const same = allowed.find(
+      (member) => differs("preview", "slug effort", got, member) === undefined,
+    );
+    return same !== undefined ? pass : (differs("preview", "slug effort", got, allowed[0]) ?? pass);
+  },
+  calibrations: [
+    {
+      name: "profile medium leaks onto a high slug",
+      law: "slug effort",
+      history: { enumerated: "headless-turn gemini-4-neon-high default" },
+      corrupt: () => [
+        {
+          checkpoint: "preview",
+          value: {
+            status: 0,
+            lines: [["agy", "--print", "x", "--model", "gemini-4-neon-high", "--effort", "medium"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "profile medium leaks onto a high slug in equals form",
+      law: "slug effort",
+      history: { enumerated: "headless-turn gemini-4-neon-high default" },
+      corrupt: () => [
+        {
+          checkpoint: "preview",
+          value: {
+            status: 0,
+            lines: [["agy", "--print", "x", "--model", "gemini-4-neon-high", "--effort=medium"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "conflicting explicit effort reaches agy",
+      law: "slug effort",
+      history: { enumerated: "headless-turn gemini-4-neon-high low" },
+      corrupt: () => [
+        {
+          checkpoint: "preview",
+          value: {
+            status: 0,
+            lines: [["agy", "--print", "x", "--model", "gemini-4-neon-high", "--effort", "low"]],
           },
         },
       ],

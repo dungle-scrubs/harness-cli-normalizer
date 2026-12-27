@@ -36,7 +36,7 @@ import { ArgvRefusalError } from "./refusal.js";
 import { supportedBy } from "./support.js";
 import { renderToolSelection } from "./tool-selection.js";
 import { canonicalTable, hasCounterpart, READ_PRESET } from "./tool-vocabulary.js";
-import { CLEAN_SELECTOR, resolveModel, validateAccess, validateEffort } from "./vocabulary.js";
+import { CLEAN_SELECTOR, effortLadder, validateAccess, validateEffort } from "./vocabulary.js";
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -357,20 +357,12 @@ export const renderTurnOptions = (
           (opts as unknown as Record<string, unknown>).model as string | undefined,
         );
         if (!validated.ok) {
-          let ladder = h.vocabulary.efforts;
           const model = (opts as unknown as Record<string, unknown>).model as string | undefined;
-          if (model !== undefined && h.vocabulary.effortsByModel !== undefined) {
-            const { id } = resolveModel(h, model);
-            const perModel = Object.hasOwn(h.vocabulary.effortsByModel, id)
-              ? h.vocabulary.effortsByModel[id]
-              : undefined;
-            if (perModel !== undefined) ladder = perModel;
-          }
           throw new ArgvRefusalError({
             issue: "unknown-effort",
             harness: h.name,
             option: key,
-            supported: [...ladder],
+            supported: [...effortLadder(h, model)],
             detail: raw,
           });
         }
