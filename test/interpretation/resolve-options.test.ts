@@ -10,10 +10,12 @@ import {
   FloorExceededError,
   resolveEffectiveOptions,
 } from "../../src/interpretation/resolve-options.js";
+import { antigravityCli } from "../../src/knowledge/antigravity.js";
 import { claudeCode } from "../../src/knowledge/claude-code.js";
 import { codexCli } from "../../src/knowledge/codex.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 import { museCode } from "../../src/knowledge/muse.js";
+import { opencodeCli } from "../../src/knowledge/opencode.js";
 import { parseOverrides } from "../../src/knowledge/overrides.js";
 import { piCli } from "../../src/knowledge/pi.js";
 import { DEFAULT_TURN_PROFILE } from "../../src/knowledge/profile.js";
@@ -72,6 +74,38 @@ describe("profile floor", () => {
       value: { tools: true, instructionFiles: true, extensions: true, skills: true },
       tier: "profile",
     });
+  });
+});
+
+describe("profile effort and a model's own ladder", () => {
+  it("steps aside on an antigravity slug whose ladder lacks medium", () => {
+    const r = resolveEffectiveOptions(
+      antigravityCli,
+      { ...base, model: "gemini-4-neon-high" },
+      undefined,
+    );
+    expect(r.options.effort).toBeUndefined();
+    expect(r.provenance).toContainEqual({
+      key: "effort",
+      value: "none (off the gemini-4-neon-high effort ladder)",
+      tier: "harness",
+    });
+  });
+
+  it("keeps the divergence report on a harness without per-model ladders", () => {
+    const r = resolveEffectiveOptions(
+      opencodeCli,
+      { ...base, model: "opencode/example" },
+      undefined,
+    );
+    expect(r.options.effort).toBeUndefined();
+    expect(r.unrenderable).toContainEqual({ key: "effort", tier: "profile" });
+    expect(r.provenance).toContainEqual({ key: "effort", value: "medium", tier: "harness" });
+  });
+
+  it("keeps medium on a listed model whose ladder holds it", () => {
+    const r = resolveEffectiveOptions(codexCli, { ...base, model: "gpt-5.5" }, undefined);
+    expect(r.options.effort).toBe("medium");
   });
 });
 

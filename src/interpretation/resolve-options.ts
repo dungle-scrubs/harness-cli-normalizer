@@ -20,7 +20,7 @@ import type { QuestionMode } from "./question.js";
 import { ArgvRefusalError } from "./refusal.js";
 import type { ToolMapConfig } from "./tool-vocabulary.js";
 import { allCanonicalNames, mergeToolMaps, validateCanonicalList } from "./tool-vocabulary.js";
-import { validateAccess, validateEffort } from "./vocabulary.js";
+import { modelEffortLadder, validateAccess } from "./vocabulary.js";
 
 export type ProvenanceTier = "arg" | "project-config" | "user-config" | "profile" | "harness";
 
@@ -373,7 +373,8 @@ export const resolveEffectiveOptions = (
     // and arg efforts still validate, and refuse, against the same ladder.
     if (key === "effort" && tier === undefined) {
       const model = effectiveArgs.model ?? config.model;
-      if (model !== undefined && !validateEffort(h, String(value), model).ok) {
+      const own = model === undefined ? undefined : modelEffortLadder(h, model);
+      if (own !== undefined && !own.includes(String(value))) {
         provenance.push({ key, value: `none (off the ${model} effort ladder)`, tier: "harness" });
         continue;
       }

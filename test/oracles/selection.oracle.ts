@@ -174,6 +174,8 @@ oracleProperty<(typeof pairs)[number], ReturnType<typeof predict>>({
   id: "codex-effort-selection",
   owns: [
     "src/interpretation/vocabulary.ts#validateEffort",
+    "src/interpretation/vocabulary.ts#effortLadder",
+    "src/interpretation/vocabulary.ts#modelEffortLadder",
     "src/interpretation/vocabulary.ts#validateModel",
   ],
   law: {
@@ -233,7 +235,11 @@ function slugSelection(result: Reply) {
     const first = result.lines[0] as { issue?: string; supported?: string[] } | undefined;
     return { status: result.status, issue: first?.issue, supported: first?.supported };
   }
-  const values = (flag: string) => argv.flatMap((arg, i) => (arg === flag ? [argv[i + 1]] : []));
+  // Both spellings agy parses: `--flag value` and `--flag=value`.
+  const values = (flag: string) =>
+    argv.flatMap((arg, i) =>
+      arg === flag ? [argv[i + 1]] : arg.startsWith(`${flag}=`) ? [arg.slice(flag.length + 1)] : [],
+    );
   return { status: 0, model: values("--model"), effort: values("--effort") };
 }
 
@@ -252,7 +258,11 @@ function predictSlug({ model, effort, named }: SlugPick) {
 
 oracleProperty<SlugPick, ReturnType<typeof predictSlug>>({
   id: "antigravity-slug-effort-selection",
-  owns: ["src/interpretation/vocabulary.ts#validateEffort"],
+  owns: [
+    "src/interpretation/vocabulary.ts#validateEffort",
+    "src/interpretation/vocabulary.ts#effortLadder",
+    "src/interpretation/vocabulary.ts#modelEffortLadder",
+  ],
   law: {
     statement:
       "For every listed Antigravity slug that names an effort, a run without --effort uses the slug's effort, a matching --effort runs, and a different --effort exits 2 before spawning.",
@@ -290,6 +300,20 @@ oracleProperty<SlugPick, ReturnType<typeof predictSlug>>({
           value: {
             status: 0,
             lines: [["agy", "--print", "x", "--model", "gemini-4-neon-high", "--effort", "medium"]],
+          },
+        },
+      ],
+    },
+    {
+      name: "profile medium leaks onto a high slug in equals form",
+      law: "slug effort",
+      history: { enumerated: "headless-turn gemini-4-neon-high default" },
+      corrupt: () => [
+        {
+          checkpoint: "preview",
+          value: {
+            status: 0,
+            lines: [["agy", "--print", "x", "--model", "gemini-4-neon-high", "--effort=medium"]],
           },
         },
       ],
