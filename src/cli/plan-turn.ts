@@ -108,11 +108,14 @@ export const childHomeFilePaths = (
 ): string[] => {
   // An empty cwd starts the child where hcn runs.
   const base = cwd === "" ? process.cwd() : cwd;
-  const within = (path: string) => (isAbsolute(path) ? path : `${base}${sep}${path}`);
+  const within = (path: string) =>
+    isAbsolute(path) ? path : base.endsWith(sep) ? `${base}${path}` : `${base}${sep}${path}`;
   const lexical = within(join(home, ...segments));
   // Trailing separators name the same directory; dropping them keeps one
-  // spelling per place.
-  const trimmed = home.length > 1 ? home.replace(/[\\/]+$/, "") : home;
+  // spelling per place. Only the platform's separator: on POSIX a trailing
+  // backslash is part of the name.
+  const trailing = sep === "/" ? /\/+$/ : /[\\/]+$/;
+  const trimmed = home.length > 1 ? home.replace(trailing, "") : home;
   const physical = within([trimmed, ...segments].join(sep));
   return lexical === physical ? [lexical] : [lexical, physical];
 };

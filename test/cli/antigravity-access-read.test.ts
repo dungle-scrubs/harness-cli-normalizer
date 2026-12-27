@@ -94,6 +94,12 @@ describe("antigravity --access read", () => {
       `/c/link/../h/${FILE.join("/")}`,
     ]);
     expect(childHomeFilePaths("/c", "/home/u/", FILE)).toEqual([join("/home/u", ...FILE)]);
+    expect(childHomeFilePaths("/", "rel", FILE)).toEqual([`/${join("rel", ...FILE)}`]);
+    // A trailing backslash is part of a POSIX name, so it stays on the
+    // spelling the kernel resolves.
+    expect(childHomeFilePaths("/c", "link/../h\\", FILE)).toContain(
+      `/c/link/../h\\/${FILE.join("/")}`,
+    );
     expect(childHomeFilePaths("", "rel", FILE)).toEqual([join(process.cwd(), "rel", ...FILE)]);
   });
 
