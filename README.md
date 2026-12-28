@@ -52,7 +52,7 @@ claude@2.1.358 (npm:@anthropic-ai/claude-code)
 codex@0.180.0 (npm:@openai/codex)
 pi@1.12.0 (npm:@earendil-works/pi-coding-agent)
 muse@1.5.5 (installed:muse)
-cursor@1.5.4 (npm:@cursor/sdk)
+cursor@1.7.0 (npm:@cursor/sdk)
 antigravity@1.6.4 (installed:agy)
 opencode@1.19.6 (npm:opencode-ai)
 ```

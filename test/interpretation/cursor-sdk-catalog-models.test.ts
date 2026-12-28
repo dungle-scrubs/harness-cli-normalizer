@@ -117,7 +117,7 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
         cases += 1;
       }
     }
-    expect(cases).toBe(76);
+    expect(cases).toBe(83);
   });
 
   test("an effort the catalog does not offer refuses before any spawn", () => {
@@ -137,6 +137,31 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
     expect(
       refusal(() => resolveEffortSlug(cursorCli, "claude-haiku-4-5", "low")).supported,
     ).toEqual([]);
+    // grok-4.5 stops at high; grok-4.6 reaches xhigh but not max.
+    expect(refusal(() => resolveEffortSlug(cursorCli, "grok-4.5", "xhigh")).supported).toEqual([
+      "low",
+      "medium",
+      "high",
+    ]);
+    expect(refusal(() => resolveEffortSlug(cursorCli, "grok-4.6", "max")).issue).toBe(
+      "unknown-effort",
+    );
+  });
+
+  test("the unprefixed grok ids and the CLI's cursor-prefixed slugs land on the same entry", () => {
+    for (const [id, effort] of [
+      ["grok-4.5", "high"],
+      ["grok-4.6", "xhigh"],
+    ] as const) {
+      const direct = resolveCursorSdkModel(catalog, resolveEffortSlug(cursorCli, id, effort));
+      const prefixed = resolveCursorSdkModel(
+        catalog,
+        resolveEffortSlug(cursorCli, `cursor-${id}`, effort),
+      );
+      expect(direct, id).toEqual(prefixed);
+      expect(direct.id, id).toBe(id);
+      expect(direct.params, id).toContainEqual(wireValue(id, effort));
+    }
   });
 
   test("a bare id runs at the catalog defaults: its own id, no effort pinned by hcn", () => {

@@ -37,7 +37,8 @@ export const CURSOR_SDK_HISTORICAL_MODEL_ALIASES: Readonly<Record<string, string
   "cursor-grok-4.6": "grok-4.6",
 });
 
-/** Catalog base ids no native CLI slug names, which only the SDK's
+/** Catalog base ids no native CLI slug names as written (the CLI spells
+ * grok-4.5 and grok-4.6 only with its `cursor-` prefix), which the SDK's
  * `Cursor.models.list()` offers, each with the hcn effort words its own
  * effort parameter lists (`effort`, `reasoning_effort` or `reasoning` -
  * the spelling varies by model; the SDK model mapper matches the value).
@@ -46,10 +47,13 @@ export const CURSOR_SDK_HISTORICAL_MODEL_ALIASES: Readonly<Record<string, string
  * only selector and an explicit effort refuses. Every other parameter
  * (`thinking`, `fast`, `context`) stays at the catalog default.
  *
- * Each id here answered live on 1.7.0 (2026-12-25) bare, at every effort
- * in its ladder, in a session and under `--access read`, with the model
- * and effort parameter read from the SDK's own run record
- * (test/fixtures/cursor-sdk-1.7.0/live-models.json). Catalog ids that did
+ * Each id here answered live on 1.7.0 bare, at every effort in its ladder,
+ * in a session and under `--access read`, with the model and effort
+ * parameter read from the SDK's own run record
+ * (test/fixtures/cursor-sdk-1.7.0/live-models.json, 2026-12-25, and
+ * live-models-2026-12-29.json for grok-4.5 and grok-4.6, which the native
+ * CLI named only with its `cursor-` prefix - the historical aliases above
+ * still map those). Catalog ids that did
  * not answer stay refused until a later run selects them; `composer-2`,
  * which Cursor reports retired, is in scripts/skipped-models.json. */
 const SDK_CATALOG_LADDERS: Readonly<Record<string, readonly string[]>> = {
@@ -73,6 +77,8 @@ const SDK_CATALOG_LADDERS: Readonly<Record<string, readonly string[]>> = {
   "gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max"],
   "gpt-6.1-terra": ["none", "low", "medium", "high", "xhigh", "max"],
   "gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max"],
+  "grok-4.5": ["low", "medium", "high"],
+  "grok-4.6": ["low", "medium", "high", "xhigh"],
 };
 
 /** The SDK-only roster in the vocabulary's own shape: an id with a ladder
@@ -96,11 +102,12 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   name: "cursor",
   transcript: CURSOR_TRANSCRIPT,
   bin: "agent",
-  verifiedAgainst: "1.5.4",
+  verifiedAgainst: "1.7.0",
   versionSource: { kind: "npm", package: "@cursor/sdk" },
-  // Headless SDK qualification: all seven scenarios and question escalation
-  // passed on 1.5.4 (2026-12-04; captures in test/fixtures/cursor-sdk-1.5.4,
-  // the 1.5.3, 1.4.2 and 1.0.38 directories kept as prior SDK anchors). The
+  // Headless SDK qualification: all seven scenarios, question escalation and
+  // the native-compaction ladder passed on 1.7.0 (2026-12-29; captures in
+  // test/fixtures/cursor-sdk-1.7.0, the 1.5.4, 1.5.3, 1.4.2 and 1.0.38
+  // directories kept as prior SDK anchors). The
   // native CLI grammar and historical transcript/model corpus below remain
   // facts captured on agent 2026.10.01-e373342.
   launch: {
@@ -774,7 +781,11 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
   // again on the SDK 1.5.4 backend with the same fifteen-turn ladder
   // (input tokens peaking at ~1.01M twice and ~730k twice, each time
   // dropping back to ~330k) plus cross-process LANTERN-1154 recall
-  // (test/fixtures/cursor-sdk-1.5.4).
+  // (test/fixtures/cursor-sdk-1.5.4), and
+  // again on the SDK 1.7.0 backend with the same fifteen-turn ladder
+  // (input tokens peaking at ~1.12M three times and ~816k once, dropping
+  // back to ~240k after the first peak and ~530k after the others) plus
+  // cross-process LANTERN-1229 recall (test/fixtures/cursor-sdk-1.7.0).
   // The stream itself
   // carries no compaction record - the print-mode emitter has no such code
   // path - so this is a curated fact, not a decoded signal. result.usage token
@@ -835,14 +846,14 @@ export const cursorCli: HarnessDescriptor = deepFreeze({
     session: true,
   },
   // The SDK question and suite snapshot are retained alongside its
-  // seven-scenario captures in test/fixtures/cursor-sdk-1.5.4.
+  // seven-scenario captures in test/fixtures/cursor-sdk-1.7.0.
   escalation: {
     supported: true,
     observedOn: {
       harness: "cursor",
       model: "grok-4.7-high",
-      version: "1.5.4",
-      date: "2026-12-04",
+      version: "1.7.0",
+      date: "2026-12-28",
     },
   },
   turnOptions: {

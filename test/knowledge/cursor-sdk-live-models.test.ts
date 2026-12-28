@@ -1,6 +1,6 @@
 /**
- * Live selection evidence for the SDK-only cursor ids (2026-12-25, SDK
- * 1.7.0): every id the descriptor lists answered as itself, bare, at each
+ * Live selection evidence for the SDK-only cursor ids (SDK 1.7.0; 2026-12-25,
+ * and 2026-12-29 for grok-4.5 and grok-4.6): every id the descriptor lists answered as itself, bare, at each
  * effort its catalog entry offers, in a session and under `--access read`.
  * The model and its effort parameter come from the SDK's own run record,
  * the blocked write from the workspace on disk - never from the reply.
@@ -28,12 +28,15 @@ interface LiveCase {
   workspaceFiles?: string[];
 }
 
-const live = JSON.parse(
-  readFileSync(
-    join(import.meta.dirname, "..", "fixtures", "cursor-sdk-1.7.0", "live-models.json"),
-    "utf8",
-  ),
-) as { cases: LiveCase[] };
+const liveCases = (name: string): LiveCase[] =>
+  (
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, "..", "fixtures", "cursor-sdk-1.7.0", name), "utf8"),
+    ) as { cases: LiveCase[] }
+  ).cases;
+const live = {
+  cases: [...liveCases("live-models.json"), ...liveCases("live-models-2026-12-29.json")],
+};
 const catalog = sdkCatalog();
 const EFFORT_PARAMETERS = new Set(["effort", "reasoning_effort", "reasoning"]);
 
@@ -83,7 +86,7 @@ describe("cursor SDK-only ids answered live on 1.7.0", () => {
         cases += 1;
       }
     }
-    expect(cases).toBe(76);
+    expect(cases).toBe(83);
   });
 
   test("--access read left the workspace unwritten on every listed id", () => {
