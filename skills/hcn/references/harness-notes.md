@@ -220,7 +220,9 @@ listed SDK base id and a bare family stem both run at the catalog's
 defaults instead of refusing. The accepted ids are a closed list: the native
 CLI slugs plus the SDK-only catalog ids that answered a live selection (such as
 `claude-opus-4-6`, `gpt-6-sol`, `claude-haiku-4-5`), each with the efforts its
-catalog entry offers. An id outside the list, or an effort its entry lacks
+catalog entry offers. `grok-4.5` and `grok-4.6` are listed under the catalog's
+own names as well as the CLI's `cursor-grok-4.5` and `cursor-grok-4.6`; both
+spellings select the same entry. An id outside the list, or an effort its entry lacks
 (`--model claude-opus-4-6 --effort xhigh`, any `--effort` on `claude-haiku-4-5`),
 refuses with exit 2 before the worker starts; `hcn inspect cursor --json`
 prints the list. Parameter spelling varies by model: grok-4.7 uses

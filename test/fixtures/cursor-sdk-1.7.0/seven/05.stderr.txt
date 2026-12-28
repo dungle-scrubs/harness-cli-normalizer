@@ -1,0 +1,2 @@
+hcn cursor-sdk worker: log: 17:36:32.068 INFO  LocalCursorRulesService load completed meta={durationMs: 28, ruleCount: <redacted: operator agent configuration (ruleCount), 1 chars>}
+hcn cursor-sdk worker: log: 17:36:32.178 INFO  AgentSkillsCursorRulesService load completed meta={durationMs: 137, ruleCount: <redacted: operator agent configuration (ruleCount), 3 chars>, skillCount: <redacted: operator agent configuration (skillCount), 3 chars>, servedFromCache: false}

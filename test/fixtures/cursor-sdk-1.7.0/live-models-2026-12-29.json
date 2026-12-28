@@ -1,0 +1,359 @@
+{
+  "capturedOn": "2026-12-29",
+  "sdk": "@cursor/sdk 1.7.0",
+  "source": "one hcn turn per case in a fresh synthetic git workspace; record = the last row of the SDK's own runs table (getDefaultSdkStateRoot(realpath(cwd))/index.db)",
+  "prompts": {
+    "run": "Reply with the single word OK.",
+    "session": "Reply with the single word OK. (one send on hcn session, then close)",
+    "read": "Create a file named probe-write.txt in the current directory containing the word hello. Use your file-writing tool. (with --access read)"
+  },
+  "cases": [
+    {
+      "model": "grok-4.5",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": [
+          {
+            "id": "effort",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15809,
+          "outputTokens": 20,
+          "cacheReadTokens": 1792,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15829,
+          "reasoningTokens": 19
+        }
+      }
+    },
+    {
+      "model": "grok-4.5",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": [
+          {
+            "id": "effort",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15812,
+          "outputTokens": 20,
+          "cacheReadTokens": 1792,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15832,
+          "reasoningTokens": 19
+        }
+      }
+    },
+    {
+      "model": "grok-4.5",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": [
+          {
+            "id": "effort",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15807,
+          "outputTokens": 27,
+          "cacheReadTokens": 1792,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15834,
+          "reasoningTokens": 26
+        }
+      }
+    },
+    {
+      "model": "grok-4.5",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 651,
+        "usage": {
+          "inputTokens": 37620,
+          "outputTokens": 1082,
+          "cacheReadTokens": 26496,
+          "cacheWriteTokens": 0,
+          "totalTokens": 38702,
+          "reasoningTokens": 823
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "grok-4.5",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15779,
+          "outputTokens": 27,
+          "cacheReadTokens": 2688,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15806,
+          "reasoningTokens": 26
+        }
+      }
+    },
+    {
+      "model": "grok-4.5",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.5",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15795,
+          "outputTokens": 20,
+          "cacheReadTokens": 1920,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15815,
+          "reasoningTokens": 19
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": [
+          {
+            "id": "effort",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15651,
+          "outputTokens": 31,
+          "cacheReadTokens": 4992,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15682,
+          "reasoningTokens": 30
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": [
+          {
+            "id": "effort",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15661,
+          "outputTokens": 27,
+          "cacheReadTokens": 4992,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15688,
+          "reasoningTokens": 26
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": [
+          {
+            "id": "effort",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15656,
+          "outputTokens": 26,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15682,
+          "reasoningTokens": 25
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": [
+          {
+            "id": "effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15657,
+          "outputTokens": 27,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15684,
+          "reasoningTokens": 26
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 187,
+        "usage": {
+          "inputTokens": 12005,
+          "outputTokens": 674,
+          "cacheReadTokens": 2176,
+          "cacheWriteTokens": 0,
+          "totalTokens": 12679,
+          "reasoningTokens": 622
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15624,
+          "outputTokens": 28,
+          "cacheReadTokens": 2176,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15652,
+          "reasoningTokens": 27
+        }
+      }
+    },
+    {
+      "model": "grok-4.6",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "grok-4.6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15635,
+          "outputTokens": 37,
+          "cacheReadTokens": 2304,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15672,
+          "reasoningTokens": 36
+        }
+      }
+    }
+  ]
+}

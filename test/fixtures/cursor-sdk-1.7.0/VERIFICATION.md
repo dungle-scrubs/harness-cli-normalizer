@@ -1,9 +1,46 @@
 # cursor-sdk-1.7.0 verification
 
-Status: model capture and live model selection. Not a qualified SDK anchor:
-the descriptor's `verifiedAgainst` stays 1.5.4, and
-`test/fixtures/cursor-sdk-1.5.4` remains the current anchor, because the
-native-compaction contract has not been re-established on 1.7.0 (below).
+Status: qualified SDK anchor since 2026-12-29. The descriptor's
+`verifiedAgainst` is 1.7.0 and `test/fixtures/cursor-sdk-1.5.4` is the prior
+anchor. Until 2026-12-29 this note said the directory was not an anchor,
+because the native-compaction contract had not been re-established on 1.7.0;
+the 2026-12-29 section below records the run that established it. The
+2026-12-25 sections are kept as written.
+
+## 2026-12-29: anchor captures
+
+All on grok-4.7-high (the 1.5.4 anchor's model), in fresh synthetic
+workspaces, through the repository's `@cursor/sdk` 1.7.0 pin.
+
+- `seven/`, `seven.snapshot.json`: all seven scenarios pass.
+- `questions/`, `questions.snapshot.json`: the staging/production decision
+  produces a normalized question. The snapshot's date is the probe's UTC
+  date, 2026-12-28.
+- `compaction-ladder.ndjson`, `compaction-later-recall.ndjson`,
+  `compaction.provenance.json`: the native-compaction contract. A
+  fifteen-turn synthetic file-read ladder drove input tokens to ~1.12M three
+  times and ~816k once; each peak dropped back under half (turns 3, 7, 10
+  and 13), and a separate resumed worker process answered exactly
+  LANTERN-1229. The excerpt keeps every opened, receipt and turn-end
+  record, all fifteen usage records and the final assistant message,
+  byte-identical in source order. The raw 3.6 MB capture stays in the
+  owner's evidence tree.
+- `live-models-2026-12-29.json`: `grok-4.5` and `grok-4.6` answered as
+  themselves bare, at each effort their catalog entries offer, in a session
+  and under `--access read` (no file written), read from the SDK's own run
+  record the same way as `live-models.json`.
+- Redaction, per the AGENTS.md operator-configuration convention: every
+  stderr file has its `ruleCount` and `skillCount` values replaced with
+  original-length markers, and `questions/01.ndjson` has the path of an
+  operator skill file the model read replaced the same way (two tool-call
+  records). Every other byte is as captured.
+- The nine catalog ids still refused (`SDK_PENDING_IDS` in
+  `test/knowledge/cursor-sdk-roster.ts`) each ended a one-turn SDK ping
+  with USAGE_PRICING_REQUIRED "<model> is not included in your weekly
+  usage". That names the account's plan, not the model, so they wait for a
+  later run.
+
+## 2026-12-25: model capture and live selection
 
 - `models.json`: `Cursor.models.list()` metadata capture (no agent, no
   turn), taken 2026-12-25 with the repository's `@cursor/sdk` pin at 1.7.0.
@@ -39,7 +76,7 @@ native-compaction contract has not been re-established on 1.7.0 (below).
   `live-models.json`). `composer-2` ends every
   turn with "Composer 2 is retired" and is in `scripts/skipped-models.json`.
 
-## Version probes on 1.7.0
+## 2026-12-25: version probes on 1.7.0
 
 - `smoke:seven` passed all seven scenarios and `smoke:questions` passed,
   both on `claude-sonnet-4-6` (2026-12-25). Their captures stay in the
@@ -54,5 +91,10 @@ native-compaction contract has not been re-established on 1.7.0 (below).
 
 ## What this capture does not establish
 
-- Native compaction on 1.7.0, so the anchor stays 1.5.4.
+- On 2026-12-25: native compaction on 1.7.0 (established 2026-12-29, above).
 - Whether the pending ids answer, or which efforts they accept in practice.
+- The SDK run stream carries no compaction or summary record; the
+  compaction evidence is the usage shape plus cross-process marker recall.
+  No threshold override exists on the SDK surface, and full-capacity
+  behavior, replacement contents and lossless recall are not claimed.
+- Vision and image surfaces remain unprobed.

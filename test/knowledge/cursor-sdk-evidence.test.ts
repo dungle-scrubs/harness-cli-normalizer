@@ -4,14 +4,18 @@ import { expect, test } from "vitest";
 import { contentEventsWithState, freshReaderState } from "../../src/interpretation/content.js";
 import { cursorCli } from "../../src/knowledge/cursor.js";
 
-const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.4");
+const root = join(import.meta.dirname, "../fixtures/cursor-sdk-1.7.0");
+// The prior SDK anchor; its compaction ladder stays checked beside the
+// current one.
+const priorRoot = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.4");
 // The #521 shell-stream and setting-source captures were taken on SDK 1.5.3
-// and stay with that anchor; they were not re-captured for the 1.5.4 bump.
+// and stay with that anchor; they were not re-captured for the 1.5.4 or
+// 1.7.0 bumps.
 const followupRoot = join(import.meta.dirname, "../fixtures/cursor-sdk-1.5.3");
 const json = (name: string, dir = root) => JSON.parse(readFileSync(join(dir, name), "utf8"));
 
 test("the SDK descriptor anchor has passing native capability tripwires", () => {
-  expect(cursorCli.verifiedAgainst).toBe("1.5.4");
+  expect(cursorCli.verifiedAgainst).toBe("1.7.0");
   expect(cursorCli.versionSource).toEqual({ kind: "npm", package: "@cursor/sdk" });
   const seven = Object.values(json("seven.snapshot.json").results.cursor);
   expect(seven).toHaveLength(7);
@@ -53,44 +57,54 @@ const inputTokensOf = (record: Record<string, unknown>): number | undefined => {
   return event?.type === "usage" ? event.usage?.inputTokens : undefined;
 };
 
-test("the SDK compaction ladder drops input tokens back after each peak and finishes cleanly", () => {
-  expect(cursorCli.nativeContextManagement).toEqual({
-    kind: "auto-compaction",
-    modes: ["headless-turn"],
-  });
-  const ladder = records("compaction-ladder.ndjson");
-  const inputs = ladder.flatMap((record) => inputTokensOf(record) ?? []);
-  expect(inputs).toEqual(json("compaction.provenance.json").facts.inputTokenSawtooth);
-  expect(inputs).toHaveLength(15);
-  // A replacement shows as a fall from a peak to under half its size;
-  // without one, each file read only grows the input.
-  const drops = inputs.flatMap((value, i) => {
-    const previous = inputs[i - 1];
-    return previous !== undefined && previous > 700_000 && value < previous / 2 ? [i] : [];
-  });
-  expect(drops).toEqual(json("compaction.provenance.json").facts.replacementDrops);
-  expect(Math.max(...inputs)).toBeGreaterThan(1_000_000);
-  const turnEnds = ladder.filter((record) => record.hcn === "turn-end");
-  expect(turnEnds).toHaveLength(15);
-  for (const end of turnEnds) expect(end).toMatchObject({ status: "finished" });
-});
+const ANCHORS = [
+  { version: "1.7.0", dir: root, marker: "LANTERN-1229", drops: [3, 7, 10, 13] },
+  { version: "1.5.4", dir: priorRoot, marker: "LANTERN-1154", drops: [4, 7, 10, 13] },
+] as const;
 
-test("a separate SDK worker resumes the compacted agent and recalls the marker exactly", () => {
-  const ladder = records("compaction-ladder.ndjson");
-  const recall = records("compaction-later-recall.ndjson");
-  const agentOf = (rs: Record<string, unknown>[]) =>
-    rs.find((record) => record.hcn === "opened")?.agentId;
-  expect(agentOf(recall)).toBe(agentOf(ladder));
-  let state = freshReaderState("cursor");
-  const events = recall.flatMap((record) => {
-    const output = contentEventsWithState("cursor", record, state);
-    state = output.state;
-    return output.events;
+for (const anchor of ANCHORS) {
+  test(`the SDK ${anchor.version} compaction ladder drops input tokens back after each peak and finishes cleanly`, () => {
+    expect(cursorCli.nativeContextManagement).toEqual({
+      kind: "auto-compaction",
+      modes: ["headless-turn"],
+    });
+    const provenance = json("compaction.provenance.json", anchor.dir);
+    expect(provenance.backend).toContain(`@cursor/sdk ${anchor.version}`);
+    const ladder = records("compaction-ladder.ndjson", anchor.dir);
+    const inputs = ladder.flatMap((record) => inputTokensOf(record) ?? []);
+    expect(inputs).toEqual(provenance.facts.inputTokenSawtooth);
+    expect(inputs).toHaveLength(15);
+    // A replacement shows as a fall from a peak to under half its size;
+    // without one, each file read only grows the input.
+    const drops = inputs.flatMap((value, i) => {
+      const previous = inputs[i - 1];
+      return previous !== undefined && previous > 700_000 && value < previous / 2 ? [i] : [];
+    });
+    expect(drops).toEqual(provenance.facts.replacementDrops);
+    expect(drops).toEqual([...anchor.drops]);
+    expect(Math.max(...inputs)).toBeGreaterThan(1_000_000);
+    const turnEnds = ladder.filter((record) => record.hcn === "turn-end");
+    expect(turnEnds).toHaveLength(15);
+    for (const end of turnEnds) expect(end).toMatchObject({ status: "finished" });
   });
-  const messages = events.flatMap((event) => (event.kind === "message" ? [event.text] : []));
-  expect(messages).toEqual(["LANTERN-1154"]);
-  expect(recall.at(-1)).toEqual({ hcn: "turn-end", status: "finished" });
-});
+
+  test(`a separate SDK ${anchor.version} worker resumes the compacted agent and recalls the marker exactly`, () => {
+    const ladder = records("compaction-ladder.ndjson", anchor.dir);
+    const recall = records("compaction-later-recall.ndjson", anchor.dir);
+    const agentOf = (rs: Record<string, unknown>[]) =>
+      rs.find((record) => record.hcn === "opened")?.agentId;
+    expect(agentOf(recall)).toBe(agentOf(ladder));
+    let state = freshReaderState("cursor");
+    const events = recall.flatMap((record) => {
+      const output = contentEventsWithState("cursor", record, state);
+      state = output.state;
+      return output.events;
+    });
+    const messages = events.flatMap((event) => (event.kind === "message" ? [event.text] : []));
+    expect(messages).toEqual([anchor.marker]);
+    expect(recall.at(-1)).toEqual({ hcn: "turn-end", status: "finished" });
+  });
+}
 
 test("the #521 shell-stream captures carry live tool output chunks, decoded in order", () => {
   for (const name of ["shell-stream-project.ndjson", "shell-stream-default.ndjson"]) {

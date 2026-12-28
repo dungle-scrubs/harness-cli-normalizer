@@ -39,6 +39,8 @@ describe("SDK-only cursor ids through the built CLI", () => {
       ["gpt-6-sol", "none", { id: "reasoning", value: "none" }],
       ["glm-5p3-flash", "high", { id: "reasoning", value: "high" }],
       ["gemini-helium", "minimal", { id: "reasoning_effort", value: "minimal" }],
+      ["grok-4.5", "medium", { id: "effort", value: "medium" }],
+      ["grok-4.6", "xhigh", { id: "effort", value: "xhigh" }],
     ] as const;
     for (const [model, effort, param] of cases) {
       const run = await runCliWithFakeSdk({
@@ -93,6 +95,7 @@ describe("SDK-only cursor ids through the built CLI", () => {
     for (const [model, effort] of [
       ["claude-opus-4-6", "xhigh"],
       ["claude-haiku-4-5", "low"],
+      ["grok-4.5", "xhigh"],
     ] as const) {
       for (const args of [
         [...runArgs, "--model", model, "--effort", effort, "--prompt", "fixture"],
