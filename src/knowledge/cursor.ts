@@ -37,7 +37,8 @@ export const CURSOR_SDK_HISTORICAL_MODEL_ALIASES: Readonly<Record<string, string
   "cursor-grok-4.6": "grok-4.6",
 });
 
-/** Catalog base ids no native CLI slug names, which only the SDK's
+/** Catalog base ids no native CLI slug names as written (the CLI spells
+ * grok-4.5 and grok-4.6 only with its `cursor-` prefix), which the SDK's
  * `Cursor.models.list()` offers, each with the hcn effort words its own
  * effort parameter lists (`effort`, `reasoning_effort` or `reasoning` -
  * the spelling varies by model; the SDK model mapper matches the value).

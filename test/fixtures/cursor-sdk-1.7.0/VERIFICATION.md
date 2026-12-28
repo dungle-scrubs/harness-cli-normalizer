@@ -30,8 +30,9 @@ workspaces, through the repository's `@cursor/sdk` 1.7.0 pin.
   and under `--access read` (no file written), read from the SDK's own run
   record the same way as `live-models.json`.
 - Redaction, per the AGENTS.md operator-configuration convention: every
-  stderr file has its `ruleCount` and `skillCount` values replaced with
-  original-length markers, and `questions/01.ndjson` has the path of an
+  `ruleCount` and `skillCount` value in the stderr files is replaced with an
+  original-length marker (`seven/10.stderr.txt`, the spawn-failure line,
+  has none), and `questions/01.ndjson` has the path of an
   operator skill file the model read replaced the same way (two tool-call
   records). Every other byte is as captured.
 - The nine catalog ids still refused (`SDK_PENDING_IDS` in

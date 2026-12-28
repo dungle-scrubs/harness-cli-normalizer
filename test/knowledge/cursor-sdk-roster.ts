@@ -46,7 +46,8 @@ export const SDK_PENDING_IDS: Readonly<Record<string, string>> = {
   "muse-wonder-1.0": "not included in the account's weekly usage",
 };
 
-/** Catalog ids no native CLI slug names, added after the 1.7.0 catalog
+/** Catalog ids no native CLI slug names as written (grok-4.5 and grok-4.6
+ * appear in models.txt only as cursor-grok-*), added after the 1.7.0 catalog
  * capture (2026-12-25), each selected live (fixtures/cursor-sdk-1.7.0/
  * live-models.json, and live-models-2026-12-29.json for the grok ids). */
 export const SDK_ONLY_IDS: readonly string[] = [
