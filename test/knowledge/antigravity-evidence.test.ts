@@ -9,6 +9,9 @@ const read = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.2.16/${file}`, import.meta.url), "utf8");
 
 const readCurrent = (file: string): string =>
+  readFileSync(new URL(`../fixtures/antigravity-1.6.5/${file}`, import.meta.url), "utf8");
+
+const read164 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.6.4/${file}`, import.meta.url), "utf8");
 
 const read1524 = (file: string): string =>
@@ -189,9 +192,10 @@ test("the verified antigravity public model roster matches the descriptor vocabu
   const labels = Object.fromEntries(
     lines.filter((cells) => cells.length === 2).map((cells) => [cells[0], cells[1]]),
   );
-  // The roster is plan-dependent: the 1.6.4 capture (2026-12-25) offers
-  // twenty-three slugs across the gemini-4-neon, gemini-4-carbon,
-  // gemini-helium and gemini-4-hydrogen generations, two orchestrator slugs
+  // The roster is plan-dependent: the 1.6.5 capture (2026-12-29) offers the
+  // same twenty-three slugs as the 1.6.4 capture (2026-12-25), across the
+  // gemini-4-neon, gemini-4-carbon, gemini-helium and gemini-4-hydrogen
+  // generations, two orchestrator slugs
   // and the two Claude model families (Opus 5.5 and Sonnet 5.5); the
   // descriptor follows the current native capture, and the historical
   // twenty-slug (1.5.24), four-slug (1.5.21), six-slug (1.5.13) and
@@ -204,6 +208,10 @@ test("the verified antigravity public model roster matches the descriptor vocabu
   }
   expect(new Set(nativeSlugs)).toEqual(new Set(antigravityCli.vocabulary.models));
   expect(antigravityCli.vocabulary.extensible).toBe(true);
+});
+
+test("the 1.6.4 model roster is the roster 1.6.5 lists, byte for byte", () => {
+  expect(read164("models.txt")).toBe(readCurrent("models.txt"));
 });
 
 test("the historical 1.5.24 model roster retains its twenty slugs", () => {

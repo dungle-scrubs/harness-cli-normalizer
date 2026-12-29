@@ -48,6 +48,7 @@ export const coveredDirectories = [
   "antigravity-1.5.21",
   "antigravity-1.5.24",
   "antigravity-1.6.4",
+  "antigravity-1.6.5",
   "muse-1.4.25-R9361.1",
   "muse-1.5.5-R11585.1",
 ] as const;
@@ -1623,6 +1624,59 @@ export const CAPTURE_MAP: readonly MapEntry[] = [
   },
   {
     file: "antigravity-1.6.4/version.txt",
+    scenario: "anchor",
+    transform: { kind: "version-anchor" },
+  },
+  {
+    file: "antigravity-1.6.5/fresh.ndjson",
+    scenario: "seven/01",
+    source: "antigravity-1-6-5/seven-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.6.5/question.ndjson",
+    scenario: "questions/01",
+    source: "antigravity-1-6-5/questions-captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.6.5/compaction.ndjson",
+    scenario: "compaction/session-capture",
+    source: "antigravity-1-6-5/compaction/captures/01.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.6.5/later-recall.ndjson",
+    scenario: "compaction/later-recall",
+    source: "antigravity-1-6-5/compaction/captures/02.ndjson",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.6.5/models.txt",
+    scenario: "models",
+    source: "antigravity-1-6-5/models.txt",
+    transform: { kind: "copied" },
+  },
+  {
+    file: "antigravity-1.6.5/seven.snapshot.json",
+    scenario: "seven",
+    source: "antigravity-1-6-5/seven.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.6.5/questions.snapshot.json",
+    scenario: "questions",
+    source: "antigravity-1-6-5/questions.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.6.5/version-source.snapshot.json",
+    scenario: "version-source",
+    source: "antigravity-1-6-5/version-source.snapshot.json",
+    transform: snapshot,
+  },
+  {
+    file: "antigravity-1.6.5/version.txt",
     scenario: "anchor",
     transform: { kind: "version-anchor" },
   },

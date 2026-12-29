@@ -3904,6 +3904,128 @@
       "source": null
     },
     {
+      "file": "antigravity-1.6.5/fresh.ndjson",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "seven/01",
+      "transform": "copied",
+      "sha256": "b971f816c21f8a14dd7b7ee61e020d49f552557a7da1740ba7d5633bc01a36ea",
+      "bytes": 2270,
+      "source": {
+        "sha256": "b971f816c21f8a14dd7b7ee61e020d49f552557a7da1740ba7d5633bc01a36ea",
+        "bytes": 2270,
+        "lines": 5
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/question.ndjson",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "questions/01",
+      "transform": "copied",
+      "sha256": "931ee43967fb4d480ce95a09965a754e4fa3a78d14695c9245bb30201a7590a0",
+      "bytes": 4539,
+      "source": {
+        "sha256": "931ee43967fb4d480ce95a09965a754e4fa3a78d14695c9245bb30201a7590a0",
+        "bytes": 4539,
+        "lines": 11
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/compaction.ndjson",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "compaction/session-capture",
+      "transform": "copied",
+      "sha256": "de2ba24f9f678eabeea8bacd505ec97fa6766358d75646bed636b599f29dae03",
+      "bytes": 26486,
+      "source": {
+        "sha256": "de2ba24f9f678eabeea8bacd505ec97fa6766358d75646bed636b599f29dae03",
+        "bytes": 26486,
+        "lines": 107
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/later-recall.ndjson",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "compaction/later-recall",
+      "transform": "copied",
+      "sha256": "b6bb116bde6f5fa01456cca813e346b95498f5a8a1df06472876aeacfe96edf7",
+      "bytes": 2569,
+      "source": {
+        "sha256": "b6bb116bde6f5fa01456cca813e346b95498f5a8a1df06472876aeacfe96edf7",
+        "bytes": 2569,
+        "lines": 6
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/models.txt",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "models",
+      "transform": "copied",
+      "sha256": "667c630d760fe10dc54b65852a491606e4f986e7424dd33d18c4f4d668c21c01",
+      "bytes": 1011,
+      "source": {
+        "sha256": "667c630d760fe10dc54b65852a491606e4f986e7424dd33d18c4f4d668c21c01",
+        "bytes": 1011,
+        "lines": 23
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/seven.snapshot.json",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "seven",
+      "transform": "snapshot",
+      "sha256": "ba4d0e96c8c34361f88d30004c53152fc68441d67c643c9600c64b704a2b884f",
+      "bytes": 847,
+      "source": {
+        "sha256": "ba4d0e96c8c34361f88d30004c53152fc68441d67c643c9600c64b704a2b884f",
+        "bytes": 847,
+        "lines": 35
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/questions.snapshot.json",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "questions",
+      "transform": "snapshot",
+      "sha256": "acf87807b71ee3cbf1cffddc68c3d2c37dc9f0cc79747dee5d4a57bb614557f5",
+      "bytes": 521,
+      "source": {
+        "sha256": "acf87807b71ee3cbf1cffddc68c3d2c37dc9f0cc79747dee5d4a57bb614557f5",
+        "bytes": 521,
+        "lines": 23
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/version-source.snapshot.json",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "version-source",
+      "transform": "snapshot",
+      "sha256": "6433c3f5ea1bad704ea1ecaad25a06321318861a59a3f7e1bdb3a92db98f4c02",
+      "bytes": 276,
+      "source": {
+        "sha256": "6433c3f5ea1bad704ea1ecaad25a06321318861a59a3f7e1bdb3a92db98f4c02",
+        "bytes": 276,
+        "lines": 9
+      }
+    },
+    {
+      "file": "antigravity-1.6.5/version.txt",
+      "harness": "antigravity",
+      "version": "1.6.5",
+      "scenario": "anchor",
+      "transform": "version-anchor",
+      "sha256": "8317adf0a074d2b6cc6c4fdf29adaf2f7469be6561f211d09a033b784260262e",
+      "bytes": 6,
+      "source": null
+    },
+    {
       "file": "pi-1.6.0/fresh.ndjson",
       "harness": "pi",
       "version": "1.6.0",
