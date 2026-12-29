@@ -31,6 +31,16 @@ native defaults, and a separate resumed process recalled LANTERN-1230.
   checkpoint's own model call: input 22,346, cache read 475,589, output 869);
   the decoder still deliberately reads no token counts from it, so
   `compactionReporting.tokens` stays false.
+- The replacement was installed, not only triggered. The native store for
+  the session (`brain/<id>/.system_generated/logs/transcript.jsonl`) holds one
+  `CHECKPOINT` step from source `SYSTEM` in status `DONE` at step 47, whose
+  content opens "# Resuming from a compaction" and carries the marker
+  request. The model request after it carried 31,843 prompt tokens (fresh
+  input plus cache read) where the one before it carried 475,588, and the
+  later resumed process answered from a 53,148-token prompt.
+  `test/knowledge/antigravity-evidence.test.ts` checks that drop in the
+  1.5.24, 1.6.4 and 1.6.5 captures. The stored checkpoint content is
+  truncated by the store, so the summary text itself was not read.
 - The stream records keep the 1.6.4 shape: the set of scalar field paths
   across the new seven and question captures equals the set across the 1.6.4
   captures (31 paths each), the init record lists the same native tools, and
@@ -49,7 +59,8 @@ native defaults, and a separate resumed process recalled LANTERN-1230.
   status `ERROR`, `num_turns` 0, zero usage and the error
   `conversation "<id>" not found` (also printed on stderr as an `error:`
   line), which `resumeRefusalMatchers` classifies.
-- `--effort` still accepts `none|low|medium|high|xhigh|max` (`agy --help`).
+- `--effort` still accepts `none|low|medium|high|xhigh|max` (`agy --help`
+  on 1.6.5, kept with the run evidence).
 - `hcn run antigravity --access read` on gemini-4-hydrogen-medium read the
   workspace README and was refused both writes it was asked for: the run's
   native step log (`brain/<id>/.system_generated/logs/transcript.jsonl`)
@@ -60,18 +71,17 @@ native defaults, and a separate resumed process recalled LANTERN-1230.
 - `hcn transcript read antigravity --id <id>` reads a 1.6.5 step log
   (status `complete`), and `hcn transcript ls --harness antigravity --cwd
   <workspace>` lists 1.6.5 headless runs once the native index has no
-  uncheckpointed writes. While the compaction session was still open, the
-  listing reported `guarantee-unmet` for that reason, as designed.
+  uncheckpointed writes.
 
 ## What this anchor does not establish
 
 - No native compaction failure was observed and none was forced.
 - Synthetic fill proves no full-capacity, pending-accounting, or
-  lossless-recall claim; the checkpoint summary lives in the brain store and
-  was not inspected.
+  lossless-recall claim.
 - The 1.6.5 change to cancellation of `--input-format stream-json` runs was
-  not probed beyond the seven suite's kill-and-resume scenario, which passed.
-  hcn still declares no session interrupt for Antigravity.
+  not probed. The seven suite's kill-and-resume scenario, which passed,
+  abandons a one-shot `--print` turn, not a stream-json session. hcn still
+  declares no session interrupt for Antigravity.
 - No permission, sandbox, or store surface beyond the read preset, the
   listing and the read above was probed; the 1.2.7 corpus still anchors those.
 - The threshold override `AGY_CLI_AUTO_COMPACT_OVERRIDE` was not re-run; the

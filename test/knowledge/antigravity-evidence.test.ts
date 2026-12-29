@@ -14,6 +14,29 @@ const readCurrent = (file: string): string =>
 const read164 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.6.4/${file}`, import.meta.url), "utf8");
 
+const read165 = (file: string): string =>
+  readFileSync(new URL(`../fixtures/antigravity-1.6.5/${file}`, import.meta.url), "utf8");
+
+type NativeStep = {
+  step_type?: string;
+  state?: string;
+  usage?: { input_tokens?: number; cache_read_tokens?: number };
+};
+
+/** The prompt size of each completed model response step in a raw
+ * antigravity capture: fresh input plus cache read, which is the history
+ * the request carried. Checkpoints appear as `null`. */
+const promptSizes = (directory: string, file: string): (number | null)[] =>
+  readFileSync(new URL(`../fixtures/${directory}/${file}`, import.meta.url), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => (JSON.parse(line) as { step_update?: NativeStep }).step_update)
+    .flatMap((step) => {
+      if (step?.step_type === "checkpoint" && step.state === "DONE") return [null];
+      if (step?.step_type !== "agent_response" || step.state !== "DONE") return [];
+      return [(step.usage?.input_tokens ?? 0) + (step.usage?.cache_read_tokens ?? 0)];
+    });
+
 const read1524 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.5.24/${file}`, import.meta.url), "utf8");
 
@@ -211,8 +234,27 @@ test("the verified antigravity public model roster matches the descriptor vocabu
 });
 
 test("the 1.6.4 model roster is the roster 1.6.5 lists, byte for byte", () => {
-  expect(read164("models.txt")).toBe(readCurrent("models.txt"));
+  expect(read164("models.txt")).toBe(read165("models.txt"));
 });
+
+// Replacement installation, not only the trigger: the first model request
+// after the checkpoint carries a fraction of the history the request before
+// it carried, and the later resumed process builds on that smaller history.
+test.each(["antigravity-1.5.24", "antigravity-1.6.4", "antigravity-1.6.5"])(
+  "%s native-default checkpoint installs a smaller replacement history",
+  (directory) => {
+    const sizes = promptSizes(directory, "compaction.ndjson");
+    expect(sizes.filter((size) => size === null)).toHaveLength(1);
+    const at = sizes.indexOf(null);
+    const before = sizes[at - 1];
+    const after = sizes[at + 1];
+    expect(before).toBeGreaterThan(400_000);
+    expect(after).toBeLessThan((before ?? 0) / 4);
+    const recall = promptSizes(directory, "later-recall.ndjson");
+    expect(recall).toHaveLength(1);
+    expect(recall[0]).toBeLessThan((before ?? 0) / 4);
+  },
+);
 
 test("the historical 1.5.24 model roster retains its twenty slugs", () => {
   const slugs = read1524("models.txt")
