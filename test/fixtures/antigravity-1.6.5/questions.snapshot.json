@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-29T17:32:15.978Z",
+  "results": {
+    "antigravity": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "antigravity",
+        "model": "gemini-4-hydrogen-medium",
+        "version": "1.6.5",
+        "date": "2026-12-29"
+      },
+      "detail": "question \"Which deployment environment s\""
+    }
+  },
+  "observations": {
+    "antigravity": {
+      "harness": "antigravity",
+      "model": "gemini-4-hydrogen-medium",
+      "version": "1.6.5",
+      "date": "2026-12-29"
+    }
+  }
+}
