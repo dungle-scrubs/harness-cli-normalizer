@@ -34,7 +34,11 @@ const promptSizes = (directory: string, file: string): (number | null)[] =>
     .flatMap((step) => {
       if (step?.step_type === "checkpoint" && step.state === "DONE") return [null];
       if (step?.step_type !== "agent_response" || step.state !== "DONE") return [];
-      return [(step.usage?.input_tokens ?? 0) + (step.usage?.cache_read_tokens ?? 0)];
+      const input = step.usage?.input_tokens;
+      const cacheRead = step.usage?.cache_read_tokens;
+      if (typeof input !== "number" || typeof cacheRead !== "number")
+        throw new Error(`${directory}/${file}: a completed response step carries no usage`);
+      return [input + cacheRead];
     });
 
 const read1524 = (file: string): string =>
