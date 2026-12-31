@@ -1,0 +1,23 @@
+{
+  "ranAt": "2026-12-31T17:32:58.256Z",
+  "results": {
+    "antigravity": {
+      "status": "pass",
+      "observedOn": {
+        "harness": "antigravity",
+        "model": "claude-sonnet-5-5-medium",
+        "version": "1.6.7",
+        "date": "2026-12-31"
+      },
+      "detail": "question \"Which environment does this pr\""
+    }
+  },
+  "observations": {
+    "antigravity": {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "version": "1.6.7",
+      "date": "2026-12-31"
+    }
+  }
+}

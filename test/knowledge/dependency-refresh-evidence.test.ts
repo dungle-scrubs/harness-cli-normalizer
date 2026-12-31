@@ -245,6 +245,13 @@ const freshQuestionCaptures: {
     directory: "antigravity-1.6.5",
     version: "1.6.5",
     date: "2026-12-29",
+    current: false,
+  },
+  {
+    harness: antigravityCli,
+    directory: "antigravity-1.6.7",
+    version: "1.6.7",
+    date: "2026-12-31",
     current: true,
   },
 ];
@@ -316,6 +323,12 @@ test.each([
     harness: antigravityCli,
     directory: "antigravity-1.6.5",
     version: "1.6.5",
+    marker: "LANTERN-1230",
+  },
+  {
+    harness: antigravityCli,
+    directory: "antigravity-1.6.7",
+    version: "1.6.7",
     marker: "LANTERN-1230",
   },
   {
