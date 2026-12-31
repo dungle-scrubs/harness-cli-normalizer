@@ -4045,12 +4045,12 @@
       "version": "1.6.7",
       "scenario": "questions/01",
       "transform": "copied",
-      "sha256": "4fad4ca0780041e74aa49b5dfd4d87eaeae9aed0b3069eb4fe012c410b4f488e",
-      "bytes": 5685,
+      "sha256": "78955cfe85444d5f98a051fdd0c1838ae002f50b227cf4258cc6e9073a9beb0c",
+      "bytes": 5224,
       "source": {
-        "sha256": "4fad4ca0780041e74aa49b5dfd4d87eaeae9aed0b3069eb4fe012c410b4f488e",
-        "bytes": 5685,
-        "lines": 12
+        "sha256": "78955cfe85444d5f98a051fdd0c1838ae002f50b227cf4258cc6e9073a9beb0c",
+        "bytes": 5224,
+        "lines": 11
       }
     },
     {
@@ -4115,10 +4115,10 @@
       "version": "1.6.7",
       "scenario": "questions",
       "transform": "snapshot",
-      "sha256": "79ea776492c97653f3982d3f17cbe2b649f330b79140f4872cb85d35956869c0",
+      "sha256": "b450313f8451cd98b96f5bb0554834fd1cdd87f2890cb25b44e1314538b7bbad",
       "bytes": 521,
       "source": {
-        "sha256": "79ea776492c97653f3982d3f17cbe2b649f330b79140f4872cb85d35956869c0",
+        "sha256": "b450313f8451cd98b96f5bb0554834fd1cdd87f2890cb25b44e1314538b7bbad",
         "bytes": 521,
         "lines": 23
       }

@@ -32,8 +32,9 @@ main checkout.
   a checkpoint, then the twelfth turn hit Antigravity's Claude five-hour
   limit. hcn's cumulative session input then read about 995K tokens. At the
   growth measured here, about 47K per block, the eleventh request carried
-  roughly 535K. The native default threshold on this model is past what that
-  limit allowed, so it is not re-established on 1.6.7.
+  roughly 535K. The limit stopped the twelfth turn before any checkpoint
+  could be observed, so whether a request had crossed the native default
+  threshold is unknown. The native default is not re-established on 1.6.7.
 - With the override, one persistent `--input-format stream-json` session
   planted the marker, six inert 20,000-word blocks followed, and then the
   session's own recall turn. Each request grew by about 47K tokens. The
@@ -51,6 +52,14 @@ main checkout.
   `compactionReporting.tokens` stays false.
 - The model roster is unchanged: `agy models` stdout (`models.txt`) is byte
   for byte the 1.6.5 capture, twenty-three slugs.
+
+- The question probe was captured twice. The first capture's model ran
+  `git config -l | grep -i remote`, which printed this machine's git colour
+  settings into a tool result. That is machine configuration, which this
+  fixture should not carry and redaction may not touch, so the probe was
+  rerun with `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`.
+  `question.ndjson` and `questions.snapshot.json` are the second run. Both
+  runs passed. The first is kept with the run evidence.
 
 ## Changed native behaviour observed
 
@@ -90,8 +99,10 @@ main checkout.
 - `hcn transcript read antigravity --id <id>` reads a 1.6.7 step log, and
   `hcn transcript ls --harness antigravity --cwd <workspace>` lists the run.
 - A quota refusal also prints an `AGY_ERROR:` JSON line on stderr carrying
-  `short_error`, `status`, `error_code`, `code_kind` and `retryable`. hcn
-  classifies the refusal from the stream and reads none of that line.
+  `short_error`, `status`, `error_code`, `code_kind` and `retryable`. hcn's
+  stderr supervisor (`src/execution/supervisor.ts`) matches limit wording in
+  every stderr line, this one included. No hcn code parses the line's JSON
+  fields.
 
 ## What this anchor does not establish
 
@@ -102,8 +113,8 @@ main checkout.
 - Synthetic fill proves no full-capacity, pending-accounting, or
   lossless-recall claim.
 - The marker is the one the 1.6.5 probe used (LANTERN-1230). The recall is
-  still this session's own: the later process resumed this session's id from
-  a fresh workspace, and the 1.6.5 session is a different conversation.
+  still this session's own: a separate process resumed this session's id in
+  the same workspace, and the 1.6.5 session is a different conversation.
 - No Gemini model ran a turn on 1.6.7.
 - No permission, sandbox, or store surface beyond the read preset, the
   listing and the read above was probed. The 1.2.7 corpus still anchors those.
