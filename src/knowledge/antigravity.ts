@@ -2,8 +2,8 @@
  * Antigravity CLI descriptor. Current Google documentation and authenticated
  * probes establish the argv, stream, permission, session, resume, model, and
  * escalation contracts. Current tripwires, questions, checkpoint, later-process
- * marker recall and model inventory are captured in test/fixtures/antigravity-1.6.5
- * (antigravity-1.6.4, 1.5.24, 1.5.21, 1.5.13, 1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the
+ * marker recall and model inventory are captured in test/fixtures/antigravity-1.6.7
+ * (antigravity-1.6.5, 1.6.4, 1.5.24, 1.5.21, 1.5.13, 1.3.3, 1.3.2, 1.2.16 and 1.2.7 kept as the
  * prior anchors). The
  * historical 1.2.16 tripwires, automatic checkpoint,
  * replacement-store entry and later-process marker recall are captured in
@@ -15,8 +15,8 @@ import { deepFreeze, type HarnessDescriptor, UUID_SHAPE } from "./descriptor.js"
 import { SHARED_AUTH_MATCHERS, SHARED_LIMIT_MATCHERS } from "./matchers.js";
 import { ANTIGRAVITY_TRANSCRIPT } from "./transcript/antigravity.js";
 
-/** The model roster `agy models` lists on the signed-in account (1.6.5
- * capture, 2026-12-29, unchanged from 1.6.4); see the vocabulary comment below. */
+/** The model roster `agy models` lists on the signed-in account (1.6.7
+ * capture, 2026-12-31, unchanged from 1.6.4 and 1.6.5); see the vocabulary comment below. */
 const AGY_MODELS: readonly string[] = [
   "gemini-4-neon-high",
   "gemini-4-neon-xhigh",
@@ -43,7 +43,7 @@ const AGY_MODELS: readonly string[] = [
   "claude-sonnet-5-5-high",
 ];
 
-/** The words agy's `--effort` accepts (`agy --help`, 1.6.4 and 1.6.5). */
+/** The words agy's `--effort` accepts (`agy --help`, 1.6.4, 1.6.5 and 1.6.7). */
 const AGY_EFFORT_WORDS: readonly string[] = ["none", "low", "medium", "high", "xhigh", "max"];
 
 /** A slug whose last dash-separated word is an effort word names its own
@@ -63,7 +63,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   name: "antigravity",
   transcript: ANTIGRAVITY_TRANSCRIPT,
   bin: "agy",
-  verifiedAgainst: "1.6.5",
+  verifiedAgainst: "1.6.7",
   versionSource: { kind: "installed" },
   launch: {
     // --print consumes the immediately following positional prompt. Keep
@@ -89,7 +89,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     // session, instead of silently starting a fresh one (verified on the
     // installed 1.5.23, 2026-12-04: exit 1, a result record with status
     // ERROR, num_turns 0, zero usage). "error" is qualified within the
-    // 1.6.5 anchor (re-observed 2026-12-29 for all three spellings: exit 1,
+    // 1.6.7 anchor (re-observed 2026-12-31 for all three spellings: exit 1,
     // the same result record, and the same message on stderr as an `error:`
     // line); the stream-reported failure classifies native via
     // resumeRefusalMatchers below, matching codex and opencode, whose
@@ -125,7 +125,7 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     ...SHARED_AUTH_MATCHERS,
   ],
   // The unknown-conversation-id refusal (onMissing: "error" above) is
-  // classified from the stream's terminal error (1.6.4 and 1.6.5 also print it on
+  // classified from the stream's terminal error (1.6.4 through 1.6.7 also print it on
   // stderr, but the stream decides), so without
   // this it would classify as a work verdict (task) although num_turns is 0
   // and no model ran. Codex ("no rollout found for thread id") and opencode
@@ -137,7 +137,8 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   vocabulary: {
     modelFlag: "--model",
     // Captured from `agy models` on the signed-in account (1.6.4 capture,
-    // 2026-12-25; the 1.6.5 capture of 2026-12-29 is byte-identical): the
+    // 2026-12-25; the 1.6.5 and 1.6.7 captures of 2026-12-29 and 2026-12-31
+    // are byte-identical): the
     // roster is plan-dependent. The account (`agy usage`
     // reports a second "Claude and GPT models" quota group, and `agy acp`
     // reported the tier "Google AI Pro" at the 1.5.24 capture) offers the
@@ -205,6 +206,17 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // `step_update` checkpoint reached state DONE (6.54 s) after the
   // twenty-third block, and a separate resumed process answered exactly
   // LANTERN-1230, so the headless-session contract holds at the 1.6.5 anchor.
+  // Reproduced on 1.6.7 with LANTERN-1230 on claude-sonnet-5-5-medium and a
+  // lowered native threshold, AGY_CLI_AUTO_COMPACT_OVERRIDE=300K
+  // (test/fixtures/antigravity-1.6.7): the Gemini quota was spent, and a
+  // native-default attempt on that model under 1.6.6 (2026-12-30) reached the
+  // Claude five-hour limit after eleven blocks with no checkpoint. The sixth
+  // block's request was the first past 300K (301,495 prompt tokens); one
+  // `step_update` checkpoint reached state DONE (5.93 s) at the start of the
+  // next turn, whose request carried 55,391, and a separate resumed process
+  // answered exactly LANTERN-1230, so the headless-session contract holds at
+  // the 1.6.7 anchor with that override. The native default threshold is not
+  // re-established on 1.6.7.
   //
   // Threshold control: since 1.5.15 the environment variable
   // `AGY_CLI_AUTO_COMPACT_OVERRIDE` sets the auto-compaction threshold.
@@ -216,7 +228,8 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // compaction probe) sets it in the shell, and hcn's spawn inherits the
   // parent environment unchanged (environment.ts mergeEnvironment), so it
   // reaches the child without any hcn surface. The 1.5.21, 1.5.24, 1.6.4 and
-  // 1.6.5 anchors exercised compaction at native defaults and deliberately did not use it.
+  // 1.6.5 anchors exercised compaction at native defaults and deliberately did
+  // not use it; the 1.6.7 anchor used it (300K), as recorded above.
   // A separate 1.5.24 probe with `AGY_CLI_AUTO_COMPACT_OVERRIDE=800K` (the
   // value recorded with the run evidence) shows the native control works:
   // the checkpoint then arrived later, at a larger fill, and its summary did
@@ -262,9 +275,9 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     supported: true,
     observedOn: {
       harness: "antigravity",
-      model: "gemini-4-hydrogen-medium",
-      version: "1.6.5",
-      date: "2026-12-29",
+      model: "claude-sonnet-5-5-medium",
+      version: "1.6.7",
+      date: "2026-12-31",
     },
   },
   turnOptions: {
@@ -299,7 +312,10 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
     // (1.6.4, 2026-12-27: write_file and run_command refused with "Matches
     // user-configured deny rule", reads answered; re-observed through
     // `hcn run antigravity --access read` on 1.6.5, 2026-12-29: the native
-    // step log records both denials and neither file exists). --sandbox stays the
+    // step log records both denials and neither file exists; re-observed on
+    // 1.6.7, 2026-12-31, for a create, a shell write and an `edit_file` edit
+    // of an existing file, each refused as write_file or command with the file
+    // unchanged). --sandbox stays the
     // separate terminal boundary, so the preset claims nothing.
     // --settings replaces settings.json's permission lists for the run and a
     // second --settings replaces the first (both probed 2026-12-27), hence

@@ -9,13 +9,16 @@ const read = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.2.16/${file}`, import.meta.url), "utf8");
 
 const readCurrent = (file: string): string =>
-  readFileSync(new URL(`../fixtures/antigravity-1.6.5/${file}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../fixtures/antigravity-1.6.7/${file}`, import.meta.url), "utf8");
 
 const read164 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.6.4/${file}`, import.meta.url), "utf8");
 
 const read165 = (file: string): string =>
   readFileSync(new URL(`../fixtures/antigravity-1.6.5/${file}`, import.meta.url), "utf8");
+
+const read167 = (file: string): string =>
+  readFileSync(new URL(`../fixtures/antigravity-1.6.7/${file}`, import.meta.url), "utf8");
 
 type NativeStep = {
   step_type?: string;
@@ -219,8 +222,9 @@ test("the verified antigravity public model roster matches the descriptor vocabu
   const labels = Object.fromEntries(
     lines.filter((cells) => cells.length === 2).map((cells) => [cells[0], cells[1]]),
   );
-  // The roster is plan-dependent: the 1.6.5 capture (2026-12-29) offers the
-  // same twenty-three slugs as the 1.6.4 capture (2026-12-25), across the
+  // The roster is plan-dependent: the 1.6.7 capture (2026-12-31) offers the
+  // same twenty-three slugs as the 1.6.5 (2026-12-29) and 1.6.4 (2026-12-25)
+  // captures, across the
   // gemini-4-neon, gemini-4-carbon, gemini-helium and gemini-4-hydrogen
   // generations, two orchestrator slugs
   // and the two Claude model families (Opus 5.5 and Sonnet 5.5); the
@@ -241,6 +245,10 @@ test("the 1.6.4 model roster is the roster 1.6.5 lists, byte for byte", () => {
   expect(read164("models.txt")).toBe(read165("models.txt"));
 });
 
+test("the 1.6.5 model roster is the roster 1.6.7 lists, byte for byte", () => {
+  expect(read165("models.txt")).toBe(read167("models.txt"));
+});
+
 // Replacement installation, not only the trigger: the first model request
 // after the checkpoint carries a fraction of the history the request before
 // it carried, and the later resumed process builds on that smaller history.
@@ -259,6 +267,25 @@ test.each(["antigravity-1.5.24", "antigravity-1.6.4", "antigravity-1.6.5"])(
     expect(recall[0]).toBeLessThan((before ?? 0) / 4);
   },
 );
+
+// The 1.6.7 anchor ran with the native threshold lowered to
+// AGY_CLI_AUTO_COMPACT_OVERRIDE=300K (VERIFICATION.md): the checkpoint follows
+// the first request past that threshold, and the history it installs is a
+// fraction of the history before it, here and in the later resumed process.
+test("antigravity-1.6.7 overridden checkpoint installs a smaller replacement history", () => {
+  const sizes = promptSizes("antigravity-1.6.7", "compaction.ndjson");
+  expect(sizes.filter((size) => size === null)).toHaveLength(1);
+  const at = sizes.indexOf(null);
+  const before = sizes[at - 1] ?? 0;
+  const after = sizes[at + 1];
+  const earlier = sizes.slice(0, at - 1);
+  expect(earlier.every((size) => size !== null && size < 300_000)).toBe(true);
+  expect(before).toBeGreaterThan(300_000);
+  expect(after).toBeLessThan(before / 4);
+  const recall = promptSizes("antigravity-1.6.7", "later-recall.ndjson");
+  expect(recall).toHaveLength(1);
+  expect(recall[0]).toBeLessThan(before / 4);
+});
 
 test("the historical 1.5.24 model roster retains its twenty slugs", () => {
   const slugs = read1524("models.txt")
