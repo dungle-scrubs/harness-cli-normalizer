@@ -269,7 +269,7 @@ test.each(["antigravity-1.5.24", "antigravity-1.6.4", "antigravity-1.6.5"])(
 );
 
 // The 1.6.7 anchor ran with the native threshold lowered to
-// AGY_CLI_AUTO_COMPACT_OVERRIDE=300K (VERIFICATION.md): the checkpoint fires on
+// AGY_CLI_AUTO_COMPACT_OVERRIDE=300K (VERIFICATION.md): the checkpoint follows
 // the first request past that threshold, and the history it installs is a
 // fraction of the history before it, here and in the later resumed process.
 test("antigravity-1.6.7 overridden checkpoint installs a smaller replacement history", () => {

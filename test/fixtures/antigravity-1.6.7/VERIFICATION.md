@@ -28,17 +28,20 @@ main checkout.
   `claude-sonnet-5-5-medium`, which the question probe's `observedOn` records.
 - Compaction used a lowered threshold, set for the probe process only:
   `AGY_CLI_AUTO_COMPACT_OVERRIDE=300K`. The 1.6.6 attempt ran the same shape
-  at native defaults on this model. It sent eleven 20,000-word blocks
-  (about 995K prompt tokens) without a checkpoint, then the twelfth turn hit
-  Antigravity's Claude five-hour limit. The native default threshold on this
-  model is past what that limit allows, so it is not re-established on 1.6.7.
+  at native defaults on this model. It sent eleven 20,000-word blocks without
+  a checkpoint, then the twelfth turn hit Antigravity's Claude five-hour
+  limit. hcn's cumulative session input then read about 995K tokens. At the
+  growth measured here, about 47K per block, the eleventh request carried
+  roughly 535K. The native default threshold on this model is past what that
+  limit allowed, so it is not re-established on 1.6.7.
 - With the override, one persistent `--input-format stream-json` session
   planted the marker, six inert 20,000-word blocks followed, and then the
   session's own recall turn. Each request grew by about 47K tokens. The
-  checkpoint fired on the first request past 300K, the recall turn at
-  301,495 prompt tokens (fresh input plus cache read). That turn answered
-  LANTERN-1230 from 55,391 tokens, and a separate resumed process answered
-  exactly LANTERN-1230 from 55,700. `test/knowledge/antigravity-evidence.test.ts`
+  sixth block's request was the first past 300K, at 301,495 prompt tokens
+  (fresh input plus cache read). The checkpoint ran at the start of the next
+  turn, the session's own recall turn, which answered LANTERN-1230 from a
+  55,391-token prompt. A separate resumed process answered exactly
+  LANTERN-1230 from 55,700. `test/knowledge/antigravity-evidence.test.ts`
   checks the threshold crossing and the drop.
 - One `step_update` checkpoint in state DONE normalized as `compacted`
   (duration 5.93 s, inside the 4.5-19 s band the hcn skill documents). As on

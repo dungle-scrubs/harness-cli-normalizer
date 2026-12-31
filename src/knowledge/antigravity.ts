@@ -210,11 +210,13 @@ export const antigravityCli: HarnessDescriptor = deepFreeze({
   // lowered native threshold, AGY_CLI_AUTO_COMPACT_OVERRIDE=300K
   // (test/fixtures/antigravity-1.6.7): the Gemini quota was spent, and a
   // native-default attempt on that model under 1.6.6 (2026-12-30) reached the
-  // Claude five-hour limit at about 1M prompt tokens with no checkpoint. One `step_update` checkpoint reached
-  // state DONE (5.93 s) on the first request past 300K (301,495 prompt tokens,
-  // then 55,391), and a separate resumed process answered exactly LANTERN-1230,
-  // so the headless-session contract holds at the 1.6.7 anchor with that
-  // override. The native default threshold is not re-established on 1.6.7.
+  // Claude five-hour limit after eleven blocks with no checkpoint. The sixth
+  // block's request was the first past 300K (301,495 prompt tokens); one
+  // `step_update` checkpoint reached state DONE (5.93 s) at the start of the
+  // next turn, whose request carried 55,391, and a separate resumed process
+  // answered exactly LANTERN-1230, so the headless-session contract holds at
+  // the 1.6.7 anchor with that override. The native default threshold is not
+  // re-established on 1.6.7.
   //
   // Threshold control: since 1.5.15 the environment variable
   // `AGY_CLI_AUTO_COMPACT_OVERRIDE` sets the auto-compaction threshold.
