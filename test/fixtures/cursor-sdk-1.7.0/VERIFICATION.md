@@ -15,8 +15,9 @@ the 2026-12-29 section below records the run that established it. The
   entries offer, in a session and under `--access read` (no file written),
   53 cases read from the SDK's own run record the same way as
   `live-models.json`. Four of these ids have failed cases in
-  `live-models.json` (2026-12-25, weekly usage limit); the tests read the
-  newest capture of each case.
+  `live-models.json` (2026-12-25, weekly usage limit); the tests read each
+  id only from the newest capture that has any case for it, and require
+  that capture to hold exactly its run, session, read and ladder cases.
 - The two catalog ids still refused (`SDK_PENDING_IDS` in
   `test/knowledge/cursor-sdk-roster.ts`) ended a one-turn SDK ping that
   night with a native error that names the account or the provider, not the
