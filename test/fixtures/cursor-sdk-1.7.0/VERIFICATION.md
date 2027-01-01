@@ -7,6 +7,27 @@ because the native-compaction contract had not been re-established on 1.7.0;
 the 2026-12-29 section below records the run that established it. The
 2026-12-25 sections are kept as written.
 
+## 2027-01-02: seven more catalog ids
+
+- `live-models-2027-01-02.json`: `aws-bedrock-ergo-1-0`, `claude-opus-5-6`,
+  `claude-sonnet-5-6`, `gpt-6.2-sol`, `gpt-6.3-astra`, `muse-ember-1.1` and
+  `muse-wonder-1.0` answered as themselves bare, at each effort their catalog
+  entries offer, in a session and under `--access read` (no file written),
+  53 cases read from the SDK's own run record the same way as
+  `live-models.json`. Four of these ids have failed cases in
+  `live-models.json` (2026-12-25, weekly usage limit); the tests read each
+  id only from the newest capture that has any case for it, and require
+  that capture to hold exactly its run, session, read and ladder cases.
+- The two catalog ids still refused (`SDK_PENDING_IDS` in
+  `test/knowledge/cursor-sdk-roster.ts`) ended a one-turn SDK ping that
+  night with a native error that names the account or the provider, not the
+  model: `claude-fable-5-2` with MODEL_BLOCKED (the account must acknowledge
+  the model's data retention policy) and `claude-sonnet-4` with
+  PROVIDER_ERROR. The ping's raw output stays in the owner's evidence tree
+  and is not committed.
+- No version probe ran: `verifiedAgainst` stays 1.7.0, and the 2026-12-29
+  captures remain the anchor.
+
 ## 2026-12-29: anchor captures
 
 All on grok-4.7-high (the 1.5.4 anchor's model), in fresh synthetic

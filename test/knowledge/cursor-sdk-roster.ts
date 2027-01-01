@@ -23,39 +23,30 @@ export const sdkCatalog = (): CursorSdkModelCatalog =>
 
 /** Catalog ids no native CLI slug names that hcn does not list yet: each
  * failed its live selection for an account or provider reason, not a model
- * reason, so it stays refused until a later run selects them. On 2026-12-25
- * the turns ended with the weekly usage limit, a data-retention
- * acknowledgement (claude-fable-5-2) or a provider error (claude-sonnet-4):
- * in live-models.json for gpt-6.2-sol, gpt-6.3-astra and the muse ids, and
- * in the uncommitted one-turn sweep for the rest. On 2026-12-29, after the
- * weekly reset, every one of them ended with USAGE_PRICING_REQUIRED "<model>
- * is not included in your weekly usage", which names the account's plan,
- * not the model (fixtures/cursor-sdk-1.7.0/VERIFICATION.md). */
+ * reason, so it stays refused until a later run selects them. On 2027-01-02,
+ * when the seven other formerly pending ids answered, claude-fable-5-2 ended
+ * a one-turn SDK ping with MODEL_BLOCKED (the account has not acknowledged
+ * its data retention policy) and claude-sonnet-4 with PROVIDER_ERROR
+ * (fixtures/cursor-sdk-1.7.0/VERIFICATION.md). */
 export const SDK_PENDING_IDS: Readonly<Record<string, string>> = {
-  "aws-bedrock-ergo-1-0": "not included in the account's weekly usage",
-  "claude-fable-5-2":
-    "not included in the account's weekly usage (2026-12-25: data retention policy not acknowledged)",
-  "claude-opus-5-6": "not included in the account's weekly usage",
-  "claude-sonnet-4":
-    "not included in the account's weekly usage (2026-12-25: provider error, possibly temporary)",
-  "claude-sonnet-5-6": "not included in the account's weekly usage",
-  "gpt-6.2-sol":
-    "not included in the account's weekly usage (2026-12-25: answered bare and at low and medium; high, xhigh and max hit the limit)",
-  "gpt-6.3-astra": "not included in the account's weekly usage",
-  "muse-ember-1.1": "not included in the account's weekly usage",
-  "muse-wonder-1.0": "not included in the account's weekly usage",
+  "claude-fable-5-2": "the account has not acknowledged the model's data retention policy",
+  "claude-sonnet-4": "provider error on 2026-12-25 and 2027-01-02, possibly temporary",
 };
 
 /** Catalog ids no native CLI slug names as written (grok-4.5 and grok-4.6
  * appear in models.txt only as cursor-grok-*), added after the 1.7.0 catalog
  * capture (2026-12-25), each selected live (fixtures/cursor-sdk-1.7.0/
- * live-models.json, and live-models-2026-12-29.json for the grok ids). */
+ * live-models.json, live-models-2026-12-29.json for the grok ids, and
+ * live-models-2027-01-02.json for the seven ids added that night). */
 export const SDK_ONLY_IDS: readonly string[] = [
+  "aws-bedrock-ergo-1-0",
   "claude-haiku-4-5",
   "claude-haiku-5-5",
   "claude-opus-4-5",
   "claude-opus-4-6",
+  "claude-opus-5-6",
   "claude-sonnet-4-6",
+  "claude-sonnet-5-6",
   "deepseek-v41-flash-1017",
   "gemini-2.5-flash",
   "gemini-4-argon",
@@ -71,8 +62,12 @@ export const SDK_ONLY_IDS: readonly string[] = [
   "gpt-6.1-sol",
   "gpt-6.1-terra",
   "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gpt-6.3-astra",
   "grok-4.5",
   "grok-4.6",
+  "muse-ember-1.1",
+  "muse-wonder-1.0",
 ];
 
 /** The parameter ids catalogs use for effort; the spelling varies by model. */

@@ -39,11 +39,11 @@ describe("cursor descriptor identity", () => {
 });
 
 describe("cursor model vocabulary", () => {
-  test("transcribes the 246 slugs from out/models.txt plus the 86 SDK-only slugs", () => {
-    expect(cursorCli.vocabulary.models.length).toBe(332);
-    expect(new Set(cursorCli.vocabulary.models).size).toBe(332);
+  test("transcribes the 246 slugs from out/models.txt plus the 119 SDK-only slugs", () => {
+    expect(cursorCli.vocabulary.models.length).toBe(365);
+    expect(new Set(cursorCli.vocabulary.models).size).toBe(365);
     expect(cliRosterOf(cursorCli.vocabulary.models)).toHaveLength(246);
-    expect(sdkOnlySlugs()).toHaveLength(86);
+    expect(sdkOnlySlugs()).toHaveLength(119);
   });
 
   test("the CLI part matches the models.txt slug set byte for byte", () => {
@@ -118,7 +118,7 @@ describe("cursor effortSlugs stem rows", () => {
     expect(rows["claude-4.6-sonnet-thinking"]).toEqual({
       medium: "claude-4.6-sonnet-medium-thinking",
     });
-    expect(Object.keys(rows).length).toBe(39 + 19);
+    expect(Object.keys(rows).length).toBe(39 + 25);
     expect(rows["claude-opus-4-6"]).toEqual({
       low: "claude-opus-4-6-low",
       medium: "claude-opus-4-6-medium",
@@ -136,6 +136,9 @@ describe("cursor effortSlugs stem rows", () => {
     });
     expect(rows["grok-4.6"]?.xhigh).toBe("grok-4.6-xhigh");
     expect(rows["cursor-grok-4.6"]?.xhigh).toBe("cursor-grok-4.6-xhigh");
+    expect(rows["muse-ember-1.1"]?.minimal).toBe("muse-ember-1.1-minimal");
+    expect(rows["gpt-6.2-sol"]?.max).toBe("gpt-6.2-sol-max");
+    expect(rows["aws-bedrock-ergo-1-0"]).toBeUndefined();
     for (const bare of SDK_ONLY_IDS.filter((id) => rows[id] === undefined)) {
       expect(cursorCli.vocabulary.models).toContain(bare);
     }

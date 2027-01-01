@@ -53,15 +53,20 @@ export const CURSOR_SDK_HISTORICAL_MODEL_ALIASES: Readonly<Record<string, string
  * (test/fixtures/cursor-sdk-1.7.0/live-models.json, 2026-12-25, and
  * live-models-2026-12-29.json for grok-4.5 and grok-4.6, which the native
  * CLI named only with its `cursor-` prefix - the historical aliases above
- * still map those). Catalog ids that did
+ * still map those; live-models-2027-01-02.json for aws-bedrock-ergo-1-0,
+ * claude-opus-5-6, claude-sonnet-5-6, gpt-6.2-sol, gpt-6.3-astra,
+ * muse-ember-1.1 and muse-wonder-1.0). Catalog ids that did
  * not answer stay refused until a later run selects them; `composer-2`,
  * which Cursor reports retired, is in scripts/skipped-models.json. */
 const SDK_CATALOG_LADDERS: Readonly<Record<string, readonly string[]>> = {
+  "aws-bedrock-ergo-1-0": [],
   "claude-haiku-4-5": [],
   "claude-haiku-5-5": ["low", "medium", "high", "xhigh", "max"],
   "claude-opus-4-5": [],
   "claude-opus-4-6": ["low", "medium", "high", "max"],
+  "claude-opus-5-6": ["low", "medium", "high", "xhigh", "max"],
   "claude-sonnet-4-6": ["low", "medium", "high", "max"],
+  "claude-sonnet-5-6": ["low", "medium", "high", "xhigh", "max"],
   "deepseek-v41-flash-1017": ["none", "low", "medium", "high", "max"],
   "gemini-2.5-flash": [],
   "gemini-4-argon": ["low", "medium", "high"],
@@ -77,8 +82,12 @@ const SDK_CATALOG_LADDERS: Readonly<Record<string, readonly string[]>> = {
   "gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max"],
   "gpt-6.1-terra": ["none", "low", "medium", "high", "xhigh", "max"],
   "gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max"],
+  "gpt-6.3-astra": ["low", "medium", "high", "xhigh", "max"],
   "grok-4.5": ["low", "medium", "high"],
   "grok-4.6": ["low", "medium", "high", "xhigh"],
+  "muse-ember-1.1": ["minimal", "low", "medium", "high", "xhigh", "max"],
+  "muse-wonder-1.0": ["minimal", "low", "medium", "high", "xhigh", "max"],
 };
 
 /** The SDK-only roster in the vocabulary's own shape: an id with a ladder
