@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.10](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.9...v0.10.10) (2027-01-01)
+
+
+### Fixed
+
+* **cursor:** accept seven more @cursor/sdk 1.7.0 catalog models ([#655](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/655)) ([d35f370](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/d35f370779ed0bd1ee2beaab6493a73e7769fd39))
+* re-verify antigravity against 1.6.5 ([#651](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/651)) ([1e34329](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/1e34329aedf50a71eef00680c9299f1b8461183d))
+* re-verify antigravity against 1.6.7 ([#654](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/654)) ([955025a](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/955025aaa759acfb5183fee63ce7a3059a3169bc))
+* re-verify cursor against @cursor/sdk 1.7.0 and accept grok-4.5 and grok-4.6 ([#649](https://github.com/dungle-scrubs/harness-cli-normalizer/issues/649)) ([7bc6ce1](https://github.com/dungle-scrubs/harness-cli-normalizer/commit/7bc6ce144df81d6fcd5d652ad0269a220373fe7f))
+
 ## [0.10.9](https://github.com/dungle-scrubs/harness-cli-normalizer/compare/v0.10.8...v0.10.9) (2026-12-27)
 
 
