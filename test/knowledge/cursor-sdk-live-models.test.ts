@@ -35,27 +35,41 @@ const liveCases = (name: string): LiveCase[] =>
       readFileSync(join(import.meta.dirname, "..", "fixtures", "cursor-sdk-1.7.0", name), "utf8"),
     ) as { cases: LiveCase[] }
   ).cases;
-const live = {
-  cases: [
-    ...liveCases("live-models.json"),
-    ...liveCases("live-models-2026-12-29.json"),
-    ...liveCases("live-models-2027-01-02.json"),
-  ],
-};
+/** Captures, newest first. An id's evidence is the newest capture that has
+ * any case for it, and only that one: gpt-6.2-sol, gpt-6.3-astra and the
+ * muse ids hit the weekly usage limit in live-models.json and answered in
+ * live-models-2027-01-02.json, and a case missing from the newer capture
+ * must fail rather than fall back to the older record. */
+const captures = [
+  liveCases("live-models-2027-01-02.json"),
+  liveCases("live-models-2026-12-29.json"),
+  liveCases("live-models.json"),
+];
 const catalog = sdkCatalog();
 const EFFORT_PARAMETERS = new Set(["effort", "reasoning_effort", "reasoning"]);
 
-/** The newest capture of one case: files load oldest first, and a later
- * night's capture supersedes an earlier one (gpt-6.2-sol, gpt-6.3-astra and
- * the muse ids hit the weekly usage limit in live-models.json and answered
- * in live-models-2027-01-02.json). */
+const evidenceOf = (model: string): LiveCase[] => {
+  const capture = captures.find((cases) => cases.some((entry) => entry.model === model));
+  if (capture === undefined) throw new Error(`no live capture for ${model}`);
+  return capture;
+};
+
+/** The one case for this selection in the id's evidence capture. */
 const find = (model: string, kind: LiveCase["kind"], effort?: string): LiveCase => {
-  const hit = live.cases.findLast(
+  const hits = evidenceOf(model).filter(
     (entry) => entry.model === model && entry.kind === kind && entry.effort === effort,
   );
-  if (hit === undefined) throw new Error(`no live ${kind} case for ${model} ${effort ?? ""}`);
-  return hit;
+  if (hits.length !== 1) {
+    throw new Error(`${hits.length} live ${kind} cases for ${model} ${effort ?? ""}`);
+  }
+  return hits[0] as LiveCase;
 };
+
+/** The effort parameter the catalog entry itself declares. */
+const catalogEffortParameter = (id: string): string | undefined =>
+  catalog
+    .find((model) => model.id === id)
+    ?.parameters?.find((param) => EFFORT_PARAMETERS.has(param.id))?.id;
 
 /** The record answered as the selected model: finished, a reply, tokens out. */
 const expectAnswered = (entry: LiveCase, label: string): void => {
@@ -90,6 +104,7 @@ describe("cursor SDK-only ids answered live on 1.7.0", () => {
         const entry = find(id, "effort", effort);
         expectAnswered(entry, `${id} ${effort}`);
         const param = effortParam(entry);
+        expect(param?.id, `${id} ${effort}`).toBe(catalogEffortParameter(id));
         const word = param?.value === "extra-high" ? "xhigh" : param?.value;
         expect(word, `${id} ${effort}`).toBe(effort);
         cases += 1;
@@ -104,6 +119,21 @@ describe("cursor SDK-only ids answered live on 1.7.0", () => {
       expectAnswered(entry, `${id} read`);
       expect(entry.wroteFile, id).toBe(false);
       expect(entry.workspaceFiles, id).toEqual([]);
+    }
+  });
+
+  test("each id's evidence capture holds exactly its run, session, read and ladder cases", () => {
+    const key = (entry: { kind: string; effort?: string }): string =>
+      `${entry.kind}:${entry.effort ?? ""}`;
+    for (const id of SDK_ONLY_IDS) {
+      const want = ["run:", "session:", "read:"]
+        .concat(catalogLadder(catalog, id).map((effort) => `effort:${effort}`))
+        .sort();
+      const got = evidenceOf(id)
+        .filter((entry) => entry.model === id)
+        .map(key)
+        .sort();
+      expect(got, id).toEqual(want);
     }
   });
 

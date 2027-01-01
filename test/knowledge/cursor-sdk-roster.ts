@@ -30,7 +30,7 @@ export const sdkCatalog = (): CursorSdkModelCatalog =>
  * (fixtures/cursor-sdk-1.7.0/VERIFICATION.md). */
 export const SDK_PENDING_IDS: Readonly<Record<string, string>> = {
   "claude-fable-5-2": "the account has not acknowledged the model's data retention policy",
-  "claude-sonnet-4": "provider error on every attempt so far, possibly temporary",
+  "claude-sonnet-4": "provider error on 2026-12-25 and 2027-01-02, possibly temporary",
 };
 
 /** Catalog ids no native CLI slug names as written (grok-4.5 and grok-4.6
