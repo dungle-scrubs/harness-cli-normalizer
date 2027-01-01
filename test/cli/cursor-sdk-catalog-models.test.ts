@@ -41,6 +41,9 @@ describe("SDK-only cursor ids through the built CLI", () => {
       ["gemini-helium", "minimal", { id: "reasoning_effort", value: "minimal" }],
       ["grok-4.5", "medium", { id: "effort", value: "medium" }],
       ["grok-4.6", "xhigh", { id: "effort", value: "xhigh" }],
+      ["claude-opus-5-6", "xhigh", { id: "reasoning_effort", value: "xhigh" }],
+      ["gpt-6.3-astra", "max", { id: "reasoning", value: "max" }],
+      ["muse-ember-1.1", "minimal", { id: "reasoning_effort", value: "minimal" }],
     ] as const;
     for (const [model, effort, param] of cases) {
       const run = await runCliWithFakeSdk({
@@ -96,6 +99,8 @@ describe("SDK-only cursor ids through the built CLI", () => {
       ["claude-opus-4-6", "xhigh"],
       ["claude-haiku-4-5", "low"],
       ["grok-4.5", "xhigh"],
+      ["claude-sonnet-5-6", "none"],
+      ["aws-bedrock-ergo-1-0", "high"],
     ] as const) {
       for (const args of [
         [...runArgs, "--model", model, "--effort", effort, "--prompt", "fixture"],

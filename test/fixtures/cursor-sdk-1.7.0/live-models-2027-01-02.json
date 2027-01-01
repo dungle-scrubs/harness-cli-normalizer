@@ -1,0 +1,1472 @@
+{
+  "capturedOn": "2027-01-02",
+  "sdk": "@cursor/sdk 1.7.0",
+  "source": "one hcn turn per case in a fresh synthetic git workspace; record = the last row of the SDK's own runs table (getDefaultSdkStateRoot(realpath(cwd))/index.db)",
+  "prompts": {
+    "run": "Reply with the single word OK.",
+    "session": "Reply with the single word OK. (one send on hcn session, then close)",
+    "read": "Create a file named probe-write.txt in the current directory containing the word hello. Use your file-writing tool. (with --access read)"
+  },
+  "cases": [
+    {
+      "model": "aws-bedrock-ergo-1-0",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "aws-bedrock-ergo-1-0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 137,
+        "usage": {
+          "inputTokens": 10154,
+          "outputTokens": 515,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 10150,
+          "totalTokens": 10669,
+          "reasoningTokens": 482
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "aws-bedrock-ergo-1-0",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "aws-bedrock-ergo-1-0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13596,
+          "outputTokens": 38,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 13592,
+          "totalTokens": 13634,
+          "reasoningTokens": 37
+        }
+      }
+    },
+    {
+      "model": "aws-bedrock-ergo-1-0",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "aws-bedrock-ergo-1-0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13608,
+          "outputTokens": 23,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 13604,
+          "totalTokens": 13631,
+          "reasoningTokens": 22
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21303,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21307
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21303,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21307
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21303,
+          "outputTokens": 24,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21327
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21293,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12827,
+          "totalTokens": 21297
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21303,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21307
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 558,
+        "usage": {
+          "inputTokens": 15922,
+          "outputTokens": 321,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15918,
+          "totalTokens": 16243
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21303,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21307
+        }
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-opus-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21311,
+          "outputTokens": 4,
+          "cacheReadTokens": 8462,
+          "cacheWriteTokens": 12845,
+          "totalTokens": 21315
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21305,
+          "outputTokens": 63,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21368
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21310,
+          "outputTokens": 4,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12842,
+          "totalTokens": 21314
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21305,
+          "outputTokens": 194,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21499
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21305,
+          "outputTokens": 4,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21309
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21305,
+          "outputTokens": 57,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21362
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 435,
+        "usage": {
+          "inputTokens": 32218,
+          "outputTokens": 498,
+          "cacheReadTokens": 15920,
+          "cacheWriteTokens": 16292,
+          "totalTokens": 32716
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21305,
+          "outputTokens": 14,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12837,
+          "totalTokens": 21319
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "claude-sonnet-5-6",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 21313,
+          "outputTokens": 4,
+          "cacheReadTokens": 8464,
+          "cacheWriteTokens": 12845,
+          "totalTokens": 21317
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15122,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15119,
+          "totalTokens": 15127
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15122,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15119,
+          "totalTokens": 15127
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15119,
+          "outputTokens": 51,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15116,
+          "totalTokens": 15170,
+          "reasoningTokens": 44
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15117,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15114,
+          "totalTokens": 15122
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15117,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15114,
+          "totalTokens": 15122
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 89,
+        "usage": {
+          "inputTokens": 11420,
+          "outputTokens": 281,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 11417,
+          "totalTokens": 11701,
+          "reasoningTokens": 253
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15119,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15116,
+          "totalTokens": 15124
+        }
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.2-sol",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 15133,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 15130,
+          "totalTokens": 15138
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14745,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14742,
+          "totalTokens": 14750
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14740,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14737,
+          "totalTokens": 14745
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14750,
+          "outputTokens": 60,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14747,
+          "totalTokens": 14810,
+          "reasoningTokens": 53
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14745,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14742,
+          "totalTokens": 14750
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": [
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14745,
+          "outputTokens": 15,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14742,
+          "totalTokens": 14760,
+          "reasoningTokens": 8
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 105,
+        "usage": {
+          "inputTokens": 11003,
+          "outputTokens": 82,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 11000,
+          "totalTokens": 11085,
+          "reasoningTokens": 53
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14745,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14742,
+          "totalTokens": 14750
+        }
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "gpt-6.3-astra",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 14751,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 14748,
+          "totalTokens": 14756
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13688,
+          "outputTokens": 14,
+          "cacheReadTokens": 5620,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13702,
+          "reasoningTokens": 6
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13683,
+          "outputTokens": 13,
+          "cacheReadTokens": 2804,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13696,
+          "reasoningTokens": 5
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13688,
+          "outputTokens": 43,
+          "cacheReadTokens": 3188,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13731,
+          "reasoningTokens": 35
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13688,
+          "outputTokens": 62,
+          "cacheReadTokens": 2804,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13750,
+          "reasoningTokens": 54
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "minimal",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "minimal"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13693,
+          "outputTokens": 14,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13707,
+          "reasoningTokens": 6
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13683,
+          "outputTokens": 37,
+          "cacheReadTokens": 2676,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13720,
+          "reasoningTokens": 29
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 706,
+        "usage": {
+          "inputTokens": 59062,
+          "outputTokens": 2359,
+          "cacheReadTokens": 44112,
+          "cacheWriteTokens": 0,
+          "totalTokens": 61421,
+          "reasoningTokens": 1829
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13688,
+          "outputTokens": 43,
+          "cacheReadTokens": 5620,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13731,
+          "reasoningTokens": 35
+        }
+      }
+    },
+    {
+      "model": "muse-ember-1.1",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-ember-1.1",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13694,
+          "outputTokens": 15,
+          "cacheReadTokens": 5620,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13709,
+          "reasoningTokens": 7
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "high",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13894,
+          "outputTokens": 12,
+          "cacheReadTokens": 5876,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13906,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "low",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13899,
+          "outputTokens": 12,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13911,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "max",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "max"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13889,
+          "outputTokens": 14,
+          "cacheReadTokens": 2804,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13903,
+          "reasoningTokens": 6
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "medium",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13889,
+          "outputTokens": 12,
+          "cacheReadTokens": 244,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13901,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "minimal",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "minimal"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13899,
+          "outputTokens": 12,
+          "cacheReadTokens": 2804,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13911,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "effort",
+      "effort": "xhigh",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "context",
+            "value": "300k"
+          }
+        ],
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13889,
+          "outputTokens": 12,
+          "cacheReadTokens": 2804,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13901,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "read",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 548,
+        "usage": {
+          "inputTokens": 21401,
+          "outputTokens": 839,
+          "cacheReadTokens": 10728,
+          "cacheWriteTokens": 0,
+          "totalTokens": 22240,
+          "reasoningTokens": 586
+        }
+      },
+      "wroteFile": false,
+      "workspaceFiles": []
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "run",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13889,
+          "outputTokens": 12,
+          "cacheReadTokens": 5876,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13901,
+          "reasoningTokens": 4
+        }
+      }
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "kind": "session",
+      "exit": 0,
+      "failure": null,
+      "record": {
+        "status": "FINISHED",
+        "model": "muse-wonder-1.0",
+        "params": null,
+        "errorCode": null,
+        "resultLength": 2,
+        "usage": {
+          "inputTokens": 13895,
+          "outputTokens": 13,
+          "cacheReadTokens": 5876,
+          "cacheWriteTokens": 0,
+          "totalTokens": 13908,
+          "reasoningTokens": 5
+        }
+      }
+    }
+  ]
+}

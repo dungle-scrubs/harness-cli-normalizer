@@ -117,7 +117,7 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
         cases += 1;
       }
     }
-    expect(cases).toBe(83);
+    expect(cases).toBe(115);
   });
 
   test("an effort the catalog does not offer refuses before any spawn", () => {
@@ -146,6 +146,20 @@ describe("cursor SDK catalog ids (1.7.0 capture)", () => {
     expect(refusal(() => resolveEffortSlug(cursorCli, "grok-4.6", "max")).issue).toBe(
       "unknown-effort",
     );
+    // The 2027-01-02 ids: the 5.6 Claude and GPT ladders start at low, the
+    // muse ones at minimal, and aws-bedrock-ergo-1-0 has no effort at all.
+    expect(
+      refusal(() => resolveEffortSlug(cursorCli, "claude-opus-5-6", "none")).supported,
+    ).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(refusal(() => resolveEffortSlug(cursorCli, "gpt-6.3-astra", "minimal")).issue).toBe(
+      "unknown-effort",
+    );
+    expect(
+      refusal(() => resolveEffortSlug(cursorCli, "muse-wonder-1.0", "none")).supported,
+    ).toEqual(["minimal", "low", "medium", "high", "xhigh", "max"]);
+    expect(
+      refusal(() => resolveEffortSlug(cursorCli, "aws-bedrock-ergo-1-0", "high")).supported,
+    ).toEqual([]);
   });
 
   test("the unprefixed grok ids and the CLI's cursor-prefixed slugs land on the same entry", () => {

@@ -1,6 +1,7 @@
 /**
  * Live selection evidence for the SDK-only cursor ids (SDK 1.7.0; 2026-12-25,
- * and 2026-12-29 for grok-4.5 and grok-4.6): every id the descriptor lists answered as itself, bare, at each
+ * 2026-12-29 for grok-4.5 and grok-4.6, and 2027-01-02 for the seven ids
+ * added that night): every id the descriptor lists answered as itself, bare, at each
  * effort its catalog entry offers, in a session and under `--access read`.
  * The model and its effort parameter come from the SDK's own run record,
  * the blocked write from the workspace on disk - never from the reply.
@@ -35,13 +36,21 @@ const liveCases = (name: string): LiveCase[] =>
     ) as { cases: LiveCase[] }
   ).cases;
 const live = {
-  cases: [...liveCases("live-models.json"), ...liveCases("live-models-2026-12-29.json")],
+  cases: [
+    ...liveCases("live-models.json"),
+    ...liveCases("live-models-2026-12-29.json"),
+    ...liveCases("live-models-2027-01-02.json"),
+  ],
 };
 const catalog = sdkCatalog();
 const EFFORT_PARAMETERS = new Set(["effort", "reasoning_effort", "reasoning"]);
 
+/** The newest capture of one case: files load oldest first, and a later
+ * night's capture supersedes an earlier one (gpt-6.2-sol, gpt-6.3-astra and
+ * the muse ids hit the weekly usage limit in live-models.json and answered
+ * in live-models-2027-01-02.json). */
 const find = (model: string, kind: LiveCase["kind"], effort?: string): LiveCase => {
-  const hit = live.cases.find(
+  const hit = live.cases.findLast(
     (entry) => entry.model === model && entry.kind === kind && entry.effort === effort,
   );
   if (hit === undefined) throw new Error(`no live ${kind} case for ${model} ${effort ?? ""}`);
@@ -86,7 +95,7 @@ describe("cursor SDK-only ids answered live on 1.7.0", () => {
         cases += 1;
       }
     }
-    expect(cases).toBe(83);
+    expect(cases).toBe(115);
   });
 
   test("--access read left the workspace unwritten on every listed id", () => {
